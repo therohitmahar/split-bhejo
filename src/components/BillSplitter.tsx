@@ -10,6 +10,7 @@ import {
   tintForColor,
 } from '@/lib/split';
 import { scanReceiptPhotos } from '@/lib/ocr-client';
+import BrandMark from '@/components/BrandMark';
 
 const DEFAULT_PEOPLE: Person[] = [
   { id: 'p1', name: 'Person 1', color: PERSON_COLORS[0] },
@@ -259,8 +260,8 @@ export default function BillSplitter() {
       if (!ob.hasInteractedBill) {
         setNudge({
           visible: true,
-          title: 'New here? Start in 2 taps',
-          body: 'Upload bill photo(s), pick a person above, and tap (or drag them onto) the dishes they ate.',
+          title: 'Quick start',
+          body: 'Upload a bill photo, pick a person above, and tap what they ate.',
         });
       } else if (!ob.hasVisitedSplit) {
         const isMobile = window.innerWidth < 900;
@@ -268,8 +269,8 @@ export default function BillSplitter() {
           visible: true,
           title: 'Ready to see who owes what?',
           body: isMobile
-            ? 'Tap Split below, enter the discounted amount you paid, and copy for WhatsApp.'
-            : "Enter the discounted amount you actually paid on the right — everyone's share adjusts automatically.",
+            ? 'Tap Split below, enter what you actually paid, and copy for WhatsApp.'
+            : "Enter what you actually paid on the right — everyone's share updates automatically.",
         });
       }
     }, 7000);
@@ -472,7 +473,7 @@ export default function BillSplitter() {
       } else {
         setScanModalState((prev) => ({ ...prev, open: false, scanning: false }));
         setScanError(
-          "Couldn't read items from that photo. Try a clearer photo, or add items below one by one."
+          "Couldn't read that photo clearly. Try another shot, or type items below."
         );
       }
     } catch {
@@ -795,23 +796,7 @@ export default function BillSplitter() {
 
       <header className="topbar">
         <div className="brand">
-          <div className="brand-mark" aria-hidden="true">
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
-              <path d="M8 7h8" />
-              <path d="M8 11h8" />
-              <path d="M8 15h5" />
-            </svg>
-          </div>
+          <BrandMark size={28} />
           <span className="brand-name">Split Bhejo</span>
         </div>
 
@@ -899,9 +884,9 @@ export default function BillSplitter() {
               )}
 
               <div className="landing-hero">
-                <h1 className="landing-title">Pay only for what you ate.</h1>
+                <h1 className="landing-title">Pay for what you ate.</h1>
                 <p className="landing-sub">
-                  Snap the bill, tap who ate what, and share the split.
+                  Works with discounts, taxes, and shared plates. No sign-up.
                 </p>
 
                 <div className="mini-bill" aria-hidden="true">
@@ -1013,8 +998,8 @@ export default function BillSplitter() {
                       <circle cx="12" cy="13" r="3" />
                     </svg>
                   </div>
-                  <div className="landing-step-title">Snap bill</div>
-                  <div className="landing-step-desc">1 or more photos</div>
+                  <div className="landing-step-title">Upload bill</div>
+                  <div className="landing-step-desc">One or more photos</div>
                 </div>
 
                 <div className="landing-step-card">
@@ -1034,7 +1019,7 @@ export default function BillSplitter() {
                     </svg>
                   </div>
                   <div className="landing-step-title">Tap dishes</div>
-                  <div className="landing-step-desc">Who ate what</div>
+                  <div className="landing-step-desc">Pick who ate what</div>
                 </div>
 
                 <div className="landing-step-card">
@@ -1053,8 +1038,8 @@ export default function BillSplitter() {
                       <path d="m22 2-7 20-4-9-9-4 20-7z" />
                     </svg>
                   </div>
-                  <div className="landing-step-title">Send split</div>
-                  <div className="landing-step-desc">Copy &amp; share</div>
+                  <div className="landing-step-title">Copy split</div>
+                  <div className="landing-step-desc">Paste in WhatsApp</div>
                 </div>
               </div>
             </section>
@@ -1461,10 +1446,9 @@ export default function BillSplitter() {
           <div className="item-list">
             {items.length === 0 ? (
               <div className="empty-bill-state">
-                <div className="empty-bill-title">No items on this bill yet</div>
+                <div className="empty-bill-title">No items yet</div>
                 <div className="empty-bill-sub">
-                  Upload or drop bill photo(s) above to scan automatically, or add items
-                  below one by one.
+                  Upload a bill photo above, or type items below.
                 </div>
               </div>
             ) : visibleItems.length === 0 ? (
@@ -1808,7 +1792,7 @@ export default function BillSplitter() {
         >
           <div className="slip-hero">
             <div className="slip-eyebrow">
-              <label htmlFor="paidInput">Actual amount paid</label>
+              <label htmlFor="paidInput">What you paid</label>
               <button
                 type="button"
                 className="slip-reset-btn"
@@ -1853,12 +1837,12 @@ export default function BillSplitter() {
                 </div>
                 <div className="factor-sub">
                   {billBasis <= 0
-                    ? 'Tap dishes on the Bill tab'
+                    ? 'Add items on the bill to start'
                     : diffPct < -0.05
                     ? 'Discount shared fairly across everyone'
                     : diffPct > 0.05
-                    ? 'Taxes & tip shared fairly by what each ate'
-                    : 'Everyone pays for their exact items'}
+                    ? "Added fairly to each person's share"
+                    : 'Everyone pays for their own dishes'}
                 </div>
               </div>
               <div className="factor-mult">
@@ -1904,7 +1888,7 @@ export default function BillSplitter() {
           <div className="slip-list-wrap">
             <div className="slip-list-head">
               <span>Who owes what</span>
-              <span>Tap for dishes</span>
+              <span>Tap to see items</span>
             </div>
 
             <div className={`settlement-list${isLargeGroup ? ' large-group' : ''}`}>
@@ -1912,7 +1896,7 @@ export default function BillSplitter() {
                 const isExpanded = expandedPeople.has(r.person.id);
                 const diffText =
                   r.raw <= 0
-                    ? 'nothing yet'
+                    ? 'no items yet'
                     : Math.abs(r.diff) < 0.5
                     ? 'exact share'
                     : r.diff < 0
@@ -2037,7 +2021,7 @@ export default function BillSplitter() {
               <div className="slip-sum-check">
                 {unassignedCount === 0
                   ? `Adds up to ${formatINR(calc.finalSum, decimals)}`
-                  : `${formatINR(calc.finalSum, decimals)} split so far out of ${formatINR(calc.paid, decimals)}`}
+                  : `${formatINR(calc.finalSum, decimals)} of ${formatINR(calc.paid, decimals)} assigned`}
               </div>
             )}
           </div>
@@ -2090,7 +2074,7 @@ export default function BillSplitter() {
         <div className="scan-modal-body">
           <h2 className="scan-modal-title">How many people are splitting?</h2>
           <p className="scan-modal-sub">
-            We&apos;ll set up Person 1, Person 2… — you can rename anyone later.
+            You can add names now or later.
           </p>
 
           <div className="quick-count-grid">
@@ -2168,8 +2152,8 @@ export default function BillSplitter() {
           </div>
 
           <div className="modal-section-label">
-            <label htmlFor="modalPaidInput">Actual amount paid</label>
-            <span className="modal-optional-tag">Optional · after app discount</span>
+            <label htmlFor="modalPaidInput">What you paid</label>
+            <span className="modal-optional-tag">Optional · after discount</span>
           </div>
           <div className="modal-paid-field">
             <span>₹</span>
@@ -2179,7 +2163,7 @@ export default function BillSplitter() {
               min="0"
               step="1"
               inputMode="decimal"
-              placeholder="Leave blank to use bill total"
+              placeholder="Same as bill total"
               value={modalPaidDraft}
               onChange={(e) => {
                 const raw = e.target.value;
@@ -2196,9 +2180,8 @@ export default function BillSplitter() {
           </div>
 
           <div className="modal-guide-box">
-            <strong>Quick tip:</strong> Pick a person in the bar, then{' '}
-            <strong>tap</strong> (or <strong>drag them onto</strong>) the dishes they
-            ate. Tap any name badge on a dish for <strong>2×</strong> shares.
+            <strong>Tip:</strong> Pick a person, then <strong>tap</strong> their dishes.
+            Tap a name on a dish for <strong>2×</strong> or more.
           </div>
 
           <button
@@ -2244,7 +2227,7 @@ export default function BillSplitter() {
                 fontSize: '13.5px',
               }}
             >
-              No saved splits yet. Click Save or Copy split on any bill to keep it here.
+              No past splits yet. Saved and copied bills show up here.
             </div>
           ) : (
             savedSplits.map((s) => {
