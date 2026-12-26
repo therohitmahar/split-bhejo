@@ -67,6 +67,27 @@ function capitalizeFirst(s: string) {
   return trimmed ? trimmed.charAt(0).toUpperCase() + trimmed.slice(1) : '';
 }
 
+function PointerHandIcon() {
+  return (
+    <svg
+      width="22"
+      height="24"
+      viewBox="0 0 24 26"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M9.2 13.5V4.4a1.7 1.7 0 1 1 3.4 0v6.4l1-.3a1.7 1.7 0 0 1 2.2 1.1l.2.5 1-.2a1.7 1.7 0 0 1 2.1 1.4l.1.5.7-.1a1.6 1.6 0 0 1 1.8 1.6v2.1c0 3.7-2.6 6.6-6.2 6.6h-2.1c-2.5 0-4.7-1.4-5.9-3.6l-2.3-4.2a1.6 1.6 0 0 1 .6-2.2 1.7 1.7 0 0 1 2.2.5l1.2 1.5Z"
+        fill="#FFFFFF"
+        stroke="#141413"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 function GripIcon() {
   return (
     <span className="drag-grip" aria-hidden="true">
@@ -890,26 +911,31 @@ export default function BillSplitter() {
                 </p>
 
                 <div className="mini-bill" aria-hidden="true">
-                  <div className="mini-bill-row">
+                  <div className="mini-bill-row mini-row-1">
                     <span className="mini-bill-left">
                       <span className="mini-dots">
-                        <span style={{ background: '#1D63DC' }} />
+                        <span className="mini-dot-pop-1" style={{ background: '#1D63DC' }} />
                         <span style={{ background: '#C63D2F' }} />
                       </span>
                       <span>Butter Chicken</span>
                     </span>
                     <span className="mini-bill-price">₹460</span>
                   </div>
-                  <div className="mini-bill-row">
+                  <div className="mini-bill-row mini-row-2">
                     <span className="mini-bill-left">
                       <span className="mini-dots">
                         <span style={{ background: '#1D63DC' }} />
-                        <span style={{ background: '#157A4B' }} />
+                        <span className="mini-dot-pop-2" style={{ background: '#157A4B' }} />
                         <span style={{ background: '#B4690E' }} />
                       </span>
                       <span>Garlic Naan (x4)</span>
                     </span>
                     <span className="mini-bill-price">₹280</span>
+                  </div>
+                  <div className="mini-tap-ripple mini-tap-ripple-1" />
+                  <div className="mini-tap-ripple mini-tap-ripple-2" />
+                  <div className="mini-finger">
+                    <PointerHandIcon />
                   </div>
                   <div className="mini-bill-divider" />
                   <div className="mini-bill-footer">
@@ -2180,8 +2206,33 @@ export default function BillSplitter() {
           </div>
 
           <div className="modal-guide-box">
-            <strong>Tip:</strong> Pick a person, then <strong>tap</strong> their dishes.
-            Tap a name on a dish for <strong>2×</strong> or more.
+            <div className="gesture-demo" aria-hidden="true">
+              <div className="gesture-demo-people">
+                <span className="gesture-chip gesture-chip-target">
+                  <span className="person-dot" style={{ background: '#FFFFFF', width: 6, height: 6 }} />
+                  Rohit
+                </span>
+                <span className="gesture-chip">
+                  <span className="person-dot" style={{ background: '#C63D2F', width: 6, height: 6 }} />
+                  Aman
+                </span>
+              </div>
+              <div className="gesture-demo-dish">
+                <span className="gesture-dish-name">Paneer Tikka</span>
+                <span className="gesture-dish-badge">Rohit</span>
+                <span className="gesture-dish-price">₹395</span>
+              </div>
+              <div className="gesture-drag-pill">Paneer Tikka</div>
+              <div className="gesture-ripple" />
+              <div className="gesture-finger">
+                <PointerHandIcon />
+              </div>
+            </div>
+            <div>
+              <strong>Tip:</strong> Pick a person, then <strong>tap</strong> or{' '}
+              <strong>drag</strong> dishes to assign them. Tap a name on a dish for{' '}
+              <strong>2×</strong> or more.
+            </div>
           </div>
 
           <button
