@@ -51,6 +51,8 @@ export default function DeckSplitter() {
   const [dragX, setDragX] = useState<number>(0);
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [flyDir, setFlyDir] = useState<'left' | 'right' | null>(null);
+  const [cardShake, setCardShake] = useState<boolean>(false);
+  const [hasSwipedOnce, setHasSwipedOnce] = useState<boolean>(false);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -191,13 +193,29 @@ export default function DeckSplitter() {
     // Auto-advance to the next card after brief visual confirmation
     if (!allOn) {
       setTimeout(() => {
-        goNext();
+        goNext(true);
       }, 240);
     }
   };
 
-  const goNext = () => {
+  const hasSelection = useMemo(() => {
+    if (!currentItem) return false;
+    return Object.values(currentItem.shares).some((v) => v > 0);
+  }, [currentItem]);
+
+  const triggerBlockedShake = () => {
+    setCardShake(false);
+    requestAnimationFrame(() => setCardShake(true));
+    setTimeout(() => setCardShake(false), 380);
+    showToast('Pick who had this dish first');
+  };
+
+  const goNext = (allowEmpty = false) => {
     if (flyDir) return;
+    if (!allowEmpty && !hasSelection) {
+      triggerBlockedShake();
+      return;
+    }
     setFlyDir('left');
     setTimeout(() => {
       setFlyDir(null);
@@ -239,17 +257,29 @@ export default function DeckSplitter() {
 
   const onPointerMove = (e: React.PointerEvent) => {
     if (!isDragging || !dragStartRef.current) return;
-    const dx = e.clientX - dragStartRef.current.x;
-    setDragX(dx);
+    const rawDx = e.clientX - dragStartRef.current.x;
+    // Resist left swipe strongly if no person is chosen yet, and resist right swipe on card 0
+    if (rawDx < 0 && !hasSelection) {
+      setDragX(Math.max(-28, rawDx * 0.22));
+    } else if (rawDx > 0 && currentIdx === 0) {
+      setDragX(Math.min(28, rawDx * 0.22));
+    } else {
+      setDragX(rawDx);
+    }
   };
 
   const onPointerUp = () => {
     if (!isDragging) return;
     setIsDragging(false);
     dragStartRef.current = null;
-    if (dragX < -70) {
+    if (dragX < -70 && hasSelection) {
+      setHasSwipedOnce(true);
       goNext();
+    } else if (dragX <= -18 && !hasSelection) {
+      setDragX(0);
+      triggerBlockedShake();
     } else if (dragX > 70 && currentIdx > 0) {
+      setHasSwipedOnce(true);
       goPrev();
     } else {
       setDragX(0);
@@ -385,7 +415,15 @@ export default function DeckSplitter() {
 
               <div
                 className={`deck-card${isDragging ? ' dragging' : ''}${
-                  flyDir === 'left' ? ' fly-left' : flyDir === 'right' ? ' fly-right' : ''
+                  flyDir === 'left'
+                    ? ' fly-left'
+                    : flyDir === 'right'
+                    ? ' fly-right'
+                    : ''
+                }${cardShake ? ' shake' : ''}${
+                  !hasSwipedOnce && currentIdx === 0 && hasSelection && !isDragging && !flyDir
+                    ? ' swipe-peek'
+                    : ''
                 }`}
                 style={{
                   transform:
@@ -398,7 +436,7 @@ export default function DeckSplitter() {
                 onPointerUp={onPointerUp}
                 onPointerCancel={onPointerUp}
               >
-                {dragX < -35 && (
+                {dragX < -35 && hasSelection && (
                   <div className="deck-swipe-stamp">NEXT →</div>
                 )}
                 {dragX > 35 && currentIdx > 0 && (
@@ -454,6 +492,15 @@ export default function DeckSplitter() {
                   ) : (
                     <span className="deck-unassigned-hint">
                       Tap who had this dish below
+                    </span>
+                  )}
+                  {!hasSwipedOnce && currentIdx === 0 && (
+                    <span
+                      className={`deck-swipe-cue${hasSelection ? ' active' : ''}`}
+                      aria-hidden="true"
+                    >
+                      <span className="deck-swipe-cue-arrow">←</span>
+                      <span>{hasSelection ? 'Swipe card left' : 'Pick a name to swipe'}</span>
                     </span>
                   )}
                 </div>
@@ -560,8 +607,14 @@ export default function DeckSplitter() {
               >
                 ← Back
               </button>
-              <button type="button" className="deck-next-btn" onClick={goNext}>
-                {currentIdx + 1 >= items.length
+              <button
+                type="button"
+                className={`deck-next-btn${!hasSelection ? ' locked' : ''}`}
+                onClick={() => goNext()}
+              >
+                {!hasSelection
+                  ? 'Pick a person above'
+                  : currentIdx + 1 >= items.length
                   ? 'See final split →'
                   : 'Next dish →'}
               </button>
