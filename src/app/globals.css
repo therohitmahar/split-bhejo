@@ -60,7 +60,7 @@ body {
   color: var(--ink);
   line-height: 1.45;
   min-height: 100dvh;
-  padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  overscroll-behavior-y: none;
 }
 
 button,
@@ -165,7 +165,7 @@ input:focus-visible {
 .workbench {
   max-width: 540px;
   margin: 0 auto;
-  padding: 4px 12px 24px;
+  padding: 4px 12px calc(96px + env(safe-area-inset-bottom, 0px));
   display: block;
 }
 
@@ -411,6 +411,7 @@ input:focus-visible {
   align-items: center;
   padding-bottom: 2px;
   scrollbar-width: none;
+  overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -536,6 +537,7 @@ input:focus-visible {
   gap: 6px;
   overflow-x: auto;
   scrollbar-width: none;
+  overscroll-behavior-x: contain;
 }
 
 .filter-pills::-webkit-scrollbar {
@@ -1051,8 +1053,9 @@ input:focus-visible {
 
 /* Special large-group behavior: only scroll internally when 7+ people */
 .settlement-list.large-group {
-  max-height: 44vh;
+  max-height: 40dvh;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding-right: 2px;
 }
 
@@ -1281,8 +1284,8 @@ input:focus-visible {
 .landing-wrap {
   max-width: 460px;
   margin: 0 auto;
-  padding: 20px 14px 48px;
-  min-height: calc(100dvh - 76px);
+  padding: 16px 14px calc(24px + env(safe-area-inset-bottom, 0px));
+  min-height: calc(100dvh - 60px);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -1458,12 +1461,18 @@ dialog.app-dialog {
   background: var(--paper);
   color: var(--ink);
   max-width: 440px;
+  max-height: calc(100dvh - 28px);
   width: calc(100% - 28px);
   overflow: hidden;
   box-shadow: var(--shadow-float);
   opacity: 1;
   transform: scale(1);
   transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), overlay 200ms allow-discrete, display 200ms allow-discrete;
+}
+
+dialog.app-dialog[open] {
+  display: flex;
+  flex-direction: column;
 }
 
 dialog.app-dialog::backdrop {
@@ -1482,6 +1491,7 @@ dialog.app-dialog::backdrop {
 }
 
 .scan-modal-progress {
+  flex-shrink: 0;
   padding: 14px 18px;
   background: var(--paper-slip);
   border-bottom: 1px dashed var(--paper-border);
@@ -1511,6 +1521,8 @@ dialog.app-dialog::backdrop {
 
 .scan-modal-body {
   padding: 18px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 
 .scan-modal-title {
