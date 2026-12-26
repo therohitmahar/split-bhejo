@@ -1032,7 +1032,7 @@ export default function BillSplitter() {
                     className="landing-demo-btn"
                     onClick={loadFriendsDemo}
                   >
-                    Try Central Perk demo
+                    Try demo
                   </button>
                   <button
                     type="button"
