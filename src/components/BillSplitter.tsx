@@ -62,6 +62,11 @@ function ReceiptZigZag({ flip = false }: { flip?: boolean }) {
   );
 }
 
+function capitalizeFirst(s: string) {
+  const trimmed = s.trim();
+  return trimmed ? trimmed.charAt(0).toUpperCase() + trimmed.slice(1) : '';
+}
+
 function GripIcon() {
   return (
     <span className="drag-grip" aria-hidden="true">
@@ -444,7 +449,7 @@ export default function BillSplitter() {
       if (scanRes.items.length > 0) {
         const newItems: BillItem[] = scanRes.items.map((e) => ({
           id: uid('i'),
-          name: e.name,
+          name: capitalizeFirst(e.name),
           price: e.price,
           taxPct: e.taxPct ?? 0,
           shares: {},
@@ -553,7 +558,7 @@ export default function BillSplitter() {
 
   const handleAddItem = (e: React.FormEvent) => {
     e.preventDefault();
-    const name = newItemName.trim();
+    const name = capitalizeFirst(newItemName);
     const price = parseFloat(newItemPrice);
     if (!name || !Number.isFinite(price) || price <= 0) {
       showToast('Enter both an item name and price');
@@ -740,11 +745,6 @@ export default function BillSplitter() {
       // Ignore
     }
     showToast(hadItems ? 'Saved to history & restarted' : 'Restarted with a clean bill');
-  };
-
-  const capitalizeFirst = (s: string) => {
-    const trimmed = s.trim();
-    return trimmed ? trimmed.charAt(0).toUpperCase() + trimmed.slice(1) : '';
   };
 
   const commitRename = (personId: string) => {
@@ -1571,11 +1571,11 @@ export default function BillSplitter() {
                             onClick={(e) => e.stopPropagation()}
                             onChange={(e) => setEditingItemDraft(e.target.value)}
                             onBlur={() => {
-                              const trimmed = editingItemDraft.trim();
-                              if (trimmed) {
+                              const formatted = capitalizeFirst(editingItemDraft);
+                              if (formatted) {
                                 setItems((prev) =>
                                   prev.map((x) =>
-                                    x.id === item.id ? { ...x, name: trimmed } : x
+                                    x.id === item.id ? { ...x, name: formatted } : x
                                   )
                                 );
                               }
@@ -1584,11 +1584,11 @@ export default function BillSplitter() {
                             onKeyDown={(e) => {
                               if (e.key === 'Enter') {
                                 e.preventDefault();
-                                const trimmed = editingItemDraft.trim();
-                                if (trimmed) {
+                                const formatted = capitalizeFirst(editingItemDraft);
+                                if (formatted) {
                                   setItems((prev) =>
                                     prev.map((x) =>
-                                      x.id === item.id ? { ...x, name: trimmed } : x
+                                      x.id === item.id ? { ...x, name: formatted } : x
                                     )
                                   );
                                 }
