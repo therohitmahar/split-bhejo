@@ -80,6 +80,7 @@ export default function BillSplitter() {
 
   // Photos & scanning modal
   const [uploadedPhotos, setUploadedPhotos] = useState<UploadedPhoto[]>([]);
+  const uploadedFilesRef = useRef<File[]>([]);
   const [lightboxPhoto, setLightboxPhoto] = useState<UploadedPhoto | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [printedSubtotalCheck, setPrintedSubtotalCheck] = useState<number | null>(null);
@@ -374,21 +375,35 @@ export default function BillSplitter() {
   };
 
   // Multi-photo upload -> opens People Count & Guide modal while scanning!
-  const handleImageFiles = async (fileList: FileList | File[]) => {
-    const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
-    if (!files.length) {
+  const handleImageFiles = async (
+    fileList: FileList | File[],
+    append = false
+  ) => {
+    const incoming = Array.from(fileList).filter((f) =>
+      f.type.startsWith('image/')
+    );
+    if (!incoming.length) {
       showToast('Select one or more bill photos');
       return;
     }
 
+    const files = append
+      ? [...uploadedFilesRef.current, ...incoming].slice(0, 4)
+      : incoming.slice(0, 4);
+    uploadedFilesRef.current = files;
+
     markBillInteraction();
     setScanError(null);
     setMobileView('bill');
-    setModalPaidDraft('');
-    modalPaidTouchedRef.current = false;
+    if (!append) {
+      setModalPaidDraft('');
+      modalPaidTouchedRef.current = false;
+    }
 
     uploadedPhotos.forEach((p) => URL.revokeObjectURL(p.url));
-    setUploadedPhotos(files.map((f) => ({ name: f.name, url: URL.createObjectURL(f) })));
+    setUploadedPhotos(
+      files.map((f) => ({ name: f.name, url: URL.createObjectURL(f) }))
+    );
 
     setScanModalState({
       open: true,
@@ -688,6 +703,7 @@ export default function BillSplitter() {
     setPaidAmount(0);
     uploadedPhotos.forEach((p) => URL.revokeObjectURL(p.url));
     setUploadedPhotos([]);
+    uploadedFilesRef.current = [];
     setScanError(null);
     setPrintedSubtotalCheck(null);
     setItemFilter('all');
@@ -748,7 +764,9 @@ export default function BillSplitter() {
         multiple
         hidden
         onChange={(e) => {
-          if (e.target.files?.length) handleImageFiles(e.target.files);
+          if (e.target.files?.length) {
+            handleImageFiles(e.target.files, scanModalState.open);
+          }
           e.target.value = '';
         }}
       />
@@ -984,29 +1002,16 @@ export default function BillSplitter() {
                 {formatINR(calc.subtotalAll, 0)}
               </p>
             </div>
-            <div>
+            {uploadedPhotos.length === 0 && items.length === 0 && (
               <button
                 type="button"
-                className="btn-upload"
+                className="btn-ghost"
+                style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" />
-                  <line x1="12" y1="3" x2="12" y2="15" />
-                </svg>
-                Upload bill photo(s)
+                Upload photo
               </button>
-            </div>
+            )}
           </div>
 
           {uploadedPhotos.length > 0 && (
@@ -1897,6 +1902,25 @@ export default function BillSplitter() {
               className="scan-modal-fill"
               style={{ width: `${scanModalState.progress}%` }}
             />
+          </div>
+          <div className="modal-photos-row">
+            {uploadedPhotos.map((p, idx) => (
+              <span key={p.url} className="photo-thumb-btn">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.url} alt={`Bill photo ${idx + 1}`} />
+                <span>Photo {idx + 1}</span>
+              </span>
+            ))}
+            {uploadedPhotos.length < 4 && (
+              <button
+                type="button"
+                className="modal-add-photo-btn"
+                disabled={scanModalState.scanning}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                + Add another photo
+              </button>
+            )}
           </div>
         </div>
 
