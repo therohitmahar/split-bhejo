@@ -166,6 +166,29 @@ export default function BillSplitter() {
   const modalCountPickedRef = useRef<boolean>(false);
   const modalAutoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [modalAutoAdvancing, setModalAutoAdvancing] = useState<boolean>(false);
+  const [tearOverlay, setTearOverlay] = useState<{ active: boolean; label: string }>({
+    active: false,
+    label: '',
+  });
+  const tearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const triggerBillTear = (itemCount: number) => {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    if (tearTimerRef.current) clearTimeout(tearTimerRef.current);
+    setTearOverlay({
+      active: true,
+      label: `${itemCount} ${itemCount === 1 ? 'DISH' : 'DISHES'} · READY TO SPLIT`,
+    });
+    tearTimerRef.current = setTimeout(() => {
+      setTearOverlay((t) => ({ ...t, active: false }));
+      tearTimerRef.current = null;
+    }, 760);
+  };
 
   const cancelModalAutoAdvance = () => {
     if (modalAutoCloseTimerRef.current) {
@@ -196,7 +219,10 @@ export default function BillSplitter() {
         return;
       }
       setModalAutoAdvancing(false);
-      setScanModalState((s) => ({ ...s, open: false }));
+      setScanModalState((s) => {
+        if (s.foundCount > 0) triggerBillTear(s.foundCount);
+        return { ...s, open: false };
+      });
     }, 900);
   };
 
@@ -821,6 +847,7 @@ export default function BillSplitter() {
     setManualMode(false);
     setMobileView('bill');
     setBillMode('deck');
+    triggerBillTear(FRIENDS_DEMO_ITEMS.length);
     showToast('Loaded Central Perk demo (6 friends)');
   };
 
@@ -2408,6 +2435,9 @@ export default function BillSplitter() {
             disabled={scanModalState.scanning}
             onClick={() => {
               cancelModalAutoAdvance();
+              if (scanModalState.foundCount > 0) {
+                triggerBillTear(scanModalState.foundCount);
+              }
               setScanModalState((s) => ({ ...s, open: false }));
             }}
           >
@@ -2597,6 +2627,26 @@ export default function BillSplitter() {
             )}
           </button>
         </nav>
+      )}
+
+      {/* Signature Bill-Tearing Transition Overlay */}
+      {tearOverlay.active && (
+        <div className="bill-tear-overlay" aria-hidden="true">
+          <div className="bill-tear-half bill-tear-left">
+            <div className="bill-tear-paper">
+              <div className="bill-tear-brand">SPLIT BHEJO</div>
+              <div className="bill-tear-rule" />
+              <div className="bill-tear-meta">{tearOverlay.label}</div>
+            </div>
+          </div>
+          <div className="bill-tear-half bill-tear-right">
+            <div className="bill-tear-paper">
+              <div className="bill-tear-brand">SPLIT BHEJO</div>
+              <div className="bill-tear-rule" />
+              <div className="bill-tear-meta">{tearOverlay.label}</div>
+            </div>
+          </div>
+        </div>
       )}
 
       <div

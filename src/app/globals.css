@@ -3071,6 +3071,141 @@ dialog.lightbox {
   }
 }
 
+/* Signature Bill-Tearing Transition (Upload / Demo -> Swipe Page) */
+.bill-tear-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  overflow: hidden;
+  animation: billTearBackdrop 760ms ease-out forwards;
+}
+
+.bill-tear-half {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 12px 24px rgba(20, 20, 19, 0.22));
+}
+
+.bill-tear-paper {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #ffffff 0%, #f7f5ef 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.bill-tear-brand {
+  font-family: var(--font-mono), monospace;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--ink);
+}
+
+.bill-tear-rule {
+  width: 140px;
+  border-top: 2px dashed var(--paper-border);
+}
+
+.bill-tear-meta {
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--stamp-green);
+}
+
+/* Matching jagged vertical rip down the center */
+.bill-tear-left .bill-tear-paper {
+  clip-path: polygon(
+    0% 0%,
+    50.5% 0%,
+    48.5% 9%,
+    52% 18%,
+    48% 28%,
+    51.5% 38%,
+    47.5% 49%,
+    52% 59%,
+    48.5% 70%,
+    51.5% 81%,
+    48.5% 91%,
+    50.5% 100%,
+    0% 100%
+  );
+}
+
+.bill-tear-right .bill-tear-paper {
+  clip-path: polygon(
+    50.5% 0%,
+    100% 0%,
+    100% 100%,
+    50.5% 100%,
+    48.5% 91%,
+    51.5% 81%,
+    48.5% 70%,
+    52% 59%,
+    47.5% 49%,
+    51.5% 38%,
+    48% 28%,
+    52% 18%,
+    48.5% 9%
+  );
+}
+
+.bill-tear-left {
+  transform-origin: 48% 85%;
+  animation: billRipLeft 740ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.bill-tear-right {
+  transform-origin: 52% 85%;
+  animation: billRipRight 740ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes billRipLeft {
+  0% {
+    transform: translateX(0) rotate(0deg);
+    opacity: 1;
+  }
+  16% {
+    transform: translateX(-6px) rotate(-1.2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-115%) rotate(-10deg);
+    opacity: 0.25;
+  }
+}
+
+@keyframes billRipRight {
+  0% {
+    transform: translateX(0) rotate(0deg);
+    opacity: 1;
+  }
+  16% {
+    transform: translateX(6px) rotate(1.2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(115%) rotate(10deg);
+    opacity: 0.25;
+  }
+}
+
+@keyframes billTearBackdrop {
+  0%, 75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition-duration: 0.01ms !important;
