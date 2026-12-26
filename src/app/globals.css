@@ -1375,35 +1375,278 @@ input:focus-visible {
   overflow: hidden;
 }
 
+/* Synchronized 2-Card Story Demo on Landing Page */
+.mini-story-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.mini-story-caption {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.mini-story-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mini-story-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--paper-border);
+  transition: width 220ms var(--ease-out), background-color 220ms ease;
+}
+
+.mini-story-dots span.on {
+  width: 16px;
+  background: var(--ink);
+}
+
 .mini-deck-stage {
   position: relative;
-  height: 76px;
-  margin-bottom: 10px;
+  height: 88px;
+  margin-bottom: 12px;
 }
 
 .mini-deck-back {
   position: absolute;
   inset: 0;
-  border-radius: 10px;
-  background: #ffffff;
-  border: 1px solid var(--paper-border);
-  transform: translateY(6px) scale(0.95);
+  border-radius: 12px;
+  background: #fdfcfa;
+  border: 1.5px solid var(--paper-border);
+  padding: 10px 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transform: translateY(8px) scale(0.95);
   opacity: 0.72;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+}
+
+.mini-deck-back.rising {
+  transform: translateY(0) scale(1);
+  opacity: 1;
 }
 
 .mini-deck-card {
   position: absolute;
   inset: 0;
-  border-radius: 10px;
+  border-radius: 12px;
   background: #fdfcfa;
-  border: 1.5px solid rgba(20, 20, 19, 0.16);
-  box-shadow: 0 6px 14px rgba(20, 20, 19, 0.07);
-  padding: 9px 12px;
+  border: 1.5px solid rgba(20, 20, 19, 0.14);
+  box-shadow: 0 8px 18px rgba(20, 20, 19, 0.08);
+  padding: 10px 13px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   overflow: hidden;
-  animation: miniDeckCardSwipe 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  transition: transform 360ms cubic-bezier(0.32, 0.72, 0, 1), opacity 300ms ease,
+    background 260ms ease, border-color 260ms ease;
+}
+
+.mini-deck-card.swiping-right {
+  transform: translateX(110%) rotate(9deg);
+  opacity: 0;
+}
+
+.mini-deck-shared-pill {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 5px;
+  color: var(--stamp-green);
+  background: var(--stamp-green-bg);
+  border: 1px solid var(--stamp-green-border);
+}
+
+.mini-deck-swipe-tag.show {
+  opacity: 1;
+}
+
+.mini-wa-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: #eef8f2;
+  border: 1.5px solid var(--stamp-green-border);
+  padding: 10px 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  animation: miniWaIn 280ms var(--ease-out);
+}
+
+@keyframes miniWaIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.mini-wa-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.mini-wa-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.mini-wa-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--stamp-green);
+}
+
+.mini-wa-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.mini-wa-lines strong {
+  font-family: var(--font-mono), monospace;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.mini-deck-people-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.mini-deck-person {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 6px;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1.5px solid var(--paper-border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 140ms var(--ease-out);
+}
+
+.mini-deck-person.on-blue {
+  border-color: #1d63dc;
+  background: #eef4ff;
+  color: #1d63dc;
+}
+
+.mini-deck-person.on-red {
+  border-color: #c63d2f;
+  background: #fdf1ef;
+  color: #c63d2f;
+}
+
+.mini-deck-person.on-green {
+  border-color: #157a4b;
+  background: #eaf6f0;
+  color: #157a4b;
+}
+
+.mini-deck-everyone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1.5px dashed var(--paper-border);
+  background: #ffffff;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.mini-deck-everyone.on {
+  border-style: solid;
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.demo-finger {
+  position: absolute;
+  top: 146px;
+  left: 12%;
+  pointer-events: none;
+  z-index: 6;
+  filter: drop-shadow(0 4px 6px rgba(20, 20, 19, 0.22));
+  transition: left 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.demo-finger.hidden {
+  opacity: 0;
+}
+
+.demo-finger.pos-joey {
+  top: 148px;
+  left: 13%;
+  opacity: 1;
+}
+
+.demo-finger.pos-chandler {
+  top: 148px;
+  left: 42%;
+  opacity: 1;
+}
+
+.demo-finger.pos-everyone {
+  top: 148px;
+  left: 88%;
+  opacity: 1;
+}
+
+.demo-finger.pos-swipe {
+  top: 86px;
+  left: 74%;
+  opacity: 1;
+}
+
+.demo-finger.tapping {
+  animation: demoTapPress 420ms var(--ease-out);
+}
+
+@keyframes demoTapPress {
+  0%, 100% {
+    transform: scale(1);
+  }
+  45% {
+    transform: translateY(3px) scale(0.86);
+  }
+}
+
+.mini-outcome-bar.spotlight {
+  background: rgba(21, 122, 75, 0.06);
+  border-radius: 8px;
+  padding: 10px 8px 8px;
 }
 
 .mini-deck-paint {
@@ -3041,21 +3284,21 @@ dialog.lightbox {
   }
 }
 
-/* Signature Bill-Tearing Transition (Upload / Demo -> Swipe Page) */
+/* Signature Bill-Tearing Transition (Upload / Demo -> Swipe Page, 1.38s physical 2-stage rip) */
 .bill-tear-overlay {
   position: fixed;
   inset: 0;
   z-index: 90;
   pointer-events: none;
   overflow: hidden;
-  animation: billTearBackdrop 760ms ease-out forwards;
+  animation: billTearBackdrop 1400ms ease-out forwards;
 }
 
 .bill-tear-half {
   position: absolute;
   inset: 0;
   will-change: transform, opacity;
-  filter: drop-shadow(0 12px 24px rgba(20, 20, 19, 0.22));
+  filter: drop-shadow(0 14px 28px rgba(20, 20, 19, 0.24));
 }
 
 .bill-tear-paper {
@@ -3128,13 +3371,13 @@ dialog.lightbox {
 }
 
 .bill-tear-left {
-  transform-origin: 48% 85%;
-  animation: billRipLeft 740ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform-origin: 48% 88%;
+  animation: billRipLeft 1360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .bill-tear-right {
-  transform-origin: 52% 85%;
-  animation: billRipRight 740ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform-origin: 52% 88%;
+  animation: billRipRight 1360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes billRipLeft {
@@ -3142,13 +3385,17 @@ dialog.lightbox {
     transform: translateX(0) rotate(0deg);
     opacity: 1;
   }
-  16% {
-    transform: translateX(-6px) rotate(-1.2deg);
+  18% {
+    transform: translateX(-7px) rotate(-1.4deg);
+    opacity: 1;
+  }
+  30% {
+    transform: translateX(-16px) rotate(-2.8deg);
     opacity: 1;
   }
   100% {
-    transform: translateX(-115%) rotate(-10deg);
-    opacity: 0.25;
+    transform: translateX(-118%) rotate(-12deg);
+    opacity: 0.2;
   }
 }
 
@@ -3157,18 +3404,22 @@ dialog.lightbox {
     transform: translateX(0) rotate(0deg);
     opacity: 1;
   }
-  16% {
-    transform: translateX(6px) rotate(1.2deg);
+  18% {
+    transform: translateX(7px) rotate(1.4deg);
+    opacity: 1;
+  }
+  30% {
+    transform: translateX(16px) rotate(2.8deg);
     opacity: 1;
   }
   100% {
-    transform: translateX(115%) rotate(10deg);
-    opacity: 0.25;
+    transform: translateX(118%) rotate(12deg);
+    opacity: 0.2;
   }
 }
 
 @keyframes billTearBackdrop {
-  0%, 75% {
+  0%, 78% {
     opacity: 1;
   }
   100% {

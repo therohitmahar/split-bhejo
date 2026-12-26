@@ -12,6 +12,8 @@ import {
 import { scanReceiptPhotos } from '@/lib/ocr-client';
 import BrandMark from '@/components/BrandMark';
 import DeckView from '@/components/DeckView';
+import LandingDemo from '@/components/LandingDemo';
+import { playPaperTearSound } from '@/lib/sound';
 
 const DEFAULT_PEOPLE: Person[] = [
   { id: 'p1', name: 'Person 1', color: PERSON_COLORS[0] },
@@ -87,27 +89,6 @@ function capitalizeFirst(s: string) {
   return trimmed ? trimmed.charAt(0).toUpperCase() + trimmed.slice(1) : '';
 }
 
-function PointerHandIcon() {
-  return (
-    <svg
-      width="22"
-      height="24"
-      viewBox="0 0 24 26"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M9.2 13.5V4.4a1.7 1.7 0 1 1 3.4 0v6.4l1-.3a1.7 1.7 0 0 1 2.2 1.1l.2.5 1-.2a1.7 1.7 0 0 1 2.1 1.4l.1.5.7-.1a1.6 1.6 0 0 1 1.8 1.6v2.1c0 3.7-2.6 6.6-6.2 6.6h-2.1c-2.5 0-4.7-1.4-5.9-3.6l-2.3-4.2a1.6 1.6 0 0 1 .6-2.2 1.7 1.7 0 0 1 2.2.5l1.2 1.5Z"
-        fill="#FFFFFF"
-        stroke="#141413"
-        strokeWidth="1.75"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 function GripIcon() {
   return (
     <span className="drag-grip" aria-hidden="true">
@@ -179,6 +160,7 @@ export default function BillSplitter() {
     ) {
       return;
     }
+    playPaperTearSound();
     if (tearTimerRef.current) clearTimeout(tearTimerRef.current);
     setTearOverlay({
       active: true,
@@ -187,7 +169,7 @@ export default function BillSplitter() {
     tearTimerRef.current = setTimeout(() => {
       setTearOverlay((t) => ({ ...t, active: false }));
       tearTimerRef.current = null;
-    }, 760);
+    }, 1420);
   };
 
   const cancelModalAutoAdvance = () => {
@@ -1020,64 +1002,7 @@ export default function BillSplitter() {
                   Discounts and taxes handled automatically. Free, no sign-up.
                 </p>
 
-                <div className="mini-bill mini-deck-preview" aria-hidden="true">
-                  <div className="mini-deck-stage">
-                    <div className="mini-deck-back" />
-                    <div className="mini-deck-card">
-                      <div className="mini-deck-paint mini-deck-paint-1" />
-                      <div className="mini-deck-paint mini-deck-paint-2" />
-                      <div className="mini-deck-card-top">
-                        <span className="mini-deck-tag">1 of 7</span>
-                        <span className="mini-deck-swipe-tag">Next</span>
-                      </div>
-                      <div className="mini-deck-card-body">
-                        <span className="mini-deck-dish">Meatball Sub</span>
-                        <span className="mini-deck-price">₹420</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mini-deck-people">
-                    <span className="mini-deck-person mini-person-1">
-                      <span className="person-dot" style={{ background: '#1D63DC', width: 7, height: 7 }} />
-                      Joey
-                    </span>
-                    <span className="mini-deck-person mini-person-2">
-                      <span className="person-dot" style={{ background: '#C63D2F', width: 7, height: 7 }} />
-                      Chandler
-                    </span>
-                    <span className="mini-deck-person">
-                      <span className="person-dot" style={{ background: '#157A4B', width: 7, height: 7 }} />
-                      Rachel
-                    </span>
-                  </div>
-
-                  <div className="mini-deck-ripple mini-deck-ripple-1" />
-                  <div className="mini-deck-ripple mini-deck-ripple-2" />
-                  <div className="mini-deck-finger">
-                    <PointerHandIcon />
-                  </div>
-
-                  <div className="mini-outcome-bar">
-                    <div className="mini-outcome-top">
-                      <div className="mini-bill-totals">
-                        <span className="mini-strike">₹3,896</span>
-                        <span className="mini-paid">₹3,250</span>
-                      </div>
-                      <span className="mini-stamp">Saved ₹646</span>
-                    </div>
-                    <div className="mini-outcome-pills">
-                      <span>Joey <strong>₹598</strong></span>
-                      <span>Chandler <strong>₹540</strong></span>
-                      <span className="mini-wa-ready">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                        WhatsApp ready
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                <LandingDemo />
 
                 <button
                   type="button"
