@@ -1364,7 +1364,7 @@ input:focus-visible {
   line-height: 1.45;
 }
 
-/* Tactile Mini-Bill Visual Preview */
+/* Tactile Mini-Deck Preview on Landing Page */
 .mini-bill {
   margin-top: 16px;
   padding: 13px 14px 12px;
@@ -1372,154 +1372,325 @@ input:focus-visible {
   background: var(--paper-slip);
   border: 1px solid var(--paper-border);
   position: relative;
+  overflow: hidden;
 }
 
-.mini-bill-row {
+.mini-deck-stage {
+  position: relative;
+  height: 76px;
+  margin-bottom: 10px;
+}
+
+.mini-deck-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid var(--paper-border);
+  transform: translateY(6px) scale(0.95);
+  opacity: 0.72;
+}
+
+.mini-deck-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: #fdfcfa;
+  border: 1.5px solid rgba(20, 20, 19, 0.16);
+  box-shadow: 0 6px 14px rgba(20, 20, 19, 0.07);
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  animation: miniDeckCardSwipe 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.mini-deck-paint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.mini-deck-paint-1 {
+  background: radial-gradient(85% 95% at 88% 12%, rgba(29, 99, 220, 0.42), transparent 72%);
+  animation: miniPaint1 4.8s ease-out infinite;
+}
+
+.mini-deck-paint-2 {
+  background: radial-gradient(85% 95% at 14% 88%, rgba(198, 61, 47, 0.42), transparent 72%);
+  animation: miniPaint2 4.8s ease-out infinite;
+}
+
+.mini-deck-card-top {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.mini-deck-tag {
+  font-family: var(--font-mono), monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--ink-tertiary);
+}
+
+.mini-deck-swipe-tag {
+  font-family: var(--font-mono), monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--stamp-green);
+  opacity: 0;
+  animation: miniSwipeTag 4.8s ease-out infinite;
+}
+
+.mini-deck-card-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 8px;
-  padding: 5px 6px;
-  margin: 0 -6px;
-  border-radius: 7px;
-  font-size: 13px;
+}
+
+.mini-deck-dish {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 
-.mini-row-1 {
-  animation: miniRowFlash1 4.6s ease-in-out infinite;
+.mini-deck-price {
+  font-family: var(--font-mono), monospace;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
 }
 
-.mini-row-2 {
-  animation: miniRowFlash2 4.6s ease-in-out infinite;
+.mini-deck-people {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
 }
 
-.mini-dot-pop-1 {
-  animation: miniDotPop1 4.6s ease-in-out infinite;
+.mini-deck-person {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1.5px solid var(--paper-border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
 }
 
-.mini-dot-pop-2 {
-  animation: miniDotPop2 4.6s ease-in-out infinite;
+.mini-person-1 {
+  animation: miniPerson1Active 4.8s ease-in-out infinite;
 }
 
-.mini-finger {
+.mini-person-2 {
+  animation: miniPerson2Active 4.8s ease-in-out infinite;
+}
+
+.mini-deck-finger {
   position: absolute;
-  top: 22px;
-  left: 58%;
+  top: 104px;
+  left: 19%;
   pointer-events: none;
-  z-index: 4;
-  filter: drop-shadow(0 3px 5px rgba(20, 20, 19, 0.22));
+  z-index: 5;
+  filter: drop-shadow(0 3px 5px rgba(20, 20, 19, 0.24));
   transform-origin: 9px 4px;
-  animation: miniFingerTap 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  animation: miniDeckFinger 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
 
-.mini-tap-ripple {
+.mini-deck-ripple {
   position: absolute;
-  left: calc(58% + 1px);
+  top: 97px;
   width: 22px;
   height: 22px;
   border-radius: 50%;
   pointer-events: none;
-  z-index: 3;
+  z-index: 4;
   opacity: 0;
 }
 
-.mini-tap-ripple-1 {
-  top: 15px;
+.mini-deck-ripple-1 {
+  left: 19%;
   border: 2px solid #1d63dc;
-  animation: miniRipple1 4.6s ease-out infinite;
+  animation: miniDeckRipple1 4.8s ease-out infinite;
 }
 
-.mini-tap-ripple-2 {
-  top: 45px;
-  border: 2px solid #157a4b;
-  animation: miniRipple2 4.6s ease-out infinite;
+.mini-deck-ripple-2 {
+  left: 50%;
+  border: 2px solid #c63d2f;
+  animation: miniDeckRipple2 4.8s ease-out infinite;
 }
 
-@keyframes miniFingerTap {
+@keyframes miniDeckFinger {
   0% {
     opacity: 0;
-    transform: translate(18px, -10px) scale(1);
+    transform: translate(-8px, 14px) scale(1);
   }
   10% {
     opacity: 1;
     transform: translate(0, 0) scale(1);
   }
-  18% {
+  17% {
     opacity: 1;
-    transform: translate(0, 2px) scale(0.86);
+    transform: translate(0, 2px) scale(0.85);
   }
-  26% {
+  24% {
     opacity: 1;
     transform: translate(0, 0) scale(1);
   }
-  44% {
+  38% {
     opacity: 1;
-    transform: translate(-12px, 30px) scale(1);
+    transform: translate(96px, 0) scale(1);
+  }
+  45% {
+    opacity: 1;
+    transform: translate(96px, 2px) scale(0.85);
   }
   52% {
     opacity: 1;
-    transform: translate(-12px, 32px) scale(0.86);
+    transform: translate(96px, 0) scale(1);
   }
-  60% {
+  66% {
     opacity: 1;
-    transform: translate(-12px, 30px) scale(1);
+    transform: translate(42px, -54px) scale(1);
   }
-  78% {
+  80% {
     opacity: 0;
-    transform: translate(8px, 36px) scale(0.95);
+    transform: translate(118px, -56px) scale(0.95);
   }
   100% {
     opacity: 0;
-    transform: translate(18px, -10px) scale(1);
+    transform: translate(-8px, 14px) scale(1);
   }
 }
 
-@keyframes miniRipple1 {
-  0%, 16% {
+@keyframes miniDeckRipple1 {
+  0%, 15% {
     opacity: 0;
     transform: scale(0.35);
   }
   20% {
-    opacity: 0.85;
-    transform: scale(0.8);
+    opacity: 0.9;
+    transform: scale(0.85);
   }
-  34%, 100% {
+  32%, 100% {
     opacity: 0;
-    transform: scale(1.75);
+    transform: scale(1.7);
   }
 }
 
-@keyframes miniRipple2 {
-  0%, 50% {
+@keyframes miniDeckRipple2 {
+  0%, 43% {
     opacity: 0;
-    transform: translateX(-12px) scale(0.35);
+    transform: scale(0.35);
   }
-  54% {
-    opacity: 0.85;
-    transform: translateX(-12px) scale(0.8);
+  48% {
+    opacity: 0.9;
+    transform: scale(0.85);
   }
-  68%, 100% {
+  60%, 100% {
     opacity: 0;
-    transform: translateX(-12px) scale(1.75);
+    transform: scale(1.7);
   }
 }
 
-@keyframes miniRowFlash1 {
-  0%, 15%, 36%, 100% {
-    background-color: transparent;
+@keyframes miniPerson1Active {
+  0%, 16%, 90%, 100% {
+    border-color: var(--paper-border);
+    background: #ffffff;
+    color: var(--ink);
   }
-  22% {
-    background-color: rgba(29, 99, 220, 0.1);
+  21%, 82% {
+    border-color: #1d63dc;
+    background: #eef4ff;
+    color: #1d63dc;
   }
 }
 
-@keyframes miniRowFlash2 {
-  0%, 49%, 70%, 100% {
-    background-color: transparent;
+@keyframes miniPerson2Active {
+  0%, 44%, 90%, 100% {
+    border-color: var(--paper-border);
+    background: #ffffff;
+    color: var(--ink);
   }
-  56% {
-    background-color: rgba(21, 122, 75, 0.1);
+  49%, 82% {
+    border-color: #c63d2f;
+    background: #fdf1ef;
+    color: #c63d2f;
+  }
+}
+
+@keyframes miniPaint1 {
+  0%, 17%, 90%, 100% {
+    opacity: 0;
+  }
+  24%, 80% {
+    opacity: 1;
+  }
+}
+
+@keyframes miniPaint2 {
+  0%, 45%, 90%, 100% {
+    opacity: 0;
+  }
+  52%, 80% {
+    opacity: 1;
+  }
+}
+
+@keyframes miniSwipeTag {
+  0%, 64%, 86%, 100% {
+    opacity: 0;
+  }
+  70%, 80% {
+    opacity: 1;
+  }
+}
+
+@keyframes miniDeckCardSwipe {
+  0%, 66%, 100% {
+    transform: translateX(0) rotate(0deg);
+    opacity: 1;
+  }
+  79% {
+    transform: translateX(46px) rotate(4deg);
+    opacity: 0.35;
+  }
+  86% {
+    transform: translateX(0) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mini-deck-finger,
+  .mini-deck-ripple {
+    display: none;
+  }
+  .mini-deck-card,
+  .mini-person-1,
+  .mini-person-2,
+  .mini-deck-paint-1,
+  .mini-deck-paint-2,
+  .mini-deck-swipe-tag {
+    animation: none;
+  }
+  .mini-deck-paint-1,
+  .mini-deck-paint-2 {
+    opacity: 1;
   }
 }
 

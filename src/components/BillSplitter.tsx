@@ -957,33 +957,44 @@ export default function BillSplitter() {
                   Works with discounts, taxes, and shared plates. No sign-up.
                 </p>
 
-                <div className="mini-bill" aria-hidden="true">
-                  <div className="mini-bill-row mini-row-1">
-                    <span className="mini-bill-left">
-                      <span className="mini-dots">
-                        <span className="mini-dot-pop-1" style={{ background: '#1D63DC' }} />
-                        <span style={{ background: '#C63D2F' }} />
-                      </span>
-                      <span>Butter Chicken</span>
-                    </span>
-                    <span className="mini-bill-price">₹460</span>
+                <div className="mini-bill mini-deck-preview" aria-hidden="true">
+                  <div className="mini-deck-stage">
+                    <div className="mini-deck-back" />
+                    <div className="mini-deck-card">
+                      <div className="mini-deck-paint mini-deck-paint-1" />
+                      <div className="mini-deck-paint mini-deck-paint-2" />
+                      <div className="mini-deck-card-top">
+                        <span className="mini-deck-tag">DISH 01</span>
+                        <span className="mini-deck-swipe-tag">NEXT →</span>
+                      </div>
+                      <div className="mini-deck-card-body">
+                        <span className="mini-deck-dish">Butter Chicken</span>
+                        <span className="mini-deck-price">₹460</span>
+                      </div>
+                    </div>
                   </div>
-                  <div className="mini-bill-row mini-row-2">
-                    <span className="mini-bill-left">
-                      <span className="mini-dots">
-                        <span style={{ background: '#1D63DC' }} />
-                        <span className="mini-dot-pop-2" style={{ background: '#157A4B' }} />
-                        <span style={{ background: '#B4690E' }} />
-                      </span>
-                      <span>Garlic Naan (x4)</span>
+
+                  <div className="mini-deck-people">
+                    <span className="mini-deck-person mini-person-1">
+                      <span className="person-dot" style={{ background: '#1D63DC', width: 7, height: 7 }} />
+                      Rohit
                     </span>
-                    <span className="mini-bill-price">₹280</span>
+                    <span className="mini-deck-person mini-person-2">
+                      <span className="person-dot" style={{ background: '#C63D2F', width: 7, height: 7 }} />
+                      Aman
+                    </span>
+                    <span className="mini-deck-person">
+                      <span className="person-dot" style={{ background: '#157A4B', width: 7, height: 7 }} />
+                      Priya
+                    </span>
                   </div>
-                  <div className="mini-tap-ripple mini-tap-ripple-1" />
-                  <div className="mini-tap-ripple mini-tap-ripple-2" />
-                  <div className="mini-finger">
+
+                  <div className="mini-deck-ripple mini-deck-ripple-1" />
+                  <div className="mini-deck-ripple mini-deck-ripple-2" />
+                  <div className="mini-deck-finger">
                     <PointerHandIcon />
                   </div>
+
                   <div className="mini-bill-divider" />
                   <div className="mini-bill-footer">
                     <div className="mini-bill-totals">
@@ -991,29 +1002,6 @@ export default function BillSplitter() {
                       <span className="mini-paid">₹1,820</span>
                     </div>
                     <span className="mini-stamp">SAVED ₹490</span>
-                  </div>
-                  <div className="mini-splits-row">
-                    <span className="mini-split-pill">
-                      <span
-                        className="person-dot"
-                        style={{ background: '#1D63DC', width: 7, height: 7 }}
-                      />
-                      Rohit <strong>₹658</strong>
-                    </span>
-                    <span className="mini-split-pill">
-                      <span
-                        className="person-dot"
-                        style={{ background: '#C63D2F', width: 7, height: 7 }}
-                      />
-                      Aman <strong>₹390</strong>
-                    </span>
-                    <span className="mini-split-pill">
-                      <span
-                        className="person-dot"
-                        style={{ background: '#157A4B', width: 7, height: 7 }}
-                      />
-                      Priya <strong>₹370</strong>
-                    </span>
                   </div>
                 </div>
 
@@ -1087,12 +1075,12 @@ export default function BillSplitter() {
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     >
-                      <polyline points="9 11 12 14 22 4" />
-                      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                      <rect x="4" y="4" width="14" height="14" rx="2.5" />
+                      <path d="M8 20h10a2 2 0 0 0 2-2V8" />
                     </svg>
                   </div>
-                  <div className="landing-step-title">Tap dishes</div>
-                  <div className="landing-step-desc">Pick who ate what</div>
+                  <div className="landing-step-title">Swipe dishes</div>
+                  <div className="landing-step-desc">Tap who had each</div>
                 </div>
 
                 <div className="landing-step-card">
