@@ -1108,7 +1108,13 @@ export default function BillSplitter() {
           </div>
         </main>
       ) : (
-        <main className="workbench">
+        <main
+          className={`workbench${
+            mobileView === 'bill' && billMode === 'deck' && items.length > 0
+              ? ' workbench-deck-mobile'
+              : ''
+          }`}
+        >
         {/* TAB 1 (Mobile) / LEFT COLUMN (Desktop): THE BILL */}
         <section
           className={`receipt${mobileView !== 'bill' ? ' mobile-hidden' : ''}`}
@@ -1185,6 +1191,19 @@ export default function BillSplitter() {
                   onClick={() => setBillMode('list')}
                 >
                   List
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={false}
+                  className="deck-mode-btn deck-mobile-split-btn"
+                  onClick={() => {
+                    setMobileView('split');
+                    markSplitInteraction();
+                    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                  }}
+                >
+                  Split
                 </button>
               </div>
             )}
@@ -2533,8 +2552,8 @@ export default function BillSplitter() {
         </button>
       </div>
 
-      {/* Mobile Thumb Dock (only visible once a bill is open) */}
-      {!isLanding && (
+      {/* Mobile Thumb Dock (hidden in Deck mode so it never overlaps Deck controls) */}
+      {!isLanding && !(mobileView === 'bill' && billMode === 'deck' && items.length > 0) && (
         <nav
           className="mobile-dock"
           role="tablist"

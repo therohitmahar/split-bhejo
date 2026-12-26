@@ -893,12 +893,24 @@
   display: flex;
   flex-direction: column;
   padding: 12px 14px 14px;
-  min-height: calc(100dvh - 180px);
+  min-height: calc(100dvh - 134px);
+}
+
+.workbench-deck-mobile {
+  padding-bottom: 14px !important;
+}
+
+.deck-mobile-split-btn {
+  display: inline-flex;
+  align-items: center;
 }
 
 @media (min-width: 900px) {
   .deck-embedded {
     min-height: 540px;
+  }
+  .deck-mobile-split-btn {
+    display: none;
   }
 }
 
