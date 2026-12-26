@@ -257,8 +257,26 @@ export default async function OpenGraphImage() {
               justifyContent: 'space-between',
             }}
           >
-            <div style={{ fontSize: 16, fontWeight: 700, color: '#157A4B' }}>
-              ✓ Ready for WhatsApp
+            <div
+              style={{
+                fontSize: 16,
+                fontWeight: 700,
+                color: '#157A4B',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M20 6L9 17l-5-5"
+                  stroke="#157A4B"
+                  strokeWidth="2.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+              <span>Ready for WhatsApp</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
               <div
