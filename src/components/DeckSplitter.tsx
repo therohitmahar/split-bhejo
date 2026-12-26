@@ -86,6 +86,27 @@ export default function DeckSplitter() {
     () => items.filter((it) => Object.values(it.shares).some((v) => v > 0)).length,
     [items]
   );
+  const unassignedIndices = useMemo(
+    () =>
+      items
+        .map((it, idx) =>
+          Object.values(it.shares).some((v) => v > 0) ? -1 : idx
+        )
+        .filter((idx) => idx >= 0),
+    [items]
+  );
+
+  // Detect multi-quantity items like "Havana Club (30 ml) (x4)"
+  const expectedUnits = useMemo(() => {
+    if (!currentItem) return 1;
+    const match = currentItem.name.match(/\(x(\d+)\)\s*$/i);
+    return match ? Math.max(1, parseInt(match[1], 10)) : 1;
+  }, [currentItem]);
+
+  const assignedUnits = useMemo(() => {
+    if (!currentItem) return 0;
+    return Object.values(currentItem.shares).reduce((sum, v) => sum + (v || 0), 0);
+  }, [currentItem]);
 
   const loadSampleBill = () => {
     setPeople(SAMPLE_PEOPLE.map((p) => ({ ...p })));
@@ -141,29 +162,38 @@ export default function DeckSplitter() {
     );
   };
 
-  const cycleQty = (e: React.MouseEvent, personId: string) => {
+  const adjustQty = (e: React.MouseEvent, personId: string, delta: number) => {
     e.stopPropagation();
     if (!currentItem) return;
     setItems((prev) =>
       prev.map((it, idx) => {
         if (idx !== currentIdx) return it;
-        const cur = it.shares[personId] || 1;
-        return { ...it, shares: { ...it.shares, [personId]: cur >= 5 ? 1 : cur + 1 } };
+        const nextShares = { ...it.shares };
+        const nextVal = (nextShares[personId] || 0) + delta;
+        if (nextVal <= 0) delete nextShares[personId];
+        else nextShares[personId] = Math.min(20, nextVal);
+        return { ...it, shares: nextShares };
       })
     );
   };
 
   const toggleEveryone = () => {
-    if (!currentItem) return;
+    if (!currentItem || flyDir) return;
+    const allOn = people.every((p) => (currentItem.shares[p.id] || 0) > 0);
     setItems((prev) =>
       prev.map((it, idx) => {
         if (idx !== currentIdx) return it;
-        const allOn = people.every((p) => (it.shares[p.id] || 0) > 0);
         const nextShares: Record<string, number> = {};
         if (!allOn) people.forEach((p) => (nextShares[p.id] = 1));
         return { ...it, shares: nextShares };
       })
     );
+    // Auto-advance to the next card after brief visual confirmation
+    if (!allOn) {
+      setTimeout(() => {
+        goNext();
+      }, 240);
+    }
   };
 
   const goNext = () => {
@@ -379,9 +409,20 @@ export default function DeckSplitter() {
                   <span className="deck-card-index">
                     DISH {String(currentIdx + 1).padStart(2, '0')}
                   </span>
-                  {currentItem.taxPct ? (
-                    <span className="deck-card-tax">+{currentItem.taxPct}% tax</span>
-                  ) : null}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    {expectedUnits > 1 && (
+                      <span
+                        className={`deck-unit-pill${
+                          assignedUnits === expectedUnits ? ' matched' : ''
+                        }`}
+                      >
+                        {assignedUnits}/{expectedUnits} qty
+                      </span>
+                    )}
+                    {currentItem.taxPct ? (
+                      <span className="deck-card-tax">+{currentItem.taxPct}% tax</span>
+                    ) : null}
+                  </div>
                 </div>
 
                 <div className="deck-card-center">
@@ -462,20 +503,46 @@ export default function DeckSplitter() {
 
                     {isSelected && (
                       <span
-                        role="button"
-                        tabIndex={0}
-                        className="deck-qty-btn"
-                        style={{ background: p.color }}
-                        title="Tap for 2×, 3×..."
-                        onClick={(e) => cycleQty(e, p.id)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            cycleQty(e as unknown as React.MouseEvent, p.id);
-                          }
-                        }}
+                        className="deck-qty-stepper"
+                        onClick={(e) => e.stopPropagation()}
                       >
-                        {qty}×
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          className="deck-qty-step-btn"
+                          aria-label={`Decrease quantity for ${p.name}`}
+                          onClick={(e) => adjustQty(e, p.id, -1)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              adjustQty(e as unknown as React.MouseEvent, p.id, -1);
+                            }
+                          }}
+                        >
+                          −
+                        </span>
+                        <span
+                          className="deck-qty-val"
+                          style={{ color: p.color }}
+                        >
+                          {qty}×
+                        </span>
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          className="deck-qty-step-btn"
+                          style={{ background: p.color, color: '#ffffff', borderColor: p.color }}
+                          aria-label={`Increase quantity for ${p.name}`}
+                          onClick={(e) => adjustQty(e, p.id, 1)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              adjustQty(e as unknown as React.MouseEvent, p.id, 1);
+                            }
+                          }}
+                        >
+                          +
+                        </span>
                       </span>
                     )}
                   </button>
@@ -566,6 +633,25 @@ export default function DeckSplitter() {
                 Edit cards
               </button>
             </div>
+
+            {unassignedIndices.length > 0 && (
+              <div className="deck-unassigned-banner">
+                <span>
+                  {unassignedIndices.length}{' '}
+                  {unassignedIndices.length === 1 ? 'dish' : 'dishes'} skipped
+                </span>
+                <button
+                  type="button"
+                  className="deck-everyone-btn"
+                  onClick={() => {
+                    setCurrentIdx(unassignedIndices[0]);
+                    setViewMode('deck');
+                  }}
+                >
+                  Review →
+                </button>
+              </div>
+            )}
 
             <div className="deck-paid-box">
               <div>

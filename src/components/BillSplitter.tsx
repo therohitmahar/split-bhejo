@@ -142,6 +142,42 @@ export default function BillSplitter() {
   }>({ open: false, scanning: false, message: '', progress: 0, foundCount: 0 });
   const [modalPaidDraft, setModalPaidDraft] = useState<string>('');
   const modalPaidTouchedRef = useRef<boolean>(false);
+  const modalCountPickedRef = useRef<boolean>(false);
+  const modalAutoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [modalAutoAdvancing, setModalAutoAdvancing] = useState<boolean>(false);
+
+  const cancelModalAutoAdvance = () => {
+    if (modalAutoCloseTimerRef.current) {
+      clearTimeout(modalAutoCloseTimerRef.current);
+      modalAutoCloseTimerRef.current = null;
+    }
+    setModalAutoAdvancing(false);
+  };
+
+  const isModalInputActive = () => {
+    const dlg = scanDialogRef.current;
+    const active = document.activeElement;
+    if (!dlg || !active) return false;
+    return (
+      dlg.contains(active) &&
+      (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')
+    );
+  };
+
+  const scheduleModalAutoAdvance = () => {
+    cancelModalAutoAdvance();
+    if (isModalInputActive()) return;
+    setModalAutoAdvancing(true);
+    modalAutoCloseTimerRef.current = setTimeout(() => {
+      modalAutoCloseTimerRef.current = null;
+      if (isModalInputActive()) {
+        setModalAutoAdvancing(false);
+        return;
+      }
+      setModalAutoAdvancing(false);
+      setScanModalState((s) => ({ ...s, open: false }));
+    }, 900);
+  };
 
   // Drag & Drop state
   const dragPayloadRef = useRef<DragPayload>(null);
@@ -447,7 +483,9 @@ export default function BillSplitter() {
     if (!append) {
       setModalPaidDraft('');
       modalPaidTouchedRef.current = false;
+      modalCountPickedRef.current = false;
     }
+    cancelModalAutoAdvance();
 
     uploadedPhotos.forEach((p) => URL.revokeObjectURL(p.url));
     setUploadedPhotos(
@@ -496,6 +534,10 @@ export default function BillSplitter() {
           progress: 100,
           foundCount: newItems.length,
         });
+        // UX rule: if user already picked people count and is NOT typing in an input, auto-advance smoothly
+        if (modalCountPickedRef.current && !isModalInputActive()) {
+          scheduleModalAutoAdvance();
+        }
       } else {
         setScanModalState((prev) => ({ ...prev, open: false, scanning: false }));
         setScanError(
@@ -2065,9 +2107,32 @@ export default function BillSplitter() {
           else setScanModalState((s) => ({ ...s, open: false }));
         }}
       >
-        <div className="scan-modal-progress">
+        <div
+          className={`scan-modal-progress${
+            !scanModalState.scanning && scanModalState.foundCount > 0 ? ' ready' : ''
+          }`}
+        >
           <div className="scan-modal-status-row">
-            <span>{scanModalState.message}</span>
+            <span className="scan-modal-status-text">
+              {!scanModalState.scanning && scanModalState.foundCount > 0 && (
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              )}
+              {modalAutoAdvancing
+                ? `Found ${scanModalState.foundCount} items — opening bill…`
+                : scanModalState.message}
+            </span>
             <span className="mono">{Math.round(scanModalState.progress)}%</span>
           </div>
           <div className="scan-modal-track">
@@ -2109,7 +2174,13 @@ export default function BillSplitter() {
                 key={n}
                 type="button"
                 className={`quick-count-btn${people.length === n ? ' active' : ''}`}
-                onClick={() => setPeopleCount(n)}
+                onClick={() => {
+                  setPeopleCount(n);
+                  modalCountPickedRef.current = true;
+                  if (!scanModalState.scanning && scanModalState.foundCount > 0) {
+                    scheduleModalAutoAdvance();
+                  }
+                }}
               >
                 {n}
               </button>
@@ -2123,7 +2194,11 @@ export default function BillSplitter() {
                 type="button"
                 className="stepper-btn"
                 disabled={people.length <= 1}
-                onClick={() => setPeopleCount(people.length - 1)}
+                onClick={() => {
+                  setPeopleCount(people.length - 1);
+                  modalCountPickedRef.current = true;
+                  cancelModalAutoAdvance();
+                }}
               >
                 −
               </button>
@@ -2133,7 +2208,11 @@ export default function BillSplitter() {
               <button
                 type="button"
                 className="stepper-btn"
-                onClick={() => setPeopleCount(people.length + 1)}
+                onClick={() => {
+                  setPeopleCount(people.length + 1);
+                  modalCountPickedRef.current = true;
+                  cancelModalAutoAdvance();
+                }}
               >
                 +
               </button>
@@ -2156,7 +2235,9 @@ export default function BillSplitter() {
                   value={p.name}
                   placeholder={`Person ${idx + 1}`}
                   aria-label={`Name for person ${idx + 1}`}
+                  onFocus={cancelModalAutoAdvance}
                   onChange={(e) => {
+                    cancelModalAutoAdvance();
                     const val = e.target.value;
                     setPeople((prev) =>
                       prev.map((x) => (x.id === p.id ? { ...x, name: val } : x))
@@ -2191,7 +2272,9 @@ export default function BillSplitter() {
               inputMode="decimal"
               placeholder="Same as bill total"
               value={modalPaidDraft}
+              onFocus={cancelModalAutoAdvance}
               onChange={(e) => {
+                cancelModalAutoAdvance();
                 const raw = e.target.value;
                 setModalPaidDraft(raw);
                 const num = parseFloat(raw);
@@ -2205,45 +2288,20 @@ export default function BillSplitter() {
             />
           </div>
 
-          <div className="modal-guide-box">
-            <div className="gesture-demo" aria-hidden="true">
-              <div className="gesture-demo-people">
-                <span className="gesture-chip gesture-chip-target">
-                  <span className="person-dot" style={{ background: '#FFFFFF', width: 6, height: 6 }} />
-                  Rohit
-                </span>
-                <span className="gesture-chip">
-                  <span className="person-dot" style={{ background: '#C63D2F', width: 6, height: 6 }} />
-                  Aman
-                </span>
-              </div>
-              <div className="gesture-demo-dish">
-                <span className="gesture-dish-name">Paneer Tikka</span>
-                <span className="gesture-dish-badge">Rohit</span>
-                <span className="gesture-dish-price">₹395</span>
-              </div>
-              <div className="gesture-drag-pill">Paneer Tikka</div>
-              <div className="gesture-ripple" />
-              <div className="gesture-finger">
-                <PointerHandIcon />
-              </div>
-            </div>
-            <div>
-              <strong>Tip:</strong> Pick a person, then <strong>tap</strong> or{' '}
-              <strong>drag</strong> dishes to assign them. Tap a name on a dish for{' '}
-              <strong>2×</strong> or more.
-            </div>
-          </div>
-
           <button
             type="button"
-            className="modal-done-btn"
+            className={`modal-done-btn${
+              !scanModalState.scanning && scanModalState.foundCount > 0 ? ' ready' : ''
+            }`}
             disabled={scanModalState.scanning}
-            onClick={() => setScanModalState((s) => ({ ...s, open: false }))}
+            onClick={() => {
+              cancelModalAutoAdvance();
+              setScanModalState((s) => ({ ...s, open: false }));
+            }}
           >
             {scanModalState.scanning
               ? 'Reading your bill…'
-              : `Start splitting (${scanModalState.foundCount} items)`}
+              : `Start splitting (${scanModalState.foundCount} items) →`}
           </button>
         </div>
       </dialog>
