@@ -659,23 +659,40 @@ input:focus-visible {
   gap: 5px;
 }
 
+.item-name-wrap {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.item-name-text {
+  display: inline-block;
+  max-width: 100%;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  border-radius: 5px;
+  padding: 2px 5px;
+  margin-left: -5px;
+  cursor: text;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: background-color 120ms ease;
+}
+
 .item-name-input {
   width: 100%;
   min-width: 0;
   font-size: 16px;
   font-weight: 500;
   color: var(--ink);
-  border: 1px solid transparent;
+  border: 1px solid var(--ink);
   border-radius: 6px;
-  padding: 2px 5px;
-  margin-left: -5px;
-  background: transparent;
-  cursor: text;
-}
-
-.item-name-input:focus {
-  border-color: var(--ink);
+  padding: 2px 6px;
+  margin-left: -6px;
   background: var(--paper);
+  cursor: text;
   outline: none;
 }
 
@@ -2163,6 +2180,7 @@ dialog.lightbox {
     border-radius: 6px;
   }
 
+  .item-name-text,
   .item-name-input {
     font-size: 15px;
   }
@@ -2261,6 +2279,9 @@ dialog.lightbox {
   .brush-chip:hover {
     border-color: #b4b0a6;
     color: var(--ink);
+  }
+  .item-name-text:hover {
+    background: rgba(20, 20, 19, 0.06);
   }
   .item-row:hover {
     background: var(--paper-hover);

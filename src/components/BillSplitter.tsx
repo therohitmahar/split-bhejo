@@ -83,6 +83,8 @@ export default function BillSplitter() {
   const [activeBrush, setActiveBrush] = useState<string>('p1');
   const [editingPersonId, setEditingPersonId] = useState<string | null>(null);
   const [editingNameDraft, setEditingNameDraft] = useState<string>('');
+  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [editingItemDraft, setEditingItemDraft] = useState<string>('');
   const [mobileView, setMobileView] = useState<'bill' | 'split'>('bill');
   const [expandedPeople, setExpandedPeople] = useState<Set<string>>(new Set());
   const [savedSplits, setSavedSplits] = useState<SavedSplit[]>([]);
@@ -1574,18 +1576,57 @@ export default function BillSplitter() {
                     </div>
 
                     <div className="item-main">
-                      <input
-                        type="text"
-                        className="item-name-input"
-                        value={item.name}
-                        aria-label="Item name"
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setItems((prev) =>
-                            prev.map((x) => (x.id === item.id ? { ...x, name: val } : x))
-                          );
-                        }}
-                      />
+                      <div className="item-name-wrap">
+                        {editingItemId === item.id ? (
+                          <input
+                            type="text"
+                            className="item-name-input"
+                            value={editingItemDraft}
+                            autoFocus
+                            aria-label="Edit item name"
+                            onClick={(e) => e.stopPropagation()}
+                            onChange={(e) => setEditingItemDraft(e.target.value)}
+                            onBlur={() => {
+                              const trimmed = editingItemDraft.trim();
+                              if (trimmed) {
+                                setItems((prev) =>
+                                  prev.map((x) =>
+                                    x.id === item.id ? { ...x, name: trimmed } : x
+                                  )
+                                );
+                              }
+                              setEditingItemId(null);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                const trimmed = editingItemDraft.trim();
+                                if (trimmed) {
+                                  setItems((prev) =>
+                                    prev.map((x) =>
+                                      x.id === item.id ? { ...x, name: trimmed } : x
+                                    )
+                                  );
+                                }
+                                setEditingItemId(null);
+                              }
+                              if (e.key === 'Escape') setEditingItemId(null);
+                            }}
+                          />
+                        ) : (
+                          <span
+                            className="item-name-text"
+                            title="Tap name to edit"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setEditingItemId(item.id);
+                              setEditingItemDraft(item.name);
+                            }}
+                          >
+                            {item.name}
+                          </span>
+                        )}
+                      </div>
                       <div className="item-claimants">
                         {isUnassigned ? (
                           <span className="unassigned-label">Tap to assign</span>
