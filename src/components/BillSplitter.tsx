@@ -182,7 +182,7 @@ export default function BillSplitter() {
     if (tearTimerRef.current) clearTimeout(tearTimerRef.current);
     setTearOverlay({
       active: true,
-      label: `${itemCount} ${itemCount === 1 ? 'DISH' : 'DISHES'} · READY TO SPLIT`,
+      label: `${itemCount} ${itemCount === 1 ? 'dish' : 'dishes'} ready`,
     });
     tearTimerRef.current = setTimeout(() => {
       setTearOverlay((t) => ({ ...t, active: false }));
@@ -1015,10 +1015,9 @@ export default function BillSplitter() {
               )}
 
               <div className="landing-hero">
-                <div className="landing-kicker">Free · No sign-up · Works on any bill</div>
                 <h1 className="landing-title">Pay for what you ate.</h1>
                 <p className="landing-sub">
-                  Snap the bill, swipe through dishes, paste the split in WhatsApp.
+                  Snap the bill, swipe through dishes, paste the split in WhatsApp. Free, no sign-up.
                 </p>
 
                 <div className="mini-bill mini-deck-preview" aria-hidden="true">
@@ -1028,8 +1027,8 @@ export default function BillSplitter() {
                       <div className="mini-deck-paint mini-deck-paint-1" />
                       <div className="mini-deck-paint mini-deck-paint-2" />
                       <div className="mini-deck-card-top">
-                        <span className="mini-deck-tag">DISH 01 · CENTRAL PERK</span>
-                        <span className="mini-deck-swipe-tag">NEXT →</span>
+                        <span className="mini-deck-tag">1 of 7</span>
+                        <span className="mini-deck-swipe-tag">Next</span>
                       </div>
                       <div className="mini-deck-card-body">
                         <span className="mini-deck-dish">Meatball Sub</span>
@@ -1065,14 +1064,17 @@ export default function BillSplitter() {
                         <span className="mini-strike">₹3,896</span>
                         <span className="mini-paid">₹3,250</span>
                       </div>
-                      <span className="mini-stamp">SAVED ₹646</span>
+                      <span className="mini-stamp">Saved ₹646</span>
                     </div>
                     <div className="mini-outcome-pills">
                       <span>Joey <strong>₹598</strong></span>
-                      <span>·</span>
                       <span>Chandler <strong>₹540</strong></span>
-                      <span>·</span>
-                      <span className="mini-wa-ready">✓ Ready for WhatsApp</span>
+                      <span className="mini-wa-ready">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                        WhatsApp ready
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -1122,20 +1124,11 @@ export default function BillSplitter() {
               </div>
 
               <div className="landing-steps-inline" aria-label="How it works">
-                <div className="landing-step-item">
-                  <span className="landing-step-num">1</span>
-                  <span>Snap bill</span>
-                </div>
-                <span className="landing-step-arrow" aria-hidden="true">→</span>
-                <div className="landing-step-item">
-                  <span className="landing-step-num">2</span>
-                  <span>Swipe dishes</span>
-                </div>
-                <span className="landing-step-arrow" aria-hidden="true">→</span>
-                <div className="landing-step-item">
-                  <span className="landing-step-num">3</span>
-                  <span>Paste split</span>
-                </div>
+                <span>Snap bill</span>
+                <span className="landing-step-dot" aria-hidden="true" />
+                <span>Swipe dishes</span>
+                <span className="landing-step-dot" aria-hidden="true" />
+                <span>Paste split</span>
               </div>
             </section>
             <ReceiptZigZag flip />
@@ -2443,7 +2436,7 @@ export default function BillSplitter() {
           >
             {scanModalState.scanning
               ? 'Reading your bill…'
-              : `Start splitting (${scanModalState.foundCount} items) →`}
+              : `Start splitting (${scanModalState.foundCount} items)`}
           </button>
         </div>
       </dialog>

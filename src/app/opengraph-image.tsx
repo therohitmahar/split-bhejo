@@ -164,7 +164,7 @@ export default async function OpenGraphImage() {
                 color: '#87837A',
               }}
             >
-              <span>DISH 01 · SWIPE RIGHT →</span>
+              <span>1 of 7 · Swipe right</span>
               <span
                 style={{
                   padding: '3px 9px',
@@ -176,7 +176,7 @@ export default async function OpenGraphImage() {
                   alignItems: 'center',
                 }}
               >
-                <span>SAVED&nbsp;</span>
+                <span>Saved&nbsp;</span>
                 <Rs size={13} color="#157A4B" />
                 <span>646</span>
               </span>

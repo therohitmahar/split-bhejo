@@ -331,7 +331,7 @@ export default function DeckView({
           >
             <div className="deck-card-top">
               <span className="deck-card-index">
-                DISH {String(safeIdx + 2).padStart(2, '0')}
+                {safeIdx + 2} of {items.length}
               </span>
               {nextItem.taxPct ? (
                 <span className="deck-card-tax">+{nextItem.taxPct}% tax</span>
@@ -384,15 +384,15 @@ export default function DeckView({
           onPointerCancel={onPointerUp}
         >
           {dragX > 35 && hasSelection && (
-            <div className="deck-swipe-stamp">NEXT →</div>
+            <div className="deck-swipe-stamp">Next</div>
           )}
 
           <div className="deck-card-top">
             <span className="deck-card-index">
-              DISH {String(safeIdx + 1).padStart(2, '0')}
+              {safeIdx + 1} of {items.length}
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              {allSelected && <span className="deck-shared-stamp">SHARED</span>}
+              {allSelected && <span className="deck-shared-stamp">Shared</span>}
               {expectedUnits > 1 && (
                 <span
                   className={`deck-unit-pill${
@@ -514,7 +514,20 @@ export default function DeckView({
                 <span>
                   {hasSelection ? 'Swipe right' : 'Pick a name to swipe'}
                 </span>
-                <span className="deck-swipe-cue-arrow">→</span>
+                <svg
+                  className="deck-swipe-cue-arrow"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
               </span>
             )}
           </div>
@@ -537,9 +550,9 @@ export default function DeckView({
           >
             <div className="deck-card-top">
               <span className="deck-card-index">
-                DISH {String(safeIdx).padStart(2, '0')}
+                {safeIdx} of {items.length}
               </span>
-              {prevAllSelected && <span className="deck-shared-stamp">SHARED</span>}
+              {prevAllSelected && <span className="deck-shared-stamp">Shared</span>}
             </div>
             <div className="deck-card-center">
               <div className="deck-card-name">{prevItem.name}</div>
@@ -576,7 +589,12 @@ export default function DeckView({
           className={`deck-everyone-btn${allSelected ? ' active' : ''}`}
           onClick={handleEveryone}
         >
-          {allSelected ? '✓ Everyone' : 'Everyone shared'}
+          {allSelected && (
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          )}
+          <span>{allSelected ? 'Everyone' : 'Everyone shared'}</span>
         </button>
       </div>
 
@@ -650,9 +668,8 @@ export default function DeckView({
                   className="person-dot"
                   style={{
                     background: p.color,
-                    width: 10,
-                    height: 10,
-                    boxShadow: `0 0 0 3px ${p.color}22`,
+                    width: 9,
+                    height: 9,
                   }}
                 />
                 <span
@@ -783,7 +800,7 @@ export default function DeckView({
           disabled={safeIdx === 0}
           onClick={goPrev}
         >
-          ← Back
+          Back
         </button>
         <button
           type="button"
@@ -793,8 +810,8 @@ export default function DeckView({
           {!hasSelection
             ? 'Pick a person above'
             : safeIdx + 1 >= items.length
-            ? 'See final split →'
-            : 'Next dish →'}
+            ? 'See final split'
+            : 'Next dish'}
         </button>
       </div>
     </div>

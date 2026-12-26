@@ -536,7 +536,7 @@ export default function DeckSplitter() {
                 >
                   <div className="deck-card-top">
                     <span className="deck-card-index">
-                      DISH {String(currentIdx + 2).padStart(2, '0')}
+                      {currentIdx + 2} of {items.length}
                     </span>
                     {nextItem.taxPct ? (
                       <span className="deck-card-tax">+{nextItem.taxPct}% tax</span>
@@ -589,16 +589,16 @@ export default function DeckSplitter() {
                 onPointerCancel={onPointerUp}
               >
                 {dragX > 35 && hasSelection && (
-                  <div className="deck-swipe-stamp">NEXT →</div>
+                  <div className="deck-swipe-stamp">Next</div>
                 )}
 
                 <div className="deck-card-top">
                   <span className="deck-card-index">
-                    DISH {String(currentIdx + 1).padStart(2, '0')}
+                    {currentIdx + 1} of {items.length}
                   </span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                     {allSelected && (
-                      <span className="deck-shared-stamp">SHARED</span>
+                      <span className="deck-shared-stamp">Shared</span>
                     )}
                     {expectedUnits > 1 && (
                       <span
@@ -654,7 +654,20 @@ export default function DeckSplitter() {
                       <span>
                         {hasSelection ? 'Swipe right' : 'Pick a name to swipe'}
                       </span>
-                      <span className="deck-swipe-cue-arrow">→</span>
+                      <svg
+                        className="deck-swipe-cue-arrow"
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.4"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M5 12h14" />
+                        <path d="m12 5 7 7-7 7" />
+                      </svg>
                     </span>
                   )}
                 </div>
@@ -678,10 +691,10 @@ export default function DeckSplitter() {
                 >
                   <div className="deck-card-top">
                     <span className="deck-card-index">
-                      DISH {String(currentIdx).padStart(2, '0')}
+                      {currentIdx} of {items.length}
                     </span>
                     {prevAllSelected && (
-                      <span className="deck-shared-stamp">SHARED</span>
+                      <span className="deck-shared-stamp">Shared</span>
                     )}
                   </div>
                   <div className="deck-card-center">
@@ -719,7 +732,12 @@ export default function DeckSplitter() {
                 className={`deck-everyone-btn${allSelected ? ' active' : ''}`}
                 onClick={toggleEveryone}
               >
-                {allSelected ? '✓ Everyone' : 'Everyone shared'}
+                {allSelected && (
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                )}
+                <span>{allSelected ? 'Everyone' : 'Everyone shared'}</span>
               </button>
             </div>
 
@@ -760,9 +778,8 @@ export default function DeckSplitter() {
                         className="person-dot"
                         style={{
                           background: p.color,
-                          width: 10,
-                          height: 10,
-                          boxShadow: `0 0 0 3px ${p.color}22`,
+                          width: 9,
+                          height: 9,
                         }}
                       />
                       <span
@@ -840,7 +857,7 @@ export default function DeckSplitter() {
                 disabled={currentIdx === 0}
                 onClick={goPrev}
               >
-                ← Back
+                Back
               </button>
               <button
                 type="button"
@@ -850,8 +867,8 @@ export default function DeckSplitter() {
                 {!hasSelection
                   ? 'Pick a person above'
                   : currentIdx + 1 >= items.length
-                  ? 'See final split →'
-                  : 'Next dish →'}
+                  ? 'See final split'
+                  : 'Next dish'}
               </button>
             </div>
           </>

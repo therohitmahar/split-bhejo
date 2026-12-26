@@ -286,11 +286,9 @@
 
 .deck-card-index {
   font-family: var(--font-mono), monospace;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink-tertiary);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .deck-card-tax {
