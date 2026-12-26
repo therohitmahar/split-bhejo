@@ -144,8 +144,22 @@ export default function LandingDemo() {
           </div>
         )}
 
+        {isDish2 && (
+          <div className={`mini-deck-back mini-wa-back${swiping ? ' rising' : ''}`}>
+            <div className="mini-wa-card-top">
+              <span className="mini-wa-title">Split Bhejo</span>
+              <span className="mini-wa-badge">Copied</span>
+            </div>
+            <div className="mini-wa-lines">
+              <span>Paid ₹1,000 (Bill ₹1,200 · Saved ₹200)</span>
+              <strong>Joey ₹392 · Chandler ₹392 · Rachel ₹216</strong>
+            </div>
+          </div>
+        )}
+
         {!isSummarySpotlight ? (
           <div
+            key={isDish1 ? 'demo-dish-1' : 'demo-dish-2'}
             className={`mini-deck-card${swiping ? ' swiping-right' : ''}`}
             style={{
               background: cardBg,
@@ -200,31 +214,43 @@ export default function LandingDemo() {
         )}
       </div>
 
-      {/* Mini Person Buttons + Everyone pill */}
-      <div className="mini-deck-people-row">
-        <span
-          className={`mini-deck-person${joeyOn ? ' on-blue' : ''}`}
-        >
-          <span className="person-dot" style={{ background: '#1D63DC', width: 7, height: 7 }} />
-          Joey
-        </span>
-        <span
-          className={`mini-deck-person${chandlerOn ? ' on-red' : ''}`}
-        >
-          <span className="person-dot" style={{ background: '#C63D2F', width: 7, height: 7 }} />
-          Chandler
-        </span>
-        <span
-          className={`mini-deck-person${rachelOn ? ' on-green' : ''}`}
-        >
-          <span className="person-dot" style={{ background: '#157A4B', width: 7, height: 7 }} />
-          Rachel
-        </span>
-        <span
-          className={`mini-deck-everyone${everyoneOn ? ' on' : ''}`}
-        >
-          All
-        </span>
+      {/* Mini Person Buttons (hidden on final WhatsApp summary screen, preserving height) */}
+      <div className="mini-deck-controls-slot">
+        {!isSummarySpotlight ? (
+          <div className="mini-deck-people-row">
+            <span className={`mini-deck-person${joeyOn ? ' on-blue' : ''}`}>
+              <span className="person-dot" style={{ background: '#1D63DC', width: 7, height: 7 }} />
+              Joey
+            </span>
+            <span className={`mini-deck-person${chandlerOn ? ' on-red' : ''}`}>
+              <span className="person-dot" style={{ background: '#C63D2F', width: 7, height: 7 }} />
+              Chandler
+            </span>
+            <span className={`mini-deck-person${rachelOn ? ' on-green' : ''}`}>
+              <span className="person-dot" style={{ background: '#157A4B', width: 7, height: 7 }} />
+              Rachel
+            </span>
+            <span className={`mini-deck-everyone${everyoneOn ? ' on' : ''}`}>
+              All
+            </span>
+          </div>
+        ) : (
+          <div className="mini-wa-done-row">
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            <span>Ready to paste in your group chat</span>
+          </div>
+        )}
       </div>
 
       {/* Animated pointing finger synced to step */}

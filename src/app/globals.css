@@ -1530,11 +1530,38 @@ input:focus-visible {
   color: var(--ink);
 }
 
+.mini-wa-back {
+  background: #eef8f2;
+  border-color: var(--stamp-green-border);
+}
+
+.mini-deck-controls-slot {
+  min-height: 36px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+}
+
 .mini-deck-people-row {
+  width: 100%;
   display: grid;
   grid-template-columns: 1fr 1fr 1fr auto;
   gap: 6px;
-  margin-bottom: 10px;
+}
+
+.mini-wa-done-row {
+  width: 100%;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 9px;
+  background: var(--stamp-green-bg);
+  border: 1px solid var(--stamp-green-border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--stamp-green);
 }
 
 .mini-deck-person {
