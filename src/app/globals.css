@@ -204,11 +204,21 @@ input:focus-visible {
 }
 
 .receipt-header {
-  padding: 16px 14px 14px;
+  padding: 14px 14px 12px;
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   border-bottom: 1px dashed var(--paper-border);
+}
+
+.receipt-heading {
+  min-width: 0;
+}
+
+.receipt-header .deck-mode-toggle {
+  flex-shrink: 0;
 }
 
 .receipt-heading h1 {
