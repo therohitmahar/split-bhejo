@@ -1630,8 +1630,10 @@ input:focus-visible {
   pointer-events: none;
   z-index: 6;
   filter: drop-shadow(0 4px 6px rgba(20, 20, 19, 0.22));
-  transition: left 360ms cubic-bezier(0.22, 1, 0.36, 1),
-    top 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+  transition: left 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease;
 }
 
 .demo-finger.hidden {
@@ -1639,52 +1641,53 @@ input:focus-visible {
 }
 
 .demo-finger.pos-joey {
-  top: 148px;
+  top: 146px;
   left: 13%;
   opacity: 1;
 }
 
 .demo-finger.pos-chandler {
-  top: 148px;
+  top: 146px;
   left: 42%;
   opacity: 1;
 }
 
 .demo-finger.pos-everyone {
-  top: 148px;
+  top: 146px;
   left: 88%;
   opacity: 1;
 }
 
-.demo-finger.pos-swipe {
-  top: 86px;
-  left: 74%;
+.demo-finger.pos-grab {
+  top: 84px;
+  left: 34%;
   opacity: 1;
 }
 
+.demo-finger.pos-swipe {
+  top: 84px;
+  left: 78%;
+  opacity: 1;
+  transition: left 420ms cubic-bezier(0.32, 0.72, 0, 1),
+    top 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease;
+}
+
 .demo-finger.pos-copy {
-  top: 148px;
-  left: 52%;
+  top: 146px;
+  left: 50%;
   opacity: 1;
 }
 
 .demo-finger.pos-copy-done {
-  top: 156px;
-  left: 56%;
+  top: 154px;
+  left: 54%;
   opacity: 0;
 }
 
-.demo-finger.tapping {
-  animation: demoTapPress 420ms var(--ease-out);
-}
-
-@keyframes demoTapPress {
-  0%, 100% {
-    transform: scale(1);
-  }
-  45% {
-    transform: translateY(3px) scale(0.86);
-  }
+.demo-finger.pressed {
+  transform: translateY(3px) scale(0.86);
 }
 
 .mini-outcome-bar.spotlight {

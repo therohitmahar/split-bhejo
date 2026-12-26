@@ -23,27 +23,47 @@ function PointerHandIcon() {
   );
 }
 
-// 9-step synchronized story across 2 dishes -> tap Copy for WhatsApp -> Copied!
-// 0: Dish 1 idle
-// 1: Tap Joey on Dish 1 (blue paint blooms)
-// 2: Tap Chandler on Dish 1 (terracotta mixes)
-// 3: Swipe Dish 1 right -> Dish 2 rises
-// 4: Dish 2 idle (Cappuccino x3)
-// 5: Tap Everyone on Dish 2 (all 3 colors bloom + Shared)
-// 6: Swipe Dish 2 right -> Final Split appears
-// 7: Finger glides down and taps "Copy for WhatsApp" button
-// 8: Button turns green "Copied" before looping
-const STEP_DURATIONS = [600, 900, 900, 700, 600, 950, 700, 900, 1450];
+// Cause-and-effect choreography (finger arrives FIRST, THEN presses & UI reacts)
+type DemoPhase =
+  | 'd1-move-joey'
+  | 'd1-tap-joey'
+  | 'd1-move-chandler'
+  | 'd1-tap-chandler'
+  | 'd1-grab'
+  | 'd1-swipe'
+  | 'd2-move-all'
+  | 'd2-tap-all'
+  | 'd2-grab'
+  | 'd2-swipe'
+  | 's3-move-copy'
+  | 's3-tap-copy'
+  | 's3-hold';
+
+const TIMELINE: { phase: DemoPhase; ms: number }[] = [
+  { phase: 'd1-move-joey', ms: 460 },
+  { phase: 'd1-tap-joey', ms: 560 },
+  { phase: 'd1-move-chandler', ms: 420 },
+  { phase: 'd1-tap-chandler', ms: 580 },
+  { phase: 'd1-grab', ms: 340 },
+  { phase: 'd1-swipe', ms: 560 },
+  { phase: 'd2-move-all', ms: 440 },
+  { phase: 'd2-tap-all', ms: 620 },
+  { phase: 'd2-grab', ms: 340 },
+  { phase: 'd2-swipe', ms: 560 },
+  { phase: 's3-move-copy', ms: 460 },
+  { phase: 's3-tap-copy', ms: 440 },
+  { phase: 's3-hold', ms: 1500 },
+];
 
 export default function LandingDemo() {
-  const [step, setStep] = useState<number>(1);
+  const [idx, setIdx] = useState<number>(0);
 
   useEffect(() => {
     if (
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     ) {
-      setStep(2);
+      setIdx(3); // Static dish 1 with Joey + Chandler mixed
       return;
     }
 
@@ -54,28 +74,37 @@ export default function LandingDemo() {
           schedule(cur);
           return;
         }
-        const next = (cur + 1) % STEP_DURATIONS.length;
-        setStep(next);
+        const next = (cur + 1) % TIMELINE.length;
+        setIdx(next);
         schedule(next);
-      }, STEP_DURATIONS[cur]);
+      }, TIMELINE[cur].ms);
     };
 
-    schedule(1);
+    schedule(0);
     return () => {
       if (timer) clearTimeout(timer);
     };
   }, []);
 
-  const isDish1 = step <= 3;
-  const isDish2 = step >= 4 && step <= 6;
-  const isSummarySpotlight = step >= 7;
-  const isCopied = step === 8;
+  const phase = TIMELINE[idx].phase;
 
-  const joeyOn = (isDish1 && step >= 1) || (isDish2 && step >= 5);
-  const chandlerOn = (isDish1 && step >= 2) || (isDish2 && step >= 5);
-  const rachelOn = isDish2 && step >= 5;
-  const everyoneOn = isDish2 && step >= 5;
-  const swiping = step === 3 || step === 6;
+  const isDish1 = phase.startsWith('d1-');
+  const isDish2 = phase.startsWith('d2-');
+  const isSummary = phase.startsWith('s3-');
+
+  const joeyOn =
+    (isDish1 && phase !== 'd1-move-joey') ||
+    (isDish2 && phase !== 'd2-move-all');
+  const chandlerOn =
+    (isDish1 &&
+      (phase === 'd1-tap-chandler' ||
+        phase === 'd1-grab' ||
+        phase === 'd1-swipe')) ||
+    (isDish2 && phase !== 'd2-move-all');
+  const rachelOn = isDish2 && phase !== 'd2-move-all';
+  const everyoneOn = isDish2 && phase !== 'd2-move-all';
+  const swiping = phase === 'd1-swipe' || phase === 'd2-swipe';
+  const isCopied = phase === 's3-tap-copy' || phase === 's3-hold';
 
   // Dynamic paint-mixing card background matching real DeckView
   const activeColors: string[] = [];
@@ -92,33 +121,37 @@ export default function LandingDemo() {
     activeColors.length === 0
       ? '#FDFCFA'
       : `${activeColors
-          .map((c, idx) => {
-            const [x, y] = anchors[idx];
+          .map((c, i) => {
+            const [x, y] = anchors[i];
             return `radial-gradient(85% 90% at ${x} ${y}, color-mix(in srgb, ${c} 44%, transparent) 0%, transparent 72%)`;
           })
           .join(', ')}, #FDFCFA`;
 
-  // Finger position & tap state
+  // Exact cause-and-effect finger pose
   let fingerClass = 'demo-finger hidden';
-  if (step === 1) fingerClass = 'demo-finger pos-joey tapping';
-  else if (step === 2) fingerClass = 'demo-finger pos-chandler tapping';
-  else if (step === 3 || step === 6) fingerClass = 'demo-finger pos-swipe';
-  else if (step === 5) fingerClass = 'demo-finger pos-everyone tapping';
-  else if (step === 7) fingerClass = 'demo-finger pos-copy tapping';
-  else if (step === 8) fingerClass = 'demo-finger pos-copy-done';
+  if (phase === 'd1-move-joey') fingerClass = 'demo-finger pos-joey';
+  else if (phase === 'd1-tap-joey') fingerClass = 'demo-finger pos-joey pressed';
+  else if (phase === 'd1-move-chandler') fingerClass = 'demo-finger pos-chandler';
+  else if (phase === 'd1-tap-chandler') fingerClass = 'demo-finger pos-chandler pressed';
+  else if (phase === 'd1-grab' || phase === 'd2-grab') fingerClass = 'demo-finger pos-grab pressed';
+  else if (phase === 'd1-swipe' || phase === 'd2-swipe') fingerClass = 'demo-finger pos-swipe pressed';
+  else if (phase === 'd2-move-all') fingerClass = 'demo-finger pos-everyone';
+  else if (phase === 'd2-tap-all') fingerClass = 'demo-finger pos-everyone pressed';
+  else if (phase === 's3-move-copy') fingerClass = 'demo-finger pos-copy';
+  else if (phase === 's3-tap-copy') fingerClass = 'demo-finger pos-copy pressed';
+  else if (phase === 's3-hold') fingerClass = 'demo-finger pos-copy-done';
 
-  const caption =
-    step <= 2
-      ? 'Tap who had Dish 1'
-      : step === 3
+  const caption = isDish1
+    ? phase === 'd1-grab' || phase === 'd1-swipe'
       ? 'Swipe right for the next dish'
-      : step <= 5
-      ? 'Shared item? One tap for everyone'
-      : step === 6
-      ? 'Swipe to finish the bill'
-      : step === 7
-      ? 'One tap to copy the split'
-      : 'Copied — paste straight in WhatsApp';
+      : 'Tap who had Dish 1'
+    : isDish2
+    ? phase === 'd2-grab' || phase === 'd2-swipe'
+      ? 'Swipe to see the final split'
+      : 'Shared dish? Tap All'
+    : isCopied
+    ? 'Copied — paste straight in WhatsApp'
+    : 'One tap to copy the discounted split';
 
   return (
     <div className="mini-bill mini-story" aria-hidden="true">
@@ -127,7 +160,7 @@ export default function LandingDemo() {
         <span className="mini-story-dots">
           <span className={isDish1 ? 'on' : ''} />
           <span className={isDish2 ? 'on' : ''} />
-          <span className={isSummarySpotlight ? 'on' : ''} />
+          <span className={isSummary ? 'on' : ''} />
         </span>
       </div>
 
@@ -148,17 +181,17 @@ export default function LandingDemo() {
         {isDish2 && (
           <div className={`mini-deck-back mini-wa-back${swiping ? ' rising' : ''}`}>
             <div className="mini-wa-card-top">
-              <span className="mini-wa-title">Split Bhejo</span>
-              <span className="mini-wa-badge">Copied</span>
+              <span className="mini-wa-title">Final Split</span>
+              <span className="mini-wa-badge">Saved ₹200</span>
             </div>
             <div className="mini-wa-lines">
-              <span>Paid ₹1,000 (Bill ₹1,200 · Saved ₹200)</span>
+              <span>Paid ₹1,000 (Bill ₹1,200)</span>
               <strong>Joey ₹392 · Chandler ₹392 · Rachel ₹216</strong>
             </div>
           </div>
         )}
 
-        {!isSummarySpotlight ? (
+        {!isSummary ? (
           <div
             key={isDish1 ? 'demo-dish-1' : 'demo-dish-2'}
             className={`mini-deck-card${swiping ? ' swiping-right' : ''}`}
@@ -221,9 +254,9 @@ export default function LandingDemo() {
         )}
       </div>
 
-      {/* Mini Person Buttons (swaps to Copy for WhatsApp button on final screen) */}
+      {/* Controls Slot: Person buttons on Dishes 1 & 2 -> Copy button on Final Split */}
       <div className="mini-deck-controls-slot">
-        {!isSummarySpotlight ? (
+        {!isSummary ? (
           <div className="mini-deck-people-row">
             <span className={`mini-deck-person${joeyOn ? ' on-blue' : ''}`}>
               <span className="person-dot" style={{ background: '#1D63DC', width: 7, height: 7 }} />
@@ -266,7 +299,7 @@ export default function LandingDemo() {
         )}
       </div>
 
-      {/* Animated pointing finger synced to step */}
+      {/* Synchronized Pointing Finger */}
       <div className={fingerClass}>
         <PointerHandIcon />
       </div>
