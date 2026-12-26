@@ -1,0 +1,299 @@
+import { NextRequest, NextResponse } from 'next/server';
+
+export interface ExtractedItem {
+  name: string;
+  price: number;
+  qty?: number;
+  taxPct?: number;
+}
+
+export interface ScanResponse {
+  items: ExtractedItem[];
+  printedSubtotal?: number | null;
+  printedTotal?: number | null;
+  taxVerified?: boolean;
+  fallback?: string;
+}
+
+const MAX_IMAGES = 4;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB per photo
+const DAILY_LIMIT = Math.max(1, Number(process.env.DAILY_SCAN_LIMIT || 12));
+
+const rateMap = new Map<string, { count: number; resetAt: number }>();
+
+function checkRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const entry = rateMap.get(ip);
+  if (!entry || now > entry.resetAt) {
+    rateMap.set(ip, { count: 1, resetAt: now + 24 * 60 * 60 * 1000 });
+    return true;
+  }
+  if (entry.count >= DAILY_LIMIT) return false;
+  entry.count += 1;
+  return true;
+}
+
+const EXTRACTION_PROMPT = `You are a precision restaurant bill reader. Extract EVERY food, drink, and add-on line item from the uploaded receipt image(s), plus the printed subtotal and final bill total.
+
+CRITICAL RULES:
+1. Keep EVERY separate line item even when the SAME item appears multiple times on the bill (for example, 3 separate rounds of the same drink on different lines — keep all 3 lines!). Only deduplicate if multiple photos overlap the exact same section of one bill.
+2. Receipts often have columns: Name | Qty | Rate | Amount. ALWAYS use the rightmost line total "Amount" as "price" (NOT the single-unit "Rate"). Verify that Qty × Rate = Amount.
+   - Example: "Spiced Guava | 3 | 325 | 975.00" -> {"name": "Spiced Guava (x3)", "qty": 3, "price": 975}
+   - Example: "HAVANA CLUB (30 ml) | 3 | 295 | 885.00" -> {"name": "HAVANA CLUB (30 ml) (x3)", "qty": 3, "price": 885}
+   - If Qty is 1, omit "(x1)" from the name.
+3. Keep paid add-on / modifier lines (like "Add Chicken 110", "Add Sprite 45", "Add Soda 40") as their own line items with their exact Amount.
+4. Read item names carefully letter-by-letter — do NOT guess or invent dish names.
+5. Exclude taxes (CGST, SGST, IGST, VAT), service charge, round-off, subtotal, and grand total from the "items" array.
+6. Read the tax section on the bill (e.g., CGST 2.5% + SGST 2.5% = 5% on food/non-alcoholic items; VAT 10% or 20% on alcoholic drinks) and set "taxPct" on EVERY item accordingly (use 0 if prices are tax-inclusive or no taxes are listed).
+7. Extract:
+   - "printedSubtotal": the printed Sub Total before taxes (number or null if not visible).
+   - "printedTotal": the final payable Grand Total / Bill Total (rounded if shown, number or null if not visible).
+8. VERIFY BEFORE ANSWERING:
+   - sum(items.price) must equal printedSubtotal.
+   - sum(items.price * (1 + items.taxPct / 100)) must equal printedTotal (within rounding).
+
+Return ONLY valid JSON in this exact format:
+{
+  "items": [{"name": "Item Name", "qty": 1, "price": 320, "taxPct": 5}],
+  "printedSubtotal": 6605,
+  "printedTotal": 7049
+}`;
+
+function parseJsonLoose(text: string): unknown {
+  const cleaned = text
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '');
+  return JSON.parse(cleaned);
+}
+
+function sanitizeScanResult(raw: unknown): ScanResponse {
+  if (!raw || typeof raw !== 'object') return { items: [] };
+  const obj = raw as {
+    items?: unknown;
+    printedSubtotal?: unknown;
+    printedTotal?: unknown;
+  };
+  const list = Array.isArray(obj.items) ? obj.items : [];
+
+  const rawItems: { baseName: string; qty: number; price: number; taxPct: number }[] = [];
+  for (const entry of list) {
+    if (!entry || typeof entry !== 'object') continue;
+    const rec = entry as { name?: unknown; price?: unknown; qty?: unknown; taxPct?: unknown };
+    const rawName = String(rec.name ?? '').trim();
+    const price = Number(rec.price);
+    const parsedQty = Number(rec.qty);
+    const parsedTax = Number(rec.taxPct);
+    if (!rawName || !Number.isFinite(price) || price <= 0 || price > 500000) {
+      continue;
+    }
+    const qtyInName = rawName.match(/\s*\(x(\d+)\)\s*$/i);
+    const qty =
+      Number.isFinite(parsedQty) && parsedQty >= 1
+        ? Math.round(parsedQty)
+        : qtyInName
+        ? Math.max(1, parseInt(qtyInName[1], 10))
+        : 1;
+    const taxPct =
+      Number.isFinite(parsedTax) && parsedTax >= 0 && parsedTax <= 50
+        ? Math.round(parsedTax * 100) / 100
+        : 0;
+    const baseName = rawName.replace(/\s*\(x\d+\)\s*$/i, '').trim();
+    rawItems.push({
+      baseName,
+      qty,
+      price: Math.round(price * 100) / 100,
+      taxPct,
+    });
+  }
+
+  // Club repeated orders of the exact same item (same name + same unit rate + same tax rate)
+  const merged: { baseName: string; qty: number; price: number; taxPct: number }[] = [];
+  for (const it of rawItems) {
+    const unitRate = it.price / it.qty;
+    const existing = merged.find(
+      (m) =>
+        m.baseName.toLowerCase() === it.baseName.toLowerCase() &&
+        Math.abs(m.price / m.qty - unitRate) <= 1 &&
+        Math.abs(m.taxPct - it.taxPct) <= 0.1
+    );
+    if (existing) {
+      existing.qty += it.qty;
+      existing.price = Math.round((existing.price + it.price) * 100) / 100;
+    } else {
+      merged.push({ ...it });
+    }
+  }
+
+  const sub = Number(obj.printedSubtotal);
+  const tot = Number(obj.printedTotal);
+  const printedSubtotal =
+    Number.isFinite(sub) && sub > 0 ? Math.round(sub * 100) / 100 : null;
+  const printedTotal =
+    Number.isFinite(tot) && tot > 0 ? Math.round(tot * 100) / 100 : null;
+
+  // Verify extracted per-item taxes reconcile with printedTotal before trusting them
+  const taxedSum = merged.reduce((acc, m) => acc + m.price * (1 + m.taxPct / 100), 0);
+  const hasAnyTax = merged.some((m) => m.taxPct > 0);
+  const taxVerified =
+    hasAnyTax && printedTotal !== null && Math.abs(taxedSum - printedTotal) <= 3;
+
+  const items: ExtractedItem[] = merged.map((m) => ({
+    name: m.qty > 1 ? `${m.baseName} (x${m.qty})` : m.baseName,
+    price: m.price,
+    qty: m.qty,
+    taxPct: taxVerified ? m.taxPct : 0,
+  }));
+
+  return {
+    items,
+    printedSubtotal,
+    printedTotal,
+    taxVerified,
+  };
+}
+
+async function scanWithGemini(
+  images: { mimeType: string; base64: string }[],
+  apiKey: string
+): Promise<ScanResponse> {
+  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const parts = [
+    { text: EXTRACTION_PROMPT },
+    ...images.map((img) => ({
+      inline_data: { mime_type: img.mimeType, data: img.base64 },
+    })),
+  ];
+
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: 0,
+        },
+      }),
+      signal: AbortSignal.timeout(30000),
+    }
+  );
+
+  if (!res.ok) {
+    throw new Error(`Gemini ${res.status}`);
+  }
+
+  const data = await res.json();
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) return { items: [] };
+  return sanitizeScanResult(parseJsonLoose(text));
+}
+
+async function scanWithGroq(
+  images: { mimeType: string; base64: string }[],
+  apiKey: string
+): Promise<ScanResponse> {
+  const model = process.env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b';
+  const slice = images.slice(0, 3);
+  const content = [
+    { type: 'text', text: EXTRACTION_PROMPT },
+    ...slice.map((img) => ({
+      type: 'image_url',
+      image_url: { url: `data:${img.mimeType};base64,${img.base64}` },
+    })),
+  ];
+
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0,
+      response_format: { type: 'json_object' },
+      messages: [{ role: 'user', content }],
+    }),
+    signal: AbortSignal.timeout(30000),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Groq ${res.status}`);
+  }
+
+  const data = await res.json();
+  const text = data?.choices?.[0]?.message?.content;
+  if (!text) return { items: [] };
+  return sanitizeScanResult(parseJsonLoose(text));
+}
+
+export async function POST(req: NextRequest) {
+  const geminiKey = process.env.GEMINI_API_KEY?.trim() || '';
+  const groqKey = process.env.GROQ_API_KEY?.trim() || '';
+
+  if (!geminiKey && !groqKey) {
+    return NextResponse.json({ items: [], fallback: 'client_ocr' });
+  }
+
+  const ip =
+    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    req.headers.get('x-real-ip') ||
+    'local';
+
+  if (!checkRateLimit(ip)) {
+    return NextResponse.json({ items: [], fallback: 'client_ocr' });
+  }
+
+  try {
+    const formData = await req.formData();
+    const rawFiles = formData.getAll('images');
+    const files = rawFiles.filter((f): f is File => f instanceof File).slice(0, MAX_IMAGES);
+
+    if (files.length === 0) {
+      return NextResponse.json({ error: 'No images uploaded' }, { status: 400 });
+    }
+
+    const encoded: { mimeType: string; base64: string }[] = [];
+    for (const file of files) {
+      if (file.size > MAX_IMAGE_BYTES) continue;
+      const buf = Buffer.from(await file.arrayBuffer());
+      encoded.push({
+        mimeType: file.type || 'image/jpeg',
+        base64: buf.toString('base64'),
+      });
+    }
+
+    if (encoded.length === 0) {
+      return NextResponse.json({ items: [], fallback: 'client_ocr' });
+    }
+
+    if (geminiKey) {
+      try {
+        const result = await scanWithGemini(encoded, geminiKey);
+        if (result.items.length > 0) {
+          return NextResponse.json(result);
+        }
+      } catch {
+        // Fall through to Groq
+      }
+    }
+
+    if (groqKey) {
+      try {
+        const result = await scanWithGroq(encoded, groqKey);
+        if (result.items.length > 0) {
+          return NextResponse.json(result);
+        }
+      } catch {
+        // Fall through to client OCR
+      }
+    }
+
+    return NextResponse.json({ items: [], fallback: 'client_ocr' });
+  } catch {
+    return NextResponse.json({ items: [], fallback: 'client_ocr' });
+  }
+}

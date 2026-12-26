@@ -1,0 +1,193 @@
+export interface Person {
+  id: string;
+  name: string;
+  color: string;
+}
+
+export interface BillItem {
+  id: string;
+  name: string;
+  price: number;
+  taxPct?: number;
+  shares: Record<string, number>;
+}
+
+export interface PersonItemBreakdown {
+  itemName: string;
+  weight: number;
+  totalWeight: number;
+  rawAmount: number;
+}
+
+export interface PersonResult {
+  person: Person;
+  raw: number;
+  pct: number;
+  final: number;
+  diff: number;
+  items: PersonItemBreakdown[];
+}
+
+export interface SplitSummary {
+  subtotalAll: number;
+  taxedSubtotalAll: number;
+  hasItemTaxes: boolean;
+  assignedSubtotal: number;
+  unassignedItems: BillItem[];
+  paid: number;
+  factor: number;
+  precision: 1 | 100;
+  results: PersonResult[];
+  finalSum: number;
+}
+
+// Ink-pen & highlighter palette matching a physical thermal bill
+export const PERSON_PALETTE = [
+  { color: '#1D63DC', tint: '#EEF4FE' }, // blue pen
+  { color: '#C63D2F', tint: '#FDF0EE' }, // red pen
+  { color: '#157A4B', tint: '#EAF6F0' }, // green pen
+  { color: '#B4690E', tint: '#FEF6E7' }, // amber highlighter
+  { color: '#7C3AED', tint: '#F3EEFE' }, // violet pen
+  { color: '#0E7490', tint: '#ECFAFD' }, // teal pen
+  { color: '#BE185D', tint: '#FDF0F6' }, // magenta pen
+  { color: '#4D7C0F', tint: '#F2F9E8' }, // olive pen
+] as const;
+
+export const PERSON_COLORS = PERSON_PALETTE.map((p) => p.color);
+
+export function tintForColor(hex: string): string {
+  return PERSON_PALETTE.find((p) => p.color === hex)?.tint ?? '#F5F4F0';
+}
+
+export function formatINR(n: number, decimals = 0): string {
+  const val = Number.isFinite(n) ? n : 0;
+  return (
+    '₹' +
+    val.toLocaleString('en-IN', {
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
+    })
+  );
+}
+
+export function computeSplit(
+  people: Person[],
+  items: BillItem[],
+  paidAmount: number
+): SplitSummary {
+  const subtotalAll = items.reduce((acc, it) => acc + (Number(it.price) || 0), 0);
+  const hasItemTaxes = items.some((it) => (Number(it.taxPct) || 0) > 0);
+  const taxedSubtotalAll = items.reduce((acc, it) => {
+    const p = Number(it.price) || 0;
+    const t = Number(it.taxPct) || 0;
+    return acc + p * (1 + t / 100);
+  }, 0);
+
+  const unassignedItems: BillItem[] = [];
+  let assignedSubtotal = 0;
+  let assignedTaxedSubtotal = 0;
+
+  const rawByPerson: Record<string, number> = {};
+  const taxedByPerson: Record<string, number> = {};
+  const breakdownByPerson: Record<string, PersonItemBreakdown[]> = {};
+  for (const p of people) {
+    rawByPerson[p.id] = 0;
+    taxedByPerson[p.id] = 0;
+    breakdownByPerson[p.id] = [];
+  }
+
+  for (const item of items) {
+    const price = Number(item.price) || 0;
+    const taxMult = 1 + (Number(item.taxPct) || 0) / 100;
+    const activeEntries = Object.entries(item.shares).filter(
+      ([pid, w]) => w > 0 && people.some((p) => p.id === pid)
+    );
+
+    if (activeEntries.length === 0) {
+      unassignedItems.push(item);
+      continue;
+    }
+
+    assignedSubtotal += price;
+    assignedTaxedSubtotal += price * taxMult;
+    const totalWeight = activeEntries.reduce((s, [, w]) => s + w, 0);
+
+    for (const [pid, w] of activeEntries) {
+      const portion = price * (w / totalWeight);
+      rawByPerson[pid] += portion;
+      taxedByPerson[pid] += portion * taxMult;
+      breakdownByPerson[pid].push({
+        itemName: item.name,
+        weight: w,
+        totalWeight,
+        rawAmount: portion,
+      });
+    }
+  }
+
+  const paid = Math.max(0, Number(paidAmount) || 0);
+  // Use tax-adjusted bill total when verified item tax rates exist (e.g., 5% food GST vs 10% alcohol VAT)
+  const denominator = hasItemTaxes ? taxedSubtotalAll : subtotalAll;
+  const factor = denominator > 0 ? paid / denominator : 0;
+
+  const exactShares = people.map((p) => {
+    const raw = rawByPerson[p.id] || 0;
+    const basis = hasItemTaxes ? taxedByPerson[p.id] || 0 : raw;
+    const pct = denominator > 0 ? (basis / denominator) * 100 : 0;
+    const exact = denominator > 0 ? basis * factor : 0;
+    return { person: p, raw, basis, pct, exact };
+  });
+
+  const precision: 1 | 100 = Math.abs(paid - Math.round(paid)) > 0.001 ? 100 : 1;
+  const assignedBasis = hasItemTaxes ? assignedTaxedSubtotal : assignedSubtotal;
+  const assignedPaidExact = denominator > 0 ? (assignedBasis / denominator) * paid : 0;
+  const targetUnits =
+    unassignedItems.length === 0
+      ? Math.round(paid * precision)
+      : Math.round(assignedPaidExact * precision);
+
+  const floored = exactShares.map((s) => {
+    const scaled = s.exact * precision;
+    const floorVal = Math.floor(scaled);
+    return { ...s, floorVal, remainder: scaled - floorVal };
+  });
+
+  const remainderUnits =
+    assignedSubtotal > 0
+      ? targetUnits - floored.reduce((a, b) => a + b.floorVal, 0)
+      : 0;
+
+  const order = floored
+    .map((item, idx) => ({ idx, remainder: item.remainder, raw: item.raw }))
+    .filter((x) => x.raw > 0)
+    .sort((a, b) => b.remainder - a.remainder);
+
+  for (let i = 0; i < remainderUnits && i < order.length; i++) {
+    floored[order[i].idx].floorVal += 1;
+  }
+
+  const results: PersonResult[] = floored.map((s) => {
+    const finalVal = s.floorVal / precision;
+    return {
+      person: s.person,
+      raw: s.raw,
+      pct: s.pct,
+      final: finalVal,
+      diff: finalVal - s.basis,
+      items: breakdownByPerson[s.person.id],
+    };
+  });
+
+  return {
+    subtotalAll,
+    taxedSubtotalAll,
+    hasItemTaxes,
+    assignedSubtotal,
+    unassignedItems,
+    paid,
+    factor,
+    precision,
+    results,
+    finalSum: results.reduce((acc, r) => acc + r.final, 0),
+  };
+}

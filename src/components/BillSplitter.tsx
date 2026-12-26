@@ -1,0 +1,2089 @@
+'use client';
+
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  BillItem,
+  computeSplit,
+  formatINR,
+  Person,
+  PERSON_COLORS,
+  tintForColor,
+} from '@/lib/split';
+import { scanReceiptPhotos } from '@/lib/ocr-client';
+
+const DEFAULT_PEOPLE: Person[] = [
+  { id: 'p1', name: 'Person 1', color: PERSON_COLORS[0] },
+  { id: 'p2', name: 'Person 2', color: PERSON_COLORS[1] },
+  { id: 'p3', name: 'Person 3', color: PERSON_COLORS[2] },
+  { id: 'p4', name: 'Person 4', color: PERSON_COLORS[3] },
+];
+
+const ONBOARD_KEY = 'tab_onboard_done_v1';
+const DRAFT_KEY = 'tab_current_draft_v1';
+const HISTORY_KEY = 'tab_saved_splits_v1';
+
+interface SavedSplit {
+  id: string;
+  savedAt: string;
+  title: string;
+  people: Person[];
+  items: BillItem[];
+  paidAmount: number;
+}
+
+interface UploadedPhoto {
+  name: string;
+  url: string;
+}
+
+type DragPayload =
+  | { type: 'person'; id: string }
+  | { type: 'item'; id: string }
+  | null;
+
+function GripIcon() {
+  return (
+    <span className="drag-grip" aria-hidden="true">
+      <svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor">
+        <circle cx="3" cy="3" r="1.15" />
+        <circle cx="7" cy="3" r="1.15" />
+        <circle cx="3" cy="7" r="1.15" />
+        <circle cx="7" cy="7" r="1.15" />
+        <circle cx="3" cy="11" r="1.15" />
+        <circle cx="7" cy="11" r="1.15" />
+      </svg>
+    </span>
+  );
+}
+
+export default function BillSplitter() {
+  const [people, setPeople] = useState<Person[]>(DEFAULT_PEOPLE);
+  const [items, setItems] = useState<BillItem[]>([]);
+  const [paidAmount, setPaidAmount] = useState<number>(0);
+  const [activeBrush, setActiveBrush] = useState<string>('p1');
+  const [editingPersonId, setEditingPersonId] = useState<string | null>(null);
+  const [editingNameDraft, setEditingNameDraft] = useState<string>('');
+  const [mobileView, setMobileView] = useState<'bill' | 'split'>('bill');
+  const [expandedPeople, setExpandedPeople] = useState<Set<string>>(new Set());
+  const [savedSplits, setSavedSplits] = useState<SavedSplit[]>([]);
+  const [historyOpen, setHistoryOpen] = useState<boolean>(false);
+  const [hydrated, setHydrated] = useState<boolean>(false);
+
+  // Filter / Search (special large-bill behavior)
+  const [itemFilter, setItemFilter] = useState<'all' | 'unassigned' | 'active'>('all');
+  const [itemSearch, setItemSearch] = useState<string>('');
+
+  // Quick-add form
+  const [newItemName, setNewItemName] = useState<string>('');
+  const [newItemPrice, setNewItemPrice] = useState<string>('');
+
+  // Photos & scanning modal
+  const [uploadedPhotos, setUploadedPhotos] = useState<UploadedPhoto[]>([]);
+  const [lightboxPhoto, setLightboxPhoto] = useState<UploadedPhoto | null>(null);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [printedSubtotalCheck, setPrintedSubtotalCheck] = useState<number | null>(null);
+  const [scanModalState, setScanModalState] = useState<{
+    open: boolean;
+    scanning: boolean;
+    message: string;
+    progress: number;
+    foundCount: number;
+  }>({ open: false, scanning: false, message: '', progress: 0, foundCount: 0 });
+  const [modalPaidDraft, setModalPaidDraft] = useState<string>('');
+  const modalPaidTouchedRef = useRef<boolean>(false);
+
+  // Drag & Drop state
+  const dragPayloadRef = useRef<DragPayload>(null);
+  const [activeDragType, setActiveDragType] = useState<'person' | 'item' | null>(null);
+  const [dropTargetItemId, setDropTargetItemId] = useState<string | null>(null);
+  const [dropTargetPersonId, setDropTargetPersonId] = useState<string | null>(null);
+  const [isFileDragOver, setIsFileDragOver] = useState<boolean>(false);
+  const fileDragDepthRef = useRef<number>(0);
+
+  // Compact floating pill drag image so dragged items never cover drop targets
+  const setCompactDragGhost = (
+    e: React.DragEvent,
+    label: string,
+    accentColor?: string
+  ) => {
+    const ghost = document.createElement('div');
+    ghost.textContent = label;
+    Object.assign(ghost.style, {
+      position: 'fixed',
+      top: '-999px',
+      left: '-999px',
+      padding: '6px 12px',
+      borderRadius: '999px',
+      background: accentColor || '#141413',
+      color: '#FFFFFF',
+      fontFamily: 'system-ui, -apple-system, sans-serif',
+      fontSize: '12.5px',
+      fontWeight: '600',
+      whiteSpace: 'nowrap',
+      maxWidth: '210px',
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
+      boxShadow: '0 6px 16px rgba(20, 20, 19, 0.24)',
+      pointerEvents: 'none',
+    });
+    document.body.appendChild(ghost);
+    e.dataTransfer.setDragImage(ghost, 18, 16);
+    requestAnimationFrame(() => ghost.remove());
+  };
+
+  // Toast & Reactive Onboarding Nudge
+  const [toastMsg, setToastMsg] = useState<string>('');
+  const [toastVisible, setToastVisible] = useState<boolean>(false);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [nudge, setNudge] = useState<{ visible: boolean; title: string; body: string }>({
+    visible: false,
+    title: '',
+    body: '',
+  });
+  const onboardRef = useRef({
+    done: false,
+    hasInteractedBill: false,
+    hasVisitedSplit: false,
+    timerId: null as ReturnType<typeof setTimeout> | null,
+  });
+
+  // Refs
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const newItemNameRef = useRef<HTMLInputElement | null>(null);
+  const scanDialogRef = useRef<HTMLDialogElement | null>(null);
+  const lightboxDialogRef = useRef<HTMLDialogElement | null>(null);
+  const historyDialogRef = useRef<HTMLDialogElement | null>(null);
+  const idCounterRef = useRef<number>(100);
+  const uid = (prefix: string) => `${prefix}${++idCounterRef.current}`;
+
+  // Hydrate saved history & in-progress draft from localStorage on mount
+  useEffect(() => {
+    try {
+      const rawHistory = localStorage.getItem(HISTORY_KEY);
+      if (rawHistory) {
+        const parsed = JSON.parse(rawHistory);
+        if (Array.isArray(parsed)) setSavedSplits(parsed);
+      }
+      const rawDraft = localStorage.getItem(DRAFT_KEY);
+      if (rawDraft) {
+        const d = JSON.parse(rawDraft);
+        if (Array.isArray(d.people) && d.people.length > 0) {
+          setPeople(d.people);
+          setActiveBrush(d.people[0].id);
+        }
+        if (Array.isArray(d.items)) setItems(d.items);
+        if (typeof d.paidAmount === 'number') setPaidAmount(d.paidAmount);
+      }
+    } catch {
+      // Ignore corrupt storage
+    }
+    setHydrated(true);
+  }, []);
+
+  // Auto-save active draft to localStorage
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({ people, items, paidAmount })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [hydrated, people, items, paidAmount]);
+
+  // Sync native <dialog> for History
+  useEffect(() => {
+    const dlg = historyDialogRef.current;
+    if (!dlg) return;
+    if (historyOpen && !dlg.open) dlg.showModal();
+    if (!historyOpen && dlg.open) dlg.close();
+  }, [historyOpen]);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setToastVisible(true);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastVisible(false), 2200);
+  };
+
+  // Sync native <dialog> open/close for Upload Modal
+  useEffect(() => {
+    const dlg = scanDialogRef.current;
+    if (!dlg) return;
+    if (scanModalState.open && !dlg.open) dlg.showModal();
+    if (!scanModalState.open && dlg.open) dlg.close();
+  }, [scanModalState.open]);
+
+  // Sync native <dialog> open/close for Photo Lightbox
+  useEffect(() => {
+    const dlg = lightboxDialogRef.current;
+    if (!dlg) return;
+    if (lightboxPhoto && !dlg.open) dlg.showModal();
+    if (!lightboxPhoto && dlg.open) dlg.close();
+  }, [lightboxPhoto]);
+
+  // Reactive Onboarding (7s idle nudge for first-time users, pauses when tab hidden)
+  const scheduleIdleNudge = () => {
+    const ob = onboardRef.current;
+    if (ob.timerId) clearTimeout(ob.timerId);
+    if (ob.done || typeof document === 'undefined' || document.hidden) return;
+    ob.timerId = setTimeout(() => {
+      if (ob.done || document.hidden) return;
+      if (!ob.hasInteractedBill) {
+        setNudge({
+          visible: true,
+          title: 'New here? Start in 2 taps',
+          body: 'Upload bill photo(s), pick a person above, and tap (or drag them onto) the dishes they ate.',
+        });
+      } else if (!ob.hasVisitedSplit) {
+        const isMobile = window.innerWidth < 900;
+        setNudge({
+          visible: true,
+          title: 'Ready to see who owes what?',
+          body: isMobile
+            ? 'Tap Split below, enter the discounted amount you paid, and copy for WhatsApp.'
+            : "Enter the discounted amount you actually paid on the right — everyone's share adjusts automatically.",
+        });
+      }
+    }, 7000);
+  };
+
+  useEffect(() => {
+    onboardRef.current.done = localStorage.getItem(ONBOARD_KEY) === '1';
+    scheduleIdleNudge();
+    const onVis = () => {
+      if (document.hidden) {
+        if (onboardRef.current.timerId) clearTimeout(onboardRef.current.timerId);
+      } else {
+        scheduleIdleNudge();
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      if (onboardRef.current.timerId) clearTimeout(onboardRef.current.timerId);
+    };
+  }, []);
+
+  const markBillInteraction = () => {
+    onboardRef.current.hasInteractedBill = true;
+    setNudge((n) => (n.visible ? { ...n, visible: false } : n));
+    scheduleIdleNudge();
+  };
+
+  const markSplitInteraction = () => {
+    onboardRef.current.hasVisitedSplit = true;
+    onboardRef.current.done = true;
+    localStorage.setItem(ONBOARD_KEY, '1');
+    if (onboardRef.current.timerId) clearTimeout(onboardRef.current.timerId);
+    setNudge((n) => (n.visible ? { ...n, visible: false } : n));
+  };
+
+  // Cleanup photo object URLs on unmount
+  useEffect(() => {
+    return () => {
+      uploadedPhotos.forEach((p) => URL.revokeObjectURL(p.url));
+    };
+  }, [uploadedPhotos]);
+
+  // Derived split math
+  const calc = useMemo(
+    () => computeSplit(people, items, paidAmount),
+    [people, items, paidAmount]
+  );
+
+  const decimals = calc.precision === 100 ? 2 : 0;
+  const isLargeGroup = people.length >= 7;
+  const activePerson = people.find((p) => p.id === activeBrush);
+  const brushColor = activeBrush === 'ALL' ? '#141413' : activePerson?.color ?? '#1D63DC';
+  const brushTint = activeBrush === 'ALL' ? '#F3F2EE' : tintForColor(brushColor);
+
+  const itemCountByPerson = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const p of people) counts[p.id] = 0;
+    for (const it of items) {
+      for (const p of people) {
+        if ((it.shares[p.id] || 0) > 0) counts[p.id] += 1;
+      }
+    }
+    return counts;
+  }, [people, items]);
+
+  const unassignedCount = calc.unassignedItems.length;
+  const activePersonDishCount =
+    activeBrush === 'ALL'
+      ? items.filter(
+          (it) => people.length > 0 && people.every((p) => (it.shares[p.id] || 0) > 0)
+        ).length
+      : itemCountByPerson[activeBrush] || 0;
+
+  // Special large-bill filter bar: only shown when 10+ items or unassigned items exist
+  const showFilterBar = items.length >= 10 || unassignedCount > 0 || itemFilter !== 'all';
+
+  const visibleItems = useMemo(() => {
+    const q = itemSearch.trim().toLowerCase();
+    return items.filter((item) => {
+      if (q && !item.name.toLowerCase().includes(q)) return false;
+      const activePeople = people.filter((p) => (item.shares[p.id] || 0) > 0);
+      if (itemFilter === 'unassigned') return activePeople.length === 0;
+      if (itemFilter === 'active') {
+        return activeBrush === 'ALL'
+          ? people.length > 0 && activePeople.length === people.length
+          : (item.shares[activeBrush] || 0) > 0;
+      }
+      return true;
+    });
+  }, [items, people, itemFilter, itemSearch, activeBrush]);
+
+  // People count helpers (used by both main stepper & upload modal)
+  const setPeopleCount = (targetCount: number) => {
+    const clamped = Math.max(1, Math.min(30, targetCount));
+    setPeople((prev) => {
+      if (clamped === prev.length) return prev;
+      if (clamped > prev.length) {
+        const next = [...prev];
+        for (let i = prev.length; i < clamped; i++) {
+          next.push({
+            id: uid('p'),
+            name: `Person ${i + 1}`,
+            color: PERSON_COLORS[i % PERSON_COLORS.length],
+          });
+        }
+        return next;
+      } else {
+        const kept = prev.slice(0, clamped);
+        const removedIds = new Set(prev.slice(clamped).map((p) => p.id));
+        setItems((curItems) =>
+          curItems.map((it) => {
+            const nextShares = { ...it.shares };
+            for (const rid of removedIds) delete nextShares[rid];
+            return { ...it, shares: nextShares };
+          })
+        );
+        if (activeBrush !== 'ALL' && removedIds.has(activeBrush)) {
+          setActiveBrush(kept[kept.length - 1]?.id ?? 'ALL');
+        }
+        return kept;
+      }
+    });
+    markBillInteraction();
+  };
+
+  // Multi-photo upload -> opens People Count & Guide modal while scanning!
+  const handleImageFiles = async (fileList: FileList | File[]) => {
+    const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+    if (!files.length) {
+      showToast('Select one or more bill photos');
+      return;
+    }
+
+    markBillInteraction();
+    setScanError(null);
+    setMobileView('bill');
+    setModalPaidDraft('');
+    modalPaidTouchedRef.current = false;
+
+    uploadedPhotos.forEach((p) => URL.revokeObjectURL(p.url));
+    setUploadedPhotos(files.map((f) => ({ name: f.name, url: URL.createObjectURL(f) })));
+
+    setScanModalState({
+      open: true,
+      scanning: true,
+      message: `Reading ${files.length} ${files.length === 1 ? 'photo' : 'photos'}…`,
+      progress: 12,
+      foundCount: 0,
+    });
+
+    try {
+      const scanRes = await scanReceiptPhotos(files, (msg, pct) => {
+        setScanModalState((prev) => ({ ...prev, message: msg, progress: pct }));
+      });
+
+      if (scanRes.items.length > 0) {
+        const newItems: BillItem[] = scanRes.items.map((e) => ({
+          id: uid('i'),
+          name: e.name,
+          price: e.price,
+          taxPct: e.taxPct ?? 0,
+          shares: {},
+        }));
+        const itemsSum = Math.round(newItems.reduce((s, i) => s + i.price, 0));
+        setItems(newItems);
+        // Only auto-fill from the bill if the user didn't already enter their discounted paid amount in the modal
+        if (!modalPaidTouchedRef.current) {
+          const autoPaid =
+            scanRes.printedTotal && scanRes.printedTotal > 0
+              ? Math.round(scanRes.printedTotal)
+              : itemsSum;
+          setPaidAmount(autoPaid);
+          setModalPaidDraft(String(autoPaid));
+        }
+        setPrintedSubtotalCheck(scanRes.printedSubtotal ?? null);
+        setItemFilter('all');
+        setItemSearch('');
+        setScanModalState({
+          open: true,
+          scanning: false,
+          message: `Found ${newItems.length} items on your bill`,
+          progress: 100,
+          foundCount: newItems.length,
+        });
+      } else {
+        setScanModalState((prev) => ({ ...prev, open: false, scanning: false }));
+        setScanError(
+          "Couldn't read items from that photo. Try a clearer photo, or add items below one by one."
+        );
+      }
+    } catch {
+      setScanModalState((prev) => ({ ...prev, open: false, scanning: false }));
+      setScanError(
+        'Something went wrong reading that photo. Try again, or add items below one by one.'
+      );
+    }
+  };
+
+  // Item interactions
+  const toggleActiveBrushOnItem = (itemId: string) => {
+    markBillInteraction();
+    setItems((prev) =>
+      prev.map((it) => {
+        if (it.id !== itemId) return it;
+        if (activeBrush === 'ALL') {
+          const allOn = people.every((p) => (it.shares[p.id] || 0) > 0);
+          const nextShares: Record<string, number> = {};
+          if (!allOn) people.forEach((p) => (nextShares[p.id] = 1));
+          return { ...it, shares: nextShares };
+        }
+        const nextShares = { ...it.shares };
+        if (nextShares[activeBrush] > 0) delete nextShares[activeBrush];
+        else nextShares[activeBrush] = 1;
+        return { ...it, shares: nextShares };
+      })
+    );
+  };
+
+  const assignPersonToItem = (personId: string, itemId: string) => {
+    markBillInteraction();
+    const targetItem = items.find((x) => x.id === itemId);
+    if (!targetItem) return;
+    setItems((prev) =>
+      prev.map((it) => {
+        if (it.id !== itemId) return it;
+        if (personId === 'ALL') {
+          const nextShares: Record<string, number> = {};
+          people.forEach((p) => (nextShares[p.id] = 1));
+          return { ...it, shares: nextShares };
+        }
+        return { ...it, shares: { ...it.shares, [personId]: it.shares[personId] || 1 } };
+      })
+    );
+    if (personId === 'ALL') {
+      showToast(`Split "${targetItem.name}" among everyone`);
+    } else {
+      const person = people.find((p) => p.id === personId);
+      if (person) showToast(`Assigned "${targetItem.name}" to ${person.name}`);
+    }
+  };
+
+  const removePersonFromItem = (itemId: string, personId: string) => {
+    markBillInteraction();
+    setItems((prev) =>
+      prev.map((it) => {
+        if (it.id !== itemId) return it;
+        const nextShares = { ...it.shares };
+        delete nextShares[personId];
+        return { ...it, shares: nextShares };
+      })
+    );
+  };
+
+  const cyclePersonQty = (itemId: string, personId: string) => {
+    markBillInteraction();
+    setItems((prev) =>
+      prev.map((it) => {
+        if (it.id !== itemId) return it;
+        const cur = it.shares[personId] || 1;
+        const next = cur >= 5 ? 1 : cur + 1;
+        return { ...it, shares: { ...it.shares, [personId]: next } };
+      })
+    );
+  };
+
+  const handleAddItem = (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = newItemName.trim();
+    const price = parseFloat(newItemPrice);
+    if (!name || !Number.isFinite(price) || price <= 0) {
+      showToast('Enter both an item name and price');
+      return;
+    }
+    const shares: Record<string, number> = {};
+    if (activeBrush === 'ALL') people.forEach((p) => (shares[p.id] = 1));
+    else if (activeBrush) shares[activeBrush] = 1;
+
+    setItems((prev) => [...prev, { id: uid('i'), name, price, shares }]);
+    setNewItemName('');
+    setNewItemPrice('');
+    newItemNameRef.current?.focus();
+    markBillInteraction();
+  };
+
+  const persistHistory = (next: SavedSplit[]) => {
+    setSavedSplits(next);
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore quota errors
+    }
+  };
+
+  const saveCurrentSplit = (silent = false) => {
+    if (items.length === 0) {
+      if (!silent) showToast('Add items before saving');
+      return false;
+    }
+    const firstItems = items
+      .slice(0, 2)
+      .map((i) => i.name)
+      .join(', ');
+    const title =
+      items.length > 2 ? `${firstItems} +${items.length - 2} more` : firstItems;
+    // Skip duplicate if the latest saved split is identical
+    const latest = savedSplits[0];
+    const currentSig = JSON.stringify({ people, items, paidAmount });
+    if (
+      latest &&
+      JSON.stringify({
+        people: latest.people,
+        items: latest.items,
+        paidAmount: latest.paidAmount,
+      }) === currentSig
+    ) {
+      if (!silent) showToast('Already saved in history');
+      return true;
+    }
+    const entry: SavedSplit = {
+      id: uid('s'),
+      savedAt: new Date().toISOString(),
+      title,
+      people: people.map((p) => ({ ...p })),
+      items: items.map((it) => ({ ...it, shares: { ...it.shares } })),
+      paidAmount,
+    };
+    const next = [entry, ...savedSplits].slice(0, 30);
+    persistHistory(next);
+    if (!silent) showToast('Split saved to history');
+    return true;
+  };
+
+  const loadSavedSplit = (split: SavedSplit) => {
+    setPeople(split.people.map((p) => ({ ...p })));
+    setItems(split.items.map((it) => ({ ...it, shares: { ...it.shares } })));
+    setPaidAmount(split.paidAmount);
+    setActiveBrush(split.people[0]?.id ?? 'ALL');
+    setItemFilter('all');
+    setItemSearch('');
+    setHistoryOpen(false);
+    showToast('Loaded past split');
+  };
+
+  const handleCopyWhatsApp = async () => {
+    const activeResults = calc.results.filter((r) => r.raw > 0);
+    if (activeResults.length === 0) {
+      showToast('Assign dishes to people before copying');
+      return;
+    }
+    const diffPctVal =
+      calc.subtotalAll > 0
+        ? ((calc.paid - calc.subtotalAll) / calc.subtotalAll) * 100
+        : 0;
+    const rateNote =
+      diffPctVal < -0.05
+        ? `${Math.abs(diffPctVal).toFixed(1)}% off`
+        : diffPctVal > 0.05
+        ? `+${diffPctVal.toFixed(1)}% tax/tip`
+        : 'exact menu';
+
+    // Paragraph 1: Summary of amount paid + clean split for everyone
+    const summaryLines = [
+      `*Split Bhejo*`,
+      `Paid ${formatINR(calc.paid, decimals)} (Menu ${formatINR(calc.subtotalAll, 0)} · ${rateNote})`,
+      ...activeResults.map(
+        (r) => `${r.person.name}: ${formatINR(r.final, decimals)}`
+      ),
+    ];
+
+    // Paragraph 2: Per-person item breakdown (clubbing repeated items per person)
+    const breakdownLines = [
+      `*Breakdown*`,
+      ...activeResults.map((r) => {
+        const grouped = new Map<
+          string,
+          { label: string; units: number; isFractional: boolean }
+        >();
+        for (const i of r.items) {
+          const qtyMatch = i.itemName.match(/\s*\(x(\d+)\)\s*$/i);
+          const baseName = i.itemName.replace(/\s*\(x\d+\)\s*$/i, '').trim();
+          const lineQty = qtyMatch ? parseInt(qtyMatch[1], 10) : 1;
+          const personUnits = lineQty * (i.weight / i.totalWeight);
+          const key = baseName.toLowerCase();
+          const prev = grouped.get(key);
+          if (prev) {
+            prev.units += personUnits;
+            prev.isFractional = prev.isFractional || !Number.isInteger(prev.units);
+          } else {
+            grouped.set(key, {
+              label: baseName,
+              units: personUnits,
+              isFractional: !Number.isInteger(personUnits),
+            });
+          }
+        }
+        const itemsList = Array.from(grouped.values())
+          .map((g) => {
+            const rounded = Math.round(g.units * 100) / 100;
+            if (Math.abs(rounded - 1) < 0.01) return g.label;
+            if (Number.isInteger(rounded)) return `${g.label} (x${rounded})`;
+            return `${g.label} (x${rounded})`;
+          })
+          .join(', ');
+        return `${r.person.name}: ${itemsList}`;
+      }),
+    ];
+
+    const text = `${summaryLines.join('\n')}\n\n${breakdownLines.join('\n')}`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      saveCurrentSplit(true);
+      showToast('Copied & saved to history');
+    } catch {
+      showToast('Could not access clipboard');
+    }
+  };
+
+  const handleRestart = () => {
+    const hadItems = items.length > 0;
+    if (hadItems) {
+      saveCurrentSplit(true);
+    }
+    setPeople(DEFAULT_PEOPLE.map((p) => ({ ...p })));
+    setActiveBrush('p1');
+    setItems([]);
+    setPaidAmount(0);
+    uploadedPhotos.forEach((p) => URL.revokeObjectURL(p.url));
+    setUploadedPhotos([]);
+    setScanError(null);
+    setPrintedSubtotalCheck(null);
+    setItemFilter('all');
+    setItemSearch('');
+    setExpandedPeople(new Set());
+    setMobileView('bill');
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch {
+      // Ignore
+    }
+    showToast(hadItems ? 'Saved to history & restarted' : 'Restarted with a clean bill');
+  };
+
+  const capitalizeFirst = (s: string) => {
+    const trimmed = s.trim();
+    return trimmed ? trimmed.charAt(0).toUpperCase() + trimmed.slice(1) : '';
+  };
+
+  const commitRename = (personId: string) => {
+    const formatted = capitalizeFirst(editingNameDraft);
+    if (formatted) {
+      setPeople((prev) =>
+        prev.map((p) => (p.id === personId ? { ...p, name: formatted } : p))
+      );
+    }
+    setEditingPersonId(null);
+  };
+
+  // Factor strip state (uses verified tax-inclusive bill total when per-item taxes exist)
+  const billBasis = calc.hasItemTaxes ? calc.taxedSubtotalAll : calc.subtotalAll;
+  const diffPct =
+    billBasis > 0 ? ((calc.paid - billBasis) / billBasis) * 100 : 0;
+  const absDiff = Math.abs(calc.paid - billBasis);
+  const factorClass =
+    billBasis <= 0 || Math.abs(diffPct) <= 0.05
+      ? 'neutral'
+      : diffPct > 0.05
+      ? 'surcharge'
+      : '';
+
+  return (
+    <div
+      style={
+        {
+          '--brush-color': brushColor,
+          '--brush-tint': brushTint,
+        } as React.CSSProperties
+      }
+    >
+      <header className="topbar">
+        <div className="brand">
+          <div className="brand-mark" aria-hidden="true">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+              <path d="M8 7h8" />
+              <path d="M8 11h8" />
+              <path d="M8 15h5" />
+            </svg>
+          </div>
+          <span className="brand-name">Split Bhejo</span>
+        </div>
+
+        <div className="topbar-actions">
+          <button
+            type="button"
+            className="utility-btn"
+            onClick={() => setHistoryOpen(true)}
+          >
+            History{savedSplits.length > 0 ? ` (${savedSplits.length})` : ''}
+          </button>
+          <button type="button" className="utility-btn" onClick={handleRestart}>
+            Restart
+          </button>
+          <button
+            type="button"
+            className="help-icon-btn"
+            aria-label="How this works"
+            title="How this works"
+            onClick={() =>
+              setNudge({
+                visible: true,
+                title: 'How Split Bhejo works',
+                body: '1) Upload or drop bill photo(s). 2) Pick a person and tap (or drag them onto) their dishes. 3) Enter what you actually paid — discounts & taxes split automatically.',
+              })
+            }
+          >
+            ?
+          </button>
+        </div>
+      </header>
+
+      <main className="workbench">
+        {/* TAB 1 (Mobile) / LEFT COLUMN (Desktop): THE BILL */}
+        <section
+          className={`receipt${mobileView !== 'bill' ? ' mobile-hidden' : ''}`}
+          aria-label="Bill receipt"
+          onDragEnter={(e) => {
+            if (dragPayloadRef.current) return;
+            if (e.dataTransfer.types.includes('Files')) {
+              e.preventDefault();
+              fileDragDepthRef.current += 1;
+              setIsFileDragOver(true);
+            }
+          }}
+          onDragOver={(e) => {
+            if (dragPayloadRef.current) return;
+            if (e.dataTransfer.types.includes('Files')) e.preventDefault();
+          }}
+          onDragLeave={() => {
+            if (dragPayloadRef.current) return;
+            fileDragDepthRef.current = Math.max(0, fileDragDepthRef.current - 1);
+            if (fileDragDepthRef.current === 0) setIsFileDragOver(false);
+          }}
+          onDrop={(e) => {
+            if (dragPayloadRef.current) return;
+            fileDragDepthRef.current = 0;
+            setIsFileDragOver(false);
+            if (e.dataTransfer.files?.length) {
+              e.preventDefault();
+              handleImageFiles(e.dataTransfer.files);
+            }
+          }}
+        >
+          {isFileDragOver && (
+            <div className="file-drop-overlay" aria-hidden="true">
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              <span>Drop bill photo(s) here</span>
+            </div>
+          )}
+
+          <div className="receipt-header">
+            <div className="receipt-heading">
+              <h1>The Bill</h1>
+              <p className="receipt-subhead">
+                {items.length} {items.length === 1 ? 'item' : 'items'} · Menu{' '}
+                {formatINR(calc.subtotalAll, 0)}
+              </p>
+            </div>
+            <div>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                hidden
+                onChange={(e) => {
+                  if (e.target.files?.length) handleImageFiles(e.target.files);
+                  e.target.value = '';
+                }}
+              />
+              <button
+                type="button"
+                className="btn-upload"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                Upload bill photo(s)
+              </button>
+            </div>
+          </div>
+
+          {uploadedPhotos.length > 0 && (
+            <div className="receipt-drawer">
+              <div className="photo-strip">
+                {uploadedPhotos.map((p, idx) => (
+                  <button
+                    key={p.url}
+                    type="button"
+                    className="photo-thumb-btn"
+                    onClick={() => setLightboxPhoto(p)}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.url} alt={`Bill photo ${idx + 1}`} />
+                    <span>Photo {idx + 1}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {printedSubtotalCheck !== null &&
+            items.length > 0 &&
+            Math.abs(calc.subtotalAll - printedSubtotalCheck) > 2 && (
+              <div className="scan-error-banner" role="status">
+                <span>
+                  Bill subtotal reads {formatINR(printedSubtotalCheck, 0)}, while items
+                  below add up to {formatINR(calc.subtotalAll, 0)} — double-check
+                  quantities or missing lines.
+                </span>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => setPrintedSubtotalCheck(null)}
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+
+          {scanError && (
+            <div className="scan-error-banner" role="alert">
+              <span>{scanError}</span>
+              <div className="scan-error-actions">
+                <button
+                  type="button"
+                  className="btn-retry"
+                  onClick={() => {
+                    setScanError(null);
+                    fileInputRef.current?.click();
+                  }}
+                >
+                  Try again
+                </button>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => {
+                    setScanError(null);
+                    newItemNameRef.current?.scrollIntoView({
+                      behavior: 'smooth',
+                      block: 'center',
+                    });
+                    newItemNameRef.current?.focus();
+                  }}
+                >
+                  Add one by one
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Sticky Person Highlighter Rail */}
+          <div className="brush-rail">
+            <div className="brush-rail-top">
+              <span className="brush-prompt">
+                {activeBrush === 'ALL' ? (
+                  <>
+                    Tap dishes shared by <strong>Everyone</strong>
+                  </>
+                ) : (
+                  <>
+                    Tap dishes for{' '}
+                    <strong style={{ color: activePerson?.color }}>
+                      {activePerson?.name}
+                    </strong>
+                  </>
+                )}
+              </span>
+
+              <div className="people-stepper" role="group" aria-label="Number of people">
+                <button
+                  type="button"
+                  className="stepper-btn"
+                  aria-label="Remove last person"
+                  disabled={people.length <= 1}
+                  onClick={() => setPeopleCount(people.length - 1)}
+                >
+                  −
+                </button>
+                <span className="stepper-count">
+                  {people.length} {people.length === 1 ? 'person' : 'people'}
+                </span>
+                <button
+                  type="button"
+                  className="stepper-btn"
+                  aria-label="Add a person"
+                  onClick={() => setPeopleCount(people.length + 1)}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div className={`people-rail${isLargeGroup ? ' large-group' : ''}`}>
+              <div
+                className={`brush-chip all-brush${activeBrush === 'ALL' ? ' active' : ''}${
+                  activeDragType === 'item' ? ' drop-ready' : ''
+                }${dropTargetPersonId === 'ALL' ? ' drop-over' : ''}`}
+                draggable
+                onDragStart={(e) => {
+                  dragPayloadRef.current = { type: 'person', id: 'ALL' };
+                  setActiveDragType('person');
+                  e.dataTransfer.effectAllowed = 'copy';
+                  e.dataTransfer.setData('text/plain', 'ALL');
+                  setCompactDragGhost(e, 'Everyone (All)', '#141413');
+                }}
+                onDragEnd={() => {
+                  dragPayloadRef.current = null;
+                  setActiveDragType(null);
+                  setDropTargetItemId(null);
+                  setDropTargetPersonId(null);
+                }}
+                onDragOver={(e) => {
+                  if (dragPayloadRef.current?.type !== 'item') return;
+                  e.preventDefault();
+                  setDropTargetPersonId('ALL');
+                }}
+                onDragLeave={() => setDropTargetPersonId(null)}
+                onDrop={(e) => {
+                  setDropTargetPersonId(null);
+                  setActiveDragType(null);
+                  if (dragPayloadRef.current?.type === 'item') {
+                    e.preventDefault();
+                    assignPersonToItem('ALL', dragPayloadRef.current.id);
+                  }
+                  dragPayloadRef.current = null;
+                }}
+              >
+                <button
+                  type="button"
+                  className="brush-select-btn"
+                  aria-pressed={activeBrush === 'ALL'}
+                  onClick={() => {
+                    setActiveBrush('ALL');
+                    markBillInteraction();
+                  }}
+                >
+                  <GripIcon />
+                  <span>All</span>
+                </button>
+              </div>
+
+              {people.map((p) => {
+                const isActive = activeBrush === p.id;
+                const isEditing = editingPersonId === p.id;
+                return (
+                  <div
+                    key={p.id}
+                    className={`brush-chip${isActive ? ' active' : ''}${
+                      activeDragType === 'item' ? ' drop-ready' : ''
+                    }${dropTargetPersonId === p.id ? ' drop-over' : ''}`}
+                    draggable={!isEditing}
+                    onDragStart={(e) => {
+                      dragPayloadRef.current = { type: 'person', id: p.id };
+                      setActiveDragType('person');
+                      e.dataTransfer.effectAllowed = 'copy';
+                      e.dataTransfer.setData('text/plain', p.id);
+                      setCompactDragGhost(e, p.name, p.color);
+                    }}
+                    onDragEnd={() => {
+                      dragPayloadRef.current = null;
+                      setActiveDragType(null);
+                      setDropTargetItemId(null);
+                      setDropTargetPersonId(null);
+                    }}
+                    onDragOver={(e) => {
+                      if (dragPayloadRef.current?.type !== 'item') return;
+                      e.preventDefault();
+                      setDropTargetPersonId(p.id);
+                    }}
+                    onDragLeave={() => setDropTargetPersonId(null)}
+                    onDrop={(e) => {
+                      setDropTargetPersonId(null);
+                      setActiveDragType(null);
+                      if (dragPayloadRef.current?.type === 'item') {
+                        e.preventDefault();
+                        assignPersonToItem(p.id, dragPayloadRef.current.id);
+                      }
+                      dragPayloadRef.current = null;
+                    }}
+                  >
+                    {isEditing ? (
+                      <input
+                        type="text"
+                        className="brush-rename-input"
+                        value={editingNameDraft}
+                        autoFocus
+                        aria-label="Rename person"
+                        onChange={(e) => setEditingNameDraft(e.target.value)}
+                        onBlur={() => commitRename(p.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            commitRename(p.id);
+                          }
+                          if (e.key === 'Escape') setEditingPersonId(null);
+                        }}
+                      />
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="brush-select-btn"
+                          aria-pressed={isActive}
+                          title="Tap to select · Drag onto a dish · Double-tap to rename"
+                          onClick={() => {
+                            setActiveBrush(p.id);
+                            markBillInteraction();
+                          }}
+                          onDoubleClick={() => {
+                            setEditingPersonId(p.id);
+                            setEditingNameDraft(p.name);
+                          }}
+                        >
+                          <GripIcon />
+                          <span
+                            className="person-dot"
+                            style={{
+                              background: p.color,
+                              boxShadow: isActive
+                                ? '0 0 0 1.5px rgba(255,255,255,0.85)'
+                                : undefined,
+                            }}
+                          />
+                          <span>{p.name}</span>
+                          <span className="chip-item-count">
+                            {itemCountByPerson[p.id] || 0}
+                          </span>
+                        </button>
+                        {isActive && (
+                          <button
+                            type="button"
+                            className="brush-rename-btn"
+                            aria-label={`Rename ${p.name}`}
+                            title={`Rename ${p.name}`}
+                            onClick={() => {
+                              setEditingPersonId(p.id);
+                              setEditingNameDraft(p.name);
+                            }}
+                          >
+                            <svg
+                              width="12"
+                              height="12"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.2"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            >
+                              <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+                            </svg>
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Special Large-Bill Filter & Search Bar (only shown on 10+ items or unassigned) */}
+          {showFilterBar && (
+            <div className="filter-bar">
+              <div className="filter-pills" role="tablist" aria-label="Filter dishes">
+                <button
+                  type="button"
+                  className={`filter-pill${itemFilter === 'all' ? ' active' : ''}`}
+                  onClick={() => setItemFilter('all')}
+                >
+                  All ({items.length})
+                </button>
+                <button
+                  type="button"
+                  className={`filter-pill${unassignedCount > 0 ? ' warn-pill' : ''}${
+                    itemFilter === 'unassigned' ? ' active' : ''
+                  }`}
+                  onClick={() => setItemFilter('unassigned')}
+                >
+                  Unassigned ({unassignedCount})
+                </button>
+                <button
+                  type="button"
+                  className={`filter-pill${itemFilter === 'active' ? ' active' : ''}`}
+                  onClick={() => setItemFilter('active')}
+                >
+                  {activeBrush === 'ALL'
+                    ? 'Shared by all'
+                    : activePerson?.name ?? 'Active'}{' '}
+                  ({activePersonDishCount})
+                </button>
+              </div>
+              {items.length >= 10 && (
+                <input
+                  type="search"
+                  className="filter-search"
+                  placeholder="Search dish…"
+                  aria-label="Search dishes"
+                  value={itemSearch}
+                  onChange={(e) => setItemSearch(e.target.value)}
+                />
+              )}
+            </div>
+          )}
+
+          {/* Dish Rows */}
+          <div className="item-list">
+            {items.length === 0 ? (
+              <div className="empty-bill-state">
+                <div className="empty-bill-title">No items on this bill yet</div>
+                <div className="empty-bill-sub">
+                  Upload or drop bill photo(s) above to scan automatically, or add items
+                  below one by one.
+                </div>
+              </div>
+            ) : visibleItems.length === 0 ? (
+              <div
+                style={{
+                  padding: '28px 20px',
+                  textAlign: 'center',
+                  color: 'var(--ink-tertiary)',
+                  fontSize: '13.5px',
+                }}
+              >
+                No matching dishes.{' '}
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  style={{ textDecoration: 'underline' }}
+                  onClick={() => {
+                    setItemFilter('all');
+                    setItemSearch('');
+                  }}
+                >
+                  Show all
+                </button>
+              </div>
+            ) : (
+              visibleItems.map((item) => {
+                const activePeople = people.filter((p) => (item.shares[p.id] || 0) > 0);
+                const isUnassigned = activePeople.length === 0;
+                const isAllSelected =
+                  people.length > 0 && activePeople.length === people.length;
+                const isAllEqualCollapse =
+                  isLargeGroup &&
+                  isAllSelected &&
+                  activePeople.every((p) => item.shares[p.id] === 1);
+                const hasActiveBrush =
+                  activeBrush === 'ALL'
+                    ? isAllSelected
+                    : (item.shares[activeBrush] || 0) > 0;
+
+                return (
+                  <div
+                    key={item.id}
+                    className={`item-row${
+                      isUnassigned
+                        ? ' unassigned'
+                        : hasActiveBrush
+                        ? ' has-active-brush'
+                        : ''
+                    }${dropTargetItemId === item.id ? ' drop-over' : ''}`}
+                    draggable
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest('input, button')) return;
+                      toggleActiveBrushOnItem(item.id);
+                    }}
+                    onDragStart={(e) => {
+                      if ((e.target as HTMLElement).closest('input')) {
+                        e.preventDefault();
+                        return;
+                      }
+                      dragPayloadRef.current = { type: 'item', id: item.id };
+                      setActiveDragType('item');
+                      e.dataTransfer.effectAllowed = 'copy';
+                      e.dataTransfer.setData('text/plain', item.id);
+                      setCompactDragGhost(
+                        e,
+                        `${item.name} · ${formatINR(item.price, 0)}`,
+                        '#141413'
+                      );
+                    }}
+                    onDragEnd={() => {
+                      dragPayloadRef.current = null;
+                      setActiveDragType(null);
+                      setDropTargetItemId(null);
+                      setDropTargetPersonId(null);
+                    }}
+                    onDragOver={(e) => {
+                      if (dragPayloadRef.current?.type !== 'person') return;
+                      e.preventDefault();
+                      setDropTargetItemId(item.id);
+                    }}
+                    onDragLeave={() => setDropTargetItemId(null)}
+                    onDrop={(e) => {
+                      setDropTargetItemId(null);
+                      setActiveDragType(null);
+                      if (dragPayloadRef.current?.type === 'person') {
+                        e.preventDefault();
+                        assignPersonToItem(dragPayloadRef.current.id, item.id);
+                      }
+                      dragPayloadRef.current = null;
+                    }}
+                  >
+                    <GripIcon />
+
+                    <div className="item-check" aria-hidden="true">
+                      {hasActiveBrush && (
+                        <svg
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <polyline points="20 6 9 17 4 12" />
+                        </svg>
+                      )}
+                    </div>
+
+                    <div className="item-main">
+                      <input
+                        type="text"
+                        className="item-name-input"
+                        value={item.name}
+                        aria-label="Item name"
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setItems((prev) =>
+                            prev.map((x) => (x.id === item.id ? { ...x, name: val } : x))
+                          );
+                        }}
+                      />
+                      <div className="item-claimants">
+                        {isUnassigned ? (
+                          <span className="unassigned-label">Tap to assign</span>
+                        ) : isAllEqualCollapse ? (
+                          <span className="claimant-summary-pill">
+                            Everyone ({people.length})
+                          </span>
+                        ) : activePeople.length > 4 && isLargeGroup ? (
+                          <>
+                            {activePeople.slice(0, 3).map((p) => {
+                              const w = item.shares[p.id];
+                              return (
+                                <span key={p.id} className="claimant-pill">
+                                  <button
+                                    type="button"
+                                    className="claimant-qty-btn"
+                                    title={`Tap to cycle ${p.name}'s share (1× → 2× → 3×)`}
+                                    onClick={() => cyclePersonQty(item.id, p.id)}
+                                  >
+                                    <span
+                                      className="person-dot"
+                                      style={{ background: p.color, width: 7, height: 7 }}
+                                    />
+                                    <span>{p.name}</span>
+                                    {w > 1 && <span className="qty-tag">{w}×</span>}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="claimant-remove-btn"
+                                    aria-label={`Remove ${p.name} from ${item.name}`}
+                                    onClick={() => removePersonFromItem(item.id, p.id)}
+                                  >
+                                    <svg
+                                      width="10"
+                                      height="10"
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="2.5"
+                                      strokeLinecap="round"
+                                    >
+                                      <line x1="18" y1="6" x2="6" y2="18" />
+                                      <line x1="6" y1="6" x2="18" y2="18" />
+                                    </svg>
+                                  </button>
+                                </span>
+                              );
+                            })}
+                            <span className="claimant-summary-pill">
+                              +{activePeople.length - 3} more
+                            </span>
+                          </>
+                        ) : (
+                          activePeople.map((p) => {
+                            const w = item.shares[p.id];
+                            return (
+                              <span key={p.id} className="claimant-pill">
+                                <button
+                                  type="button"
+                                  className="claimant-qty-btn"
+                                  title={`Tap to cycle ${p.name}'s share (1× → 2× → 3×)`}
+                                  onClick={() => cyclePersonQty(item.id, p.id)}
+                                >
+                                  <span
+                                    className="person-dot"
+                                    style={{ background: p.color, width: 7, height: 7 }}
+                                  />
+                                  <span>{p.name}</span>
+                                  {w > 1 && <span className="qty-tag">{w}×</span>}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="claimant-remove-btn"
+                                  aria-label={`Remove ${p.name} from ${item.name}`}
+                                  onClick={() => removePersonFromItem(item.id, p.id)}
+                                >
+                                  <svg
+                                    width="10"
+                                    height="10"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2.5"
+                                    strokeLinecap="round"
+                                  >
+                                    <line x1="18" y1="6" x2="6" y2="18" />
+                                    <line x1="6" y1="6" x2="18" y2="18" />
+                                  </svg>
+                                </button>
+                              </span>
+                            );
+                          })
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="item-right">
+                      <div className="item-price-wrap">
+                        <span className="currency-prefix mono">₹</span>
+                        <input
+                          type="number"
+                          className="item-price-input"
+                          value={item.price}
+                          min="0"
+                          step="0.01"
+                          inputMode="decimal"
+                          aria-label="Item price"
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value) || 0;
+                            setItems((prev) =>
+                              prev.map((x) =>
+                                x.id === item.id ? { ...x, price: val } : x
+                              )
+                            );
+                          }}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        className="item-delete"
+                        aria-label={`Delete ${item.name}`}
+                        onClick={() =>
+                          setItems((prev) => prev.filter((x) => x.id !== item.id))
+                        }
+                      >
+                        <svg
+                          width="15"
+                          height="15"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M3 6h18" />
+                          <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                          <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <form className="add-item-form" onSubmit={handleAddItem}>
+            <input
+              ref={newItemNameRef}
+              type="text"
+              className="add-item-name"
+              placeholder="+ Add item"
+              aria-label="New item name"
+              value={newItemName}
+              onChange={(e) => setNewItemName(e.target.value)}
+            />
+            <input
+              type="number"
+              className="add-item-price"
+              placeholder="₹ 0"
+              min="0"
+              step="0.01"
+              inputMode="decimal"
+              aria-label="New item price"
+              value={newItemPrice}
+              onChange={(e) => setNewItemPrice(e.target.value)}
+            />
+            <button type="submit" className="btn-add-subtle">
+              Add
+            </button>
+          </form>
+        </section>
+
+        {/* TAB 2 (Mobile) / RIGHT COLUMN (Desktop): PAYMENT SLIP */}
+        <aside
+          className={`slip${mobileView !== 'split' ? ' mobile-hidden' : ''}`}
+          aria-label="Final split summary"
+        >
+          <div className="slip-hero">
+            <div className="slip-eyebrow">
+              <label htmlFor="paidInput">Actual amount paid</label>
+              <button
+                type="button"
+                className="slip-reset-btn"
+                onClick={() => {
+                  setPaidAmount(Math.round(billBasis));
+                  markSplitInteraction();
+                }}
+              >
+                {calc.hasItemTaxes
+                  ? `Match bill (${formatINR(Math.round(billBasis), 0)})`
+                  : `Match menu (${formatINR(calc.subtotalAll, 0)})`}
+              </button>
+            </div>
+
+            <div className="paid-hero-field">
+              <span className="paid-hero-currency">₹</span>
+              <input
+                id="paidInput"
+                type="number"
+                className="paid-hero-input"
+                min="0"
+                step="1"
+                inputMode="decimal"
+                value={paidAmount}
+                onChange={(e) => {
+                  setPaidAmount(Math.max(0, parseFloat(e.target.value) || 0));
+                  markSplitInteraction();
+                }}
+              />
+            </div>
+
+            <div className={`factor-row ${factorClass}`}>
+              <div className="factor-copy">
+                <div className="factor-headline">
+                  {billBasis <= 0
+                    ? 'Add or scan items to split'
+                    : diffPct < -0.05
+                    ? `${Math.abs(diffPct).toFixed(1)}% off ${calc.hasItemTaxes ? 'bill' : 'menu'} · Saved ${formatINR(absDiff, decimals)}`
+                    : diffPct > 0.05
+                    ? `+${diffPct.toFixed(1)}% tax/tip · +${formatINR(absDiff, decimals)}`
+                    : calc.hasItemTaxes
+                    ? 'Exact bill (item taxes matched)'
+                    : 'Exact menu prices'}
+                </div>
+                <div className="factor-sub">
+                  {billBasis <= 0
+                    ? 'Upload bill photo(s) on the Bill tab'
+                    : calc.hasItemTaxes
+                    ? `Food GST & alcohol VAT verified · ×${calc.factor.toFixed(3)}`
+                    : `Every ₹100 on bill → ₹${(calc.factor * 100).toFixed(1)} paid`}
+                </div>
+              </div>
+              <div className="factor-mult">
+                {calc.subtotalAll > 0 ? `×${calc.factor.toFixed(3)}` : '—'}
+              </div>
+            </div>
+
+            {unassignedCount > 0 && (
+              <div className="slip-warning">
+                <span>
+                  {unassignedCount} {unassignedCount === 1 ? 'item' : 'items'} (
+                  {formatINR(
+                    calc.unassignedItems.reduce((s, i) => s + (Number(i.price) || 0), 0)
+                  )}
+                  ) unassigned
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setItems((prev) =>
+                      prev.map((it) => {
+                        if (Object.values(it.shares).some((w) => w > 0)) return it;
+                        const nextShares: Record<string, number> = {};
+                        people.forEach((p) => (nextShares[p.id] = 1));
+                        return { ...it, shares: nextShares };
+                      })
+                    );
+                    showToast('Unassigned items split equally');
+                  }}
+                >
+                  Split equally
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="slip-list-wrap">
+            <div className="slip-list-head">
+              <span>Who owes what</span>
+              <span>Tap for dishes</span>
+            </div>
+
+            <div className={`settlement-list${isLargeGroup ? ' large-group' : ''}`}>
+              {calc.results.map((r) => {
+                const isExpanded = expandedPeople.has(r.person.id);
+                const diffText =
+                  r.raw <= 0
+                    ? 'no items'
+                    : Math.abs(r.diff) < 0.5
+                    ? 'exact menu'
+                    : r.diff < 0
+                    ? `saved ${formatINR(Math.abs(r.diff), decimals)}`
+                    : `+${formatINR(r.diff, decimals)}`;
+                const isSurcharge = r.diff > 0.5;
+
+                return (
+                  <div
+                    key={r.person.id}
+                    className={`person-settlement${isExpanded ? ' expanded' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className="person-settlement-head"
+                      aria-expanded={isExpanded}
+                      onClick={() => {
+                        setExpandedPeople((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(r.person.id)) next.delete(r.person.id);
+                          else next.add(r.person.id);
+                          return next;
+                        });
+                      }}
+                    >
+                      <div className="ps-left">
+                        <span
+                          className="person-dot"
+                          style={{
+                            background: r.person.color,
+                            width: 10,
+                            height: 10,
+                          }}
+                        />
+                        <div>
+                          <div className="ps-name">{r.person.name}</div>
+                          <div className="ps-sub">
+                            {formatINR(r.raw, 0)} · {r.pct.toFixed(1)}%
+                          </div>
+                        </div>
+                      </div>
+                      <div className="ps-right">
+                        <div className="ps-amount">
+                          {formatINR(r.final, decimals)}
+                        </div>
+                        <div className={`ps-delta${isSurcharge ? ' surcharge' : ''}`}>
+                          {diffText}
+                        </div>
+                      </div>
+                    </button>
+
+                    <div className="ps-bar-track">
+                      <div
+                        className="ps-bar-fill"
+                        style={{
+                          width: `${Math.min(100, r.pct)}%`,
+                          background: r.person.color,
+                        }}
+                      />
+                    </div>
+
+                    {isExpanded && (
+                      <div className="ps-details">
+                        {r.items.length > 0 ? (
+                          r.items.map((it, idx) => (
+                            <div key={idx} className="ps-detail-row">
+                              <span>
+                                <strong>{it.itemName}</strong>
+                                {it.totalWeight > 1
+                                  ? ` (${it.weight}/${it.totalWeight})`
+                                  : ''}
+                              </span>
+                              <span className="mono">{formatINR(it.rawAmount, 0)}</span>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="ps-detail-row">
+                            <span>No items assigned</span>
+                            <span className="mono">₹0</span>
+                          </div>
+                        )}
+                        <div className="ps-detail-total">
+                          <span>
+                            {formatINR(r.raw, 0)} × {calc.factor.toFixed(3)}
+                          </span>
+                          <strong>= {formatINR(r.final, decimals)}</strong>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="slip-cta-row">
+              <button type="button" className="slip-cta" onClick={handleCopyWhatsApp}>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <rect width="14" height="14" x="8" y="8" rx="2" />
+                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                </svg>
+                Copy split
+              </button>
+              <button
+                type="button"
+                className="slip-save-btn"
+                onClick={() => saveCurrentSplit(false)}
+              >
+                Save
+              </button>
+            </div>
+
+            {calc.subtotalAll > 0 && (
+              <div className="slip-sum-check">
+                {unassignedCount === 0
+                  ? `Verified sum: ${formatINR(calc.finalSum, decimals)} = ${formatINR(calc.paid, decimals)} paid`
+                  : `Assigned so far: ${formatINR(calc.finalSum, decimals)} of ${formatINR(calc.paid, decimals)} paid`}
+              </div>
+            )}
+          </div>
+        </aside>
+      </main>
+
+      {/* While-Uploading People Count & Guide Modal */}
+      <dialog
+        ref={scanDialogRef}
+        className="app-dialog"
+        aria-label="Bill scan and group size"
+        onCancel={(e) => {
+          if (scanModalState.scanning) e.preventDefault();
+          else setScanModalState((s) => ({ ...s, open: false }));
+        }}
+      >
+        <div className="scan-modal-progress">
+          <div className="scan-modal-status-row">
+            <span>{scanModalState.message}</span>
+            <span className="mono">{Math.round(scanModalState.progress)}%</span>
+          </div>
+          <div className="scan-modal-track">
+            <div
+              className="scan-modal-fill"
+              style={{ width: `${scanModalState.progress}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="scan-modal-body">
+          <h2 className="scan-modal-title">How many people are splitting?</h2>
+          <p className="scan-modal-sub">
+            We&apos;ll set up Person 1, Person 2… — you can rename anyone later.
+          </p>
+
+          <div className="quick-count-grid">
+            {[2, 3, 4, 5, 6].map((n) => (
+              <button
+                key={n}
+                type="button"
+                className={`quick-count-btn${people.length === n ? ' active' : ''}`}
+                onClick={() => setPeopleCount(n)}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+
+          <div className="modal-stepper-row">
+            <span>More or fewer?</span>
+            <div className="people-stepper">
+              <button
+                type="button"
+                className="stepper-btn"
+                disabled={people.length <= 1}
+                onClick={() => setPeopleCount(people.length - 1)}
+              >
+                −
+              </button>
+              <span className="stepper-count">
+                {people.length} {people.length === 1 ? 'person' : 'people'}
+              </span>
+              <button
+                type="button"
+                className="stepper-btn"
+                onClick={() => setPeopleCount(people.length + 1)}
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div className="modal-section-label">
+            <span>Names</span>
+            <span className="modal-optional-tag">Optional</span>
+          </div>
+          <div className="modal-names-grid">
+            {people.map((p, idx) => (
+              <div key={p.id} className="modal-name-field">
+                <span
+                  className="person-dot"
+                  style={{ background: p.color, width: 8, height: 8 }}
+                />
+                <input
+                  type="text"
+                  value={p.name}
+                  placeholder={`Person ${idx + 1}`}
+                  aria-label={`Name for person ${idx + 1}`}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setPeople((prev) =>
+                      prev.map((x) => (x.id === p.id ? { ...x, name: val } : x))
+                    );
+                  }}
+                  onBlur={(e) => {
+                    const formatted = capitalizeFirst(e.target.value);
+                    setPeople((prev) =>
+                      prev.map((x) =>
+                        x.id === p.id
+                          ? { ...x, name: formatted || `Person ${idx + 1}` }
+                          : x
+                      )
+                    );
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+
+          <div className="modal-section-label">
+            <label htmlFor="modalPaidInput">Actual amount paid</label>
+            <span className="modal-optional-tag">Optional · after app discount</span>
+          </div>
+          <div className="modal-paid-field">
+            <span>₹</span>
+            <input
+              id="modalPaidInput"
+              type="number"
+              min="0"
+              step="1"
+              inputMode="decimal"
+              placeholder="Leave blank to use bill total"
+              value={modalPaidDraft}
+              onChange={(e) => {
+                const raw = e.target.value;
+                setModalPaidDraft(raw);
+                const num = parseFloat(raw);
+                if (raw.trim() !== '' && Number.isFinite(num) && num >= 0) {
+                  modalPaidTouchedRef.current = true;
+                  setPaidAmount(num);
+                } else {
+                  modalPaidTouchedRef.current = false;
+                }
+              }}
+            />
+          </div>
+
+          <div className="modal-guide-box">
+            <strong>Quick tip:</strong> Pick a person in the bar, then{' '}
+            <strong>tap</strong> (or <strong>drag them onto</strong>) the dishes they
+            ate. Tap any name badge on a dish for <strong>2×</strong> shares.
+          </div>
+
+          <button
+            type="button"
+            className="modal-done-btn"
+            disabled={scanModalState.scanning}
+            onClick={() => setScanModalState((s) => ({ ...s, open: false }))}
+          >
+            {scanModalState.scanning
+              ? 'Reading your bill…'
+              : `Start splitting (${scanModalState.foundCount} items)`}
+          </button>
+        </div>
+      </dialog>
+
+      {/* Past Splits History Dialog */}
+      <dialog
+        ref={historyDialogRef}
+        className="app-dialog"
+        aria-label="Past saved splits"
+        onClose={() => setHistoryOpen(false)}
+        onClick={(e) => {
+          if (e.target === historyDialogRef.current) setHistoryOpen(false);
+        }}
+      >
+        <div className="lightbox-head">
+          <span>Past Splits ({savedSplits.length})</span>
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={() => setHistoryOpen(false)}
+          >
+            Close
+          </button>
+        </div>
+        <div className="history-list">
+          {savedSplits.length === 0 ? (
+            <div
+              style={{
+                padding: '24px 8px',
+                textAlign: 'center',
+                color: 'var(--ink-tertiary)',
+                fontSize: '13.5px',
+              }}
+            >
+              No saved splits yet. Click Save or Copy split on any bill to keep it here.
+            </div>
+          ) : (
+            savedSplits.map((s) => {
+              const dt = new Date(s.savedAt);
+              const dateLabel = Number.isNaN(dt.getTime())
+                ? ''
+                : dt.toLocaleDateString('en-IN', {
+                    day: 'numeric',
+                    month: 'short',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  });
+              return (
+                <div key={s.id} className="history-card">
+                  <div className="history-meta">
+                    <div className="history-title">{s.title}</div>
+                    <div className="history-sub">
+                      {formatINR(s.paidAmount, 0)} · {s.people.length} people ·{' '}
+                      {s.items.length} items · {dateLabel}
+                    </div>
+                  </div>
+                  <div className="history-actions">
+                    <button
+                      type="button"
+                      className="history-load-btn"
+                      onClick={() => loadSavedSplit(s)}
+                    >
+                      Load
+                    </button>
+                    <button
+                      type="button"
+                      className="item-delete"
+                      aria-label="Delete saved split"
+                      onClick={() =>
+                        persistHistory(savedSplits.filter((x) => x.id !== s.id))
+                      }
+                    >
+                      <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <path d="M3 6h18" />
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </dialog>
+
+      {/* Photo Preview Lightbox */}
+      <dialog
+        ref={lightboxDialogRef}
+        className="app-dialog lightbox"
+        aria-label="Receipt photo preview"
+        onClose={() => setLightboxPhoto(null)}
+        onClick={(e) => {
+          if (e.target === lightboxDialogRef.current) setLightboxPhoto(null);
+        }}
+      >
+        {lightboxPhoto && (
+          <>
+            <div className="lightbox-head">
+              <span>{lightboxPhoto.name}</span>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => setLightboxPhoto(null)}
+              >
+                Close
+              </button>
+            </div>
+            <div className="lightbox-body">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={lightboxPhoto.url} alt="Uploaded receipt" />
+            </div>
+          </>
+        )}
+      </dialog>
+
+      {/* Reactive Onboarding Nudge */}
+      <div
+        className={`nudge-card${nudge.visible ? ' visible' : ''}`}
+        role="status"
+        aria-live="polite"
+      >
+        <div className="nudge-copy">
+          <strong>{nudge.title}</strong>
+          <span>{nudge.body}</span>
+        </div>
+        <button
+          type="button"
+          className="nudge-dismiss"
+          onClick={() => {
+            onboardRef.current.done = true;
+            localStorage.setItem(ONBOARD_KEY, '1');
+            setNudge((n) => ({ ...n, visible: false }));
+          }}
+        >
+          Got it
+        </button>
+      </div>
+
+      {/* Mobile Thumb Dock */}
+      <nav
+        className="mobile-dock"
+        role="tablist"
+        aria-label="Switch between bill and split"
+      >
+        <button
+          type="button"
+          className="dock-tab"
+          role="tab"
+          aria-selected={mobileView === 'bill'}
+          onClick={() => {
+            setMobileView('bill');
+            window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+          }}
+        >
+          <span>Bill</span>
+          <span className="dock-badge">{items.length}</span>
+        </button>
+        <button
+          type="button"
+          className="dock-tab"
+          role="tab"
+          aria-selected={mobileView === 'split'}
+          onClick={() => {
+            setMobileView('split');
+            markSplitInteraction();
+            window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+          }}
+        >
+          <span>Split</span>
+          <span className="dock-badge">{formatINR(calc.paid, decimals)}</span>
+          {unassignedCount > 0 && (
+            <span className="dock-warn-dot" aria-hidden="true" />
+          )}
+        </button>
+      </nav>
+
+      <div
+        className={`toast${toastVisible ? ' show' : ''}`}
+        role="status"
+        aria-live="polite"
+      >
+        {toastMsg}
+      </div>
+    </div>
+  );
+}
