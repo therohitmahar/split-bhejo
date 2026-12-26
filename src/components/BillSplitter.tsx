@@ -117,6 +117,7 @@ export default function BillSplitter() {
   const [editingItemDraft, setEditingItemDraft] = useState<string>('');
   const [mobileView, setMobileView] = useState<'bill' | 'split'>('bill');
   const [billMode, setBillMode] = useState<'deck' | 'list'>('deck');
+  const [forceLanding, setForceLanding] = useState<boolean>(false);
   const [expandedPeople, setExpandedPeople] = useState<Set<string>>(new Set());
   const [savedSplits, setSavedSplits] = useState<SavedSplit[]>([]);
   const [historyOpen, setHistoryOpen] = useState<boolean>(false);
@@ -275,8 +276,52 @@ export default function BillSplitter() {
   const idCounterRef = useRef<number>(100);
   const uid = (prefix: string) => `${prefix}${++idCounterRef.current}`;
 
-  // Hydrate saved history & in-progress draft from localStorage on mount
+  const pushPageQuery = (
+    page: 'home' | 'deck' | 'list' | 'split',
+    replace = false
+  ) => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    const current = url.searchParams.get('page') || 'home';
+    if (current === page && !replace) return;
+    if (page === 'home') url.searchParams.delete('page');
+    else url.searchParams.set('page', page);
+    if (replace) {
+      window.history.replaceState({ page }, '', url.pathname + url.search);
+    } else {
+      window.history.pushState({ page }, '', url.pathname + url.search);
+    }
+  };
+
+  const navigateToPage = (
+    page: 'home' | 'deck' | 'list' | 'split',
+    options?: { replace?: boolean; skipHistory?: boolean }
+  ) => {
+    if (page === 'home') {
+      setForceLanding(true);
+      setManualMode(false);
+      setMobileView('bill');
+    } else if (page === 'deck') {
+      setForceLanding(false);
+      setMobileView('bill');
+      setBillMode('deck');
+    } else if (page === 'list') {
+      setForceLanding(false);
+      setMobileView('bill');
+      setBillMode('list');
+    } else if (page === 'split') {
+      setForceLanding(false);
+      setMobileView('split');
+      markSplitInteraction();
+    }
+    if (!options?.skipHistory) {
+      pushPageQuery(page, options?.replace);
+    }
+  };
+
+  // Hydrate saved history, in-progress draft, and ?page= query on mount
   useEffect(() => {
+    let loadedItemsCount = 0;
     try {
       const rawHistory = localStorage.getItem(HISTORY_KEY);
       if (rawHistory) {
@@ -290,16 +335,63 @@ export default function BillSplitter() {
           setPeople(d.people);
           setActiveBrush(d.people[0].id);
         }
-        if (Array.isArray(d.items)) setItems(d.items);
+        if (Array.isArray(d.items)) {
+          setItems(d.items);
+          loadedItemsCount = d.items.length;
+        }
         if (typeof d.paidAmount === 'number') setPaidAmount(d.paidAmount);
       }
     } catch {
       // Ignore corrupt storage
     }
-    setHydrated(true);
-    if (typeof window !== 'undefined' && window.innerWidth >= 900) {
-      setBillMode('list');
+
+    const defaultMode: 'deck' | 'list' =
+      typeof window !== 'undefined' && window.innerWidth >= 900 ? 'list' : 'deck';
+
+    if (typeof window !== 'undefined') {
+      const qp = new URLSearchParams(window.location.search).get('page');
+      if (qp === 'deck' && loadedItemsCount > 0) {
+        setBillMode('deck');
+        setMobileView('bill');
+        setForceLanding(false);
+      } else if (qp === 'list') {
+        setBillMode('list');
+        setMobileView('bill');
+        setForceLanding(false);
+        if (loadedItemsCount === 0) setManualMode(true);
+      } else if (qp === 'split' && loadedItemsCount > 0) {
+        setBillMode(defaultMode);
+        setMobileView('split');
+        setForceLanding(false);
+      } else if (loadedItemsCount > 0 && !qp) {
+        setBillMode(defaultMode);
+        pushPageQuery(defaultMode, true);
+      } else {
+        setBillMode(defaultMode);
+      }
     }
+
+    setHydrated(true);
+  }, []);
+
+  // Support browser Back / Forward navigation across ?page=home | deck | list | split
+  useEffect(() => {
+    const onPopState = () => {
+      const qp = new URLSearchParams(window.location.search).get('page');
+      if (qp === 'deck') {
+        navigateToPage('deck', { skipHistory: true });
+      } else if (qp === 'list') {
+        setManualMode(true);
+        navigateToPage('list', { skipHistory: true });
+      } else if (qp === 'split') {
+        navigateToPage('split', { skipHistory: true });
+      } else {
+        navigateToPage('home', { skipHistory: true });
+      }
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   // Auto-save active draft to localStorage
@@ -574,6 +666,9 @@ export default function BillSplitter() {
           progress: 100,
           foundCount: newItems.length,
         });
+        const targetMode: 'deck' | 'list' =
+          typeof window !== 'undefined' && window.innerWidth >= 900 ? 'list' : 'deck';
+        navigateToPage(targetMode);
         // UX rule: if user already picked people count and is NOT typing in an input, auto-advance smoothly
         if (modalCountPickedRef.current && !isModalInputActive()) {
           scheduleModalAutoAdvance();
@@ -735,6 +830,9 @@ export default function BillSplitter() {
     setItemSearch('');
     setManualMode(false);
     setHistoryOpen(false);
+    const targetMode: 'deck' | 'list' =
+      typeof window !== 'undefined' && window.innerWidth >= 900 ? 'list' : 'deck';
+    navigateToPage(targetMode);
     showToast('Loaded past split');
   };
 
@@ -835,8 +933,7 @@ export default function BillSplitter() {
     setItemFilter('all');
     setItemSearch('');
     setManualMode(false);
-    setMobileView('bill');
-    setBillMode('deck');
+    navigateToPage('deck');
     triggerBillTear(FRIENDS_DEMO_ITEMS.length);
     showToast('Loaded Central Perk demo (6 friends)');
   };
@@ -859,7 +956,7 @@ export default function BillSplitter() {
     setItemSearch('');
     setExpandedPeople(new Set());
     setManualMode(false);
-    setMobileView('bill');
+    navigateToPage('home');
     try {
       localStorage.removeItem(DRAFT_KEY);
     } catch {
@@ -890,7 +987,7 @@ export default function BillSplitter() {
       ? 'surcharge'
       : '';
 
-  const isLanding = items.length === 0 && !manualMode && !scanError;
+  const isLanding = forceLanding || (items.length === 0 && !manualMode && !scanError);
 
   return (
     <div
@@ -1047,7 +1144,7 @@ export default function BillSplitter() {
                     className="landing-manual-pill"
                     onClick={() => {
                       setManualMode(true);
-                      setBillMode('list');
+                      navigateToPage('list');
                       setTimeout(() => newItemNameRef.current?.focus(), 30);
                     }}
                   >
@@ -1131,7 +1228,7 @@ export default function BillSplitter() {
                   role="tab"
                   aria-selected={billMode === 'deck'}
                   className={`deck-mode-btn${billMode === 'deck' ? ' active' : ''}`}
-                  onClick={() => setBillMode('deck')}
+                  onClick={() => navigateToPage('deck')}
                 >
                   Deck
                 </button>
@@ -1140,7 +1237,7 @@ export default function BillSplitter() {
                   role="tab"
                   aria-selected={billMode === 'list'}
                   className={`deck-mode-btn${billMode === 'list' ? ' active' : ''}`}
-                  onClick={() => setBillMode('list')}
+                  onClick={() => navigateToPage('list')}
                 >
                   List
                 </button>
@@ -1150,8 +1247,7 @@ export default function BillSplitter() {
                   aria-selected={false}
                   className="deck-mode-btn deck-mobile-split-btn"
                   onClick={() => {
-                    setMobileView('split');
-                    markSplitInteraction();
+                    navigateToPage('split');
                     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
                   }}
                 >
@@ -1232,8 +1328,7 @@ export default function BillSplitter() {
                 );
               }}
               onFinishDeck={() => {
-                markSplitInteraction();
-                setMobileView('split');
+                navigateToPage('split');
               }}
               onNotify={showToast}
             />
@@ -2537,7 +2632,7 @@ export default function BillSplitter() {
             role="tab"
             aria-selected={mobileView === 'bill'}
             onClick={() => {
-              setMobileView('bill');
+              navigateToPage(billMode);
               window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
             }}
           >
@@ -2550,8 +2645,7 @@ export default function BillSplitter() {
             role="tab"
             aria-selected={mobileView === 'split'}
             onClick={() => {
-              setMobileView('split');
-              markSplitInteraction();
+              navigateToPage('split');
               window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
             }}
           >

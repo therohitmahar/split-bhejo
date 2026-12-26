@@ -125,7 +125,20 @@ export default function DeckSplitter() {
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Load existing draft from main app if present
+  const setDeckPage = (
+    nextMode: 'deck' | 'list' | 'done',
+    skipHistory = false
+  ) => {
+    setViewMode(nextMode);
+    if (skipHistory || typeof window === 'undefined') return;
+    const qp = nextMode === 'done' ? 'split' : nextMode;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('page') === qp) return;
+    url.searchParams.set('page', qp);
+    window.history.pushState({ page: qp }, '', url.pathname + url.search);
+  };
+
+  // Load existing draft and ?page= query on mount + listen for Back/Forward
   useEffect(() => {
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
@@ -140,6 +153,16 @@ export default function DeckSplitter() {
     } catch {
       // Ignore corrupt storage
     }
+
+    const syncFromUrl = () => {
+      const qp = new URLSearchParams(window.location.search).get('page');
+      if (qp === 'list') setViewMode('list');
+      else if (qp === 'split') setViewMode('done');
+      else setViewMode('deck');
+    };
+    syncFromUrl();
+    window.addEventListener('popstate', syncFromUrl);
+    return () => window.removeEventListener('popstate', syncFromUrl);
   }, []);
 
   const showToast = (msg: string) => {
@@ -184,7 +207,7 @@ export default function DeckSplitter() {
     setItems(SAMPLE_ITEMS.map((it) => ({ ...it, shares: {} })));
     setPaidAmount(3250); // Discounted from ~3,896 with 5% tax
     setCurrentIdx(0);
-    setViewMode('deck');
+    setDeckPage('deck');
   };
 
   const handleUpload = async (fileList: FileList) => {
@@ -298,7 +321,7 @@ export default function DeckSplitter() {
     setTimeout(() => {
       setFlyDir(null);
       if (currentIdx + 1 >= items.length) {
-        setViewMode('done');
+        setDeckPage('done');
       } else {
         setCurrentIdx((i) => i + 1);
       }
@@ -451,21 +474,21 @@ export default function DeckSplitter() {
             <button
               type="button"
               className={`deck-mode-btn${viewMode === 'deck' ? ' active' : ''}`}
-              onClick={() => setViewMode('deck')}
+              onClick={() => setDeckPage('deck')}
             >
               Deck
             </button>
             <button
               type="button"
               className={`deck-mode-btn${viewMode === 'list' ? ' active' : ''}`}
-              onClick={() => setViewMode('list')}
+              onClick={() => setDeckPage('list')}
             >
               All ({items.length})
             </button>
             <button
               type="button"
               className={`deck-mode-btn${viewMode === 'done' ? ' active' : ''}`}
-              onClick={() => setViewMode('done')}
+              onClick={() => setDeckPage('done')}
             >
               Split
             </button>
