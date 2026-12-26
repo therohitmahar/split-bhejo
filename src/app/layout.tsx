@@ -15,9 +15,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 const SITE_URL = 'https://split-bhejo.vercel.app';
-const TITLE = 'Split Bhejo — Split restaurant bills';
+const TITLE = 'Split Bhejo — Snap, swipe & split restaurant bills';
 const DESCRIPTION =
-  'Snap a restaurant bill, tap who ate what, and copy the split—discounts and taxes adjusted automatically.';
+  'Snap a restaurant bill, swipe through dishes to tap who ate what, and paste the split in WhatsApp — discounts and taxes handled automatically.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

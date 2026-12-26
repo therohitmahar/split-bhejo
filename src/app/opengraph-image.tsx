@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ImageResponse } from 'next/og';
 
-export const alt = 'Split Bhejo — Pay for what you ate';
+export const alt = 'Split Bhejo — Snap, swipe & split restaurant bills';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -42,7 +42,7 @@ export default async function OpenGraphImage() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '64px 76px',
+          padding: '60px 74px',
           fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, sans-serif',
           color: '#141413',
         }}
@@ -52,7 +52,7 @@ export default async function OpenGraphImage() {
           style={{
             display: 'flex',
             flexDirection: 'column',
-            width: 560,
+            width: 550,
           }}
         >
           <div
@@ -60,15 +60,14 @@ export default async function OpenGraphImage() {
               display: 'flex',
               alignItems: 'center',
               gap: 16,
-              marginBottom: 30,
+              marginBottom: 28,
             }}
           >
-            {/* Studio #3+#1 hands-tearing-bill brand mark */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={markSrc}
-              width={60}
-              height={60}
+              width={58}
+              height={58}
               alt=""
               style={{ borderRadius: 14 }}
             />
@@ -81,7 +80,7 @@ export default async function OpenGraphImage() {
             style={{
               fontSize: 64,
               fontWeight: 800,
-              lineHeight: 1.06,
+              lineHeight: 1.05,
               letterSpacing: '-0.04em',
               color: '#141413',
             }}
@@ -91,19 +90,19 @@ export default async function OpenGraphImage() {
 
           <div
             style={{
-              marginTop: 22,
+              marginTop: 20,
               fontSize: 25,
               lineHeight: 1.45,
               color: '#58554F',
             }}
           >
-            Snap a restaurant bill, tap who ate what, and copy the split—discounts
-            and taxes handled automatically.
+            Snap the bill, swipe through dishes to tap who had what, and paste
+            the split in WhatsApp.
           </div>
 
           <div
             style={{
-              marginTop: 34,
+              marginTop: 32,
               display: 'flex',
               alignItems: 'center',
               gap: 12,
@@ -127,36 +126,49 @@ export default async function OpenGraphImage() {
           </div>
         </div>
 
-        {/* Right: Crisp Thermal Receipt Preview Card */}
+        {/* Right: Deck Card + Person Tiles + WhatsApp Outcome Preview */}
         <div
           style={{
-            width: 430,
+            width: 446,
             background: '#FFFFFF',
-            borderRadius: 20,
+            borderRadius: 24,
             border: '2px solid #141413',
-            boxShadow: '0 22px 48px rgba(20, 20, 19, 0.14)',
-            padding: '28px 28px 24px',
+            boxShadow: '0 24px 52px rgba(20, 20, 19, 0.14)',
+            padding: '24px 24px 22px',
             display: 'flex',
             flexDirection: 'column',
+            gap: 16,
           }}
         >
+          {/* Paint-mixed Deck Dish Card */}
           <div
             style={{
+              borderRadius: 18,
+              border: '2px solid rgba(29, 99, 220, 0.35)',
+              backgroundColor: '#FDFCFA',
+              backgroundImage:
+                'radial-gradient(circle at 92% 10%, rgba(29, 99, 220, 0.34), transparent 65%), radial-gradient(circle at 8% 92%, rgba(198, 61, 47, 0.32), transparent 65%)',
+              padding: '20px 22px',
               display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              paddingBottom: 16,
-              borderBottom: '2px dashed #E6E3DB',
-              marginBottom: 14,
+              flexDirection: 'column',
+              gap: 12,
             }}
           >
-            <div style={{ fontSize: 22, fontWeight: 700 }}>The Bill</div>
-              <div
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                fontSize: 14,
+                fontWeight: 700,
+                color: '#87837A',
+              }}
+            >
+              <span>DISH 01 · SWIPE RIGHT →</span>
+              <span
                 style={{
-                  fontSize: 15,
-                  fontWeight: 700,
-                  padding: '5px 12px',
-                  borderRadius: 8,
+                  padding: '3px 9px',
+                  borderRadius: 999,
                   background: '#EAF6F0',
                   border: '1.5px solid #B9DFC9',
                   color: '#157A4B',
@@ -165,52 +177,79 @@ export default async function OpenGraphImage() {
                 }}
               >
                 <span>SAVED&nbsp;</span>
-                <Rs size={14} color="#157A4B" />
-                <span>490</span>
-              </div>
-          </div>
+                <Rs size={13} color="#157A4B" />
+                <span>646</span>
+              </span>
+            </div>
 
-          {/* Mini Dish Rows */}
-          {[
-            { name: 'Butter Chicken', price: '640', dots: ['#1D63DC', '#C63D2F'] },
-            { name: 'Garlic Naan (x4)', price: '280', dots: ['#1D63DC', '#C63D2F', '#157A4B'] },
-            { name: 'Drinks & Mains', price: '1,390', dots: ['#1D63DC', '#C63D2F', '#157A4B'] },
-          ].map((row) => (
+            <div style={{ fontSize: 32, fontWeight: 800, letterSpacing: '-0.03em' }}>
+              Joey&apos;s Meatball Sub
+            </div>
             <div
-              key={row.name}
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '10px 0',
-                borderBottom: '1px dashed #ECEAE4',
-                fontSize: 20,
+                fontSize: 30,
+                fontWeight: 800,
+                color: '#3F3B34',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{ display: 'flex', gap: 4 }}>
-                  {row.dots.map((c) => (
-                    <div
-                      key={c}
-                      style={{ width: 11, height: 11, borderRadius: 99, background: c }}
-                    />
-                  ))}
-                </div>
-                <div style={{ fontWeight: 600 }}>{row.name}</div>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', fontWeight: 700, color: '#58554F' }}>
-                <Rs size={17} color="#58554F" />
-                <span>{row.price}</span>
-              </div>
+              <Rs size={24} color="#3F3B34" />
+              <span>420</span>
             </div>
-          ))}
+          </div>
 
-          {/* Paid Totals */}
+          {/* Mini Person Tiles */}
+          <div style={{ display: 'flex', gap: 10 }}>
+            <div
+              style={{
+                flex: 1,
+                padding: '10px 12px',
+                borderRadius: 12,
+                border: '2px solid #1D63DC',
+                background: '#EEF4FF',
+                color: '#1D63DC',
+                fontSize: 17,
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                <div style={{ width: 10, height: 10, borderRadius: 99, background: '#1D63DC' }} />
+                <span>Joey</span>
+              </div>
+              <span>1×</span>
+            </div>
+            <div
+              style={{
+                flex: 1,
+                padding: '10px 12px',
+                borderRadius: 12,
+                border: '2px solid #C63D2F',
+                background: '#FDF1EF',
+                color: '#C63D2F',
+                fontSize: 17,
+                fontWeight: 700,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                <div style={{ width: 10, height: 10, borderRadius: 99, background: '#C63D2F' }} />
+                <span>Chandler</span>
+              </div>
+              <span>1×</span>
+            </div>
+          </div>
+
+          {/* Outcome Strip */}
           <div
             style={{
-              marginTop: 18,
-              padding: '14px 16px',
-              borderRadius: 12,
+              padding: '13px 16px',
+              borderRadius: 14,
               background: '#F8F7F4',
               border: '1.5px solid #DCD9D0',
               display: 'flex',
@@ -218,60 +257,26 @@ export default async function OpenGraphImage() {
               justifyContent: 'space-between',
             }}
           >
-            <div style={{ fontSize: 17, fontWeight: 600, color: '#58554F' }}>
-              What you paid
+            <div style={{ fontSize: 16, fontWeight: 700, color: '#157A4B' }}>
+              ✓ Ready for WhatsApp
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  fontSize: 18,
+                  fontSize: 17,
                   color: '#87837A',
                   textDecoration: 'line-through',
                 }}
               >
-                <Rs size={15} color="#87837A" />
-                <span>2,310</span>
+                <Rs size={14} color="#87837A" />
+                <span>3,896</span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', fontSize: 30, fontWeight: 800 }}>
-                <Rs size={24} color="#141413" />
-                <span>1,820</span>
+              <div style={{ display: 'flex', alignItems: 'center', fontSize: 26, fontWeight: 800 }}>
+                <Rs size={21} color="#141413" />
+                <span>3,250</span>
               </div>
-            </div>
-          </div>
-
-          {/* Per-person chips */}
-          <div
-            style={{
-              marginTop: 16,
-              display: 'flex',
-              justifyContent: 'space-between',
-              fontSize: 17,
-              fontWeight: 600,
-              color: '#58554F',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <div style={{ width: 10, height: 10, borderRadius: 99, background: '#1D63DC' }} />
-              <span>Rohit</span>
-              <span style={{ display: 'flex', alignItems: 'center', color: '#141413', fontWeight: 800 }}>
-                <Rs size={15} color="#141413" />690
-              </span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <div style={{ width: 10, height: 10, borderRadius: 99, background: '#C63D2F' }} />
-              <span>Aman</span>
-              <span style={{ display: 'flex', alignItems: 'center', color: '#141413', fontWeight: 800 }}>
-                <Rs size={15} color="#141413" />690
-              </span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-              <div style={{ width: 10, height: 10, borderRadius: 99, background: '#157A4B' }} />
-              <span>Priya</span>
-              <span style={{ display: 'flex', alignItems: 'center', color: '#141413', fontWeight: 800 }}>
-                <Rs size={15} color="#141413" />440
-              </span>
             </div>
           </div>
         </div>

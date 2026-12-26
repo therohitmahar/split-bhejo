@@ -20,6 +20,25 @@ const DEFAULT_PEOPLE: Person[] = [
   { id: 'p4', name: 'Person 4', color: PERSON_COLORS[3] },
 ];
 
+const FRIENDS_DEMO_PEOPLE: Person[] = [
+  { id: 'f1', name: 'Rachel', color: PERSON_COLORS[0] },
+  { id: 'f2', name: 'Monica', color: PERSON_COLORS[1] },
+  { id: 'f3', name: 'Phoebe', color: PERSON_COLORS[2] },
+  { id: 'f4', name: 'Joey', color: PERSON_COLORS[3] },
+  { id: 'f5', name: 'Chandler', color: PERSON_COLORS[4] },
+  { id: 'f6', name: 'Ross', color: PERSON_COLORS[5] },
+];
+
+const FRIENDS_DEMO_ITEMS: BillItem[] = [
+  { id: 'fi1', name: 'Central Perk Cappuccino (x3)', price: 780, taxPct: 5, shares: {} },
+  { id: 'fi2', name: 'Joey’s Meatball Sub', price: 420, taxPct: 5, shares: {} },
+  { id: 'fi3', name: 'Blueberry Muffins (x4)', price: 640, taxPct: 5, shares: {} },
+  { id: 'fi4', name: 'Moist Maker Sandwich', price: 390, taxPct: 5, shares: {} },
+  { id: 'fi5', name: 'Phoebe’s Chamomile Tea', price: 220, taxPct: 5, shares: {} },
+  { id: 'fi6', name: 'Mama’s Little Bakery Cheesecake (x2)', price: 720, taxPct: 5, shares: {} },
+  { id: 'fi7', name: 'Iced Caramel Latte (x2)', price: 540, taxPct: 5, shares: {} },
+];
+
 const ONBOARD_KEY = 'tab_onboard_done_v1';
 const DRAFT_KEY = 'tab_current_draft_v1';
 const HISTORY_KEY = 'tab_saved_splits_v1';
@@ -788,6 +807,23 @@ export default function BillSplitter() {
     }
   };
 
+  const loadFriendsDemo = () => {
+    setPeople(FRIENDS_DEMO_PEOPLE.map((p) => ({ ...p })));
+    setActiveBrush(FRIENDS_DEMO_PEOPLE[0].id);
+    setItems(FRIENDS_DEMO_ITEMS.map((it) => ({ ...it, shares: {} })));
+    setPaidAmount(3250);
+    setUploadedPhotos([]);
+    uploadedFilesRef.current = [];
+    setScanError(null);
+    setPrintedSubtotalCheck(null);
+    setItemFilter('all');
+    setItemSearch('');
+    setManualMode(false);
+    setMobileView('bill');
+    setBillMode('deck');
+    showToast('Loaded Central Perk demo (6 friends)');
+  };
+
   const handleRestart = () => {
     const hadItems = items.length > 0;
     if (hadItems) {
@@ -952,9 +988,10 @@ export default function BillSplitter() {
               )}
 
               <div className="landing-hero">
+                <div className="landing-kicker">Free · No sign-up · Works on any bill</div>
                 <h1 className="landing-title">Pay for what you ate.</h1>
                 <p className="landing-sub">
-                  Works with discounts, taxes, and shared plates. No sign-up.
+                  Snap the bill, swipe through dishes, paste the split in WhatsApp.
                 </p>
 
                 <div className="mini-bill mini-deck-preview" aria-hidden="true">
@@ -964,12 +1001,12 @@ export default function BillSplitter() {
                       <div className="mini-deck-paint mini-deck-paint-1" />
                       <div className="mini-deck-paint mini-deck-paint-2" />
                       <div className="mini-deck-card-top">
-                        <span className="mini-deck-tag">DISH 01</span>
+                        <span className="mini-deck-tag">DISH 01 · CENTRAL PERK</span>
                         <span className="mini-deck-swipe-tag">NEXT →</span>
                       </div>
                       <div className="mini-deck-card-body">
-                        <span className="mini-deck-dish">Butter Chicken</span>
-                        <span className="mini-deck-price">₹460</span>
+                        <span className="mini-deck-dish">Meatball Sub</span>
+                        <span className="mini-deck-price">₹420</span>
                       </div>
                     </div>
                   </div>
@@ -977,15 +1014,15 @@ export default function BillSplitter() {
                   <div className="mini-deck-people">
                     <span className="mini-deck-person mini-person-1">
                       <span className="person-dot" style={{ background: '#1D63DC', width: 7, height: 7 }} />
-                      Rohit
+                      Joey
                     </span>
                     <span className="mini-deck-person mini-person-2">
                       <span className="person-dot" style={{ background: '#C63D2F', width: 7, height: 7 }} />
-                      Aman
+                      Chandler
                     </span>
                     <span className="mini-deck-person">
                       <span className="person-dot" style={{ background: '#157A4B', width: 7, height: 7 }} />
-                      Priya
+                      Rachel
                     </span>
                   </div>
 
@@ -995,13 +1032,21 @@ export default function BillSplitter() {
                     <PointerHandIcon />
                   </div>
 
-                  <div className="mini-bill-divider" />
-                  <div className="mini-bill-footer">
-                    <div className="mini-bill-totals">
-                      <span className="mini-strike">₹2,310</span>
-                      <span className="mini-paid">₹1,820</span>
+                  <div className="mini-outcome-bar">
+                    <div className="mini-outcome-top">
+                      <div className="mini-bill-totals">
+                        <span className="mini-strike">₹3,896</span>
+                        <span className="mini-paid">₹3,250</span>
+                      </div>
+                      <span className="mini-stamp">SAVED ₹646</span>
                     </div>
-                    <span className="mini-stamp">SAVED ₹490</span>
+                    <div className="mini-outcome-pills">
+                      <span>Joey <strong>₹598</strong></span>
+                      <span>·</span>
+                      <span>Chandler <strong>₹540</strong></span>
+                      <span>·</span>
+                      <span className="mini-wa-ready">✓ Ready for WhatsApp</span>
+                    </div>
                   </div>
                 </div>
 
@@ -1027,13 +1072,20 @@ export default function BillSplitter() {
                   Upload bill photo
                 </button>
 
-                <div className="landing-secondary-row">
-                  <span>No photo?</span>
+                <div className="landing-secondary-actions">
                   <button
                     type="button"
-                    className="landing-manual-btn"
+                    className="landing-demo-btn"
+                    onClick={loadFriendsDemo}
+                  >
+                    Try Central Perk demo
+                  </button>
+                  <button
+                    type="button"
+                    className="landing-manual-pill"
                     onClick={() => {
                       setManualMode(true);
+                      setBillMode('list');
                       setTimeout(() => newItemNameRef.current?.focus(), 30);
                     }}
                   >
@@ -1042,65 +1094,20 @@ export default function BillSplitter() {
                 </div>
               </div>
 
-              <div className="landing-steps-grid" aria-label="How it works">
-                <div className="landing-step-card">
-                  <div className="landing-step-icon" aria-hidden="true">
-                    <svg
-                      width="17"
-                      height="17"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.9"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
-                      <circle cx="12" cy="13" r="3" />
-                    </svg>
-                  </div>
-                  <div className="landing-step-title">Upload bill</div>
-                  <div className="landing-step-desc">One or more photos</div>
+              <div className="landing-steps-inline" aria-label="How it works">
+                <div className="landing-step-item">
+                  <span className="landing-step-num">1</span>
+                  <span>Snap bill</span>
                 </div>
-
-                <div className="landing-step-card">
-                  <div className="landing-step-icon" aria-hidden="true">
-                    <svg
-                      width="17"
-                      height="17"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.9"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <rect x="4" y="4" width="14" height="14" rx="2.5" />
-                      <path d="M8 20h10a2 2 0 0 0 2-2V8" />
-                    </svg>
-                  </div>
-                  <div className="landing-step-title">Swipe dishes</div>
-                  <div className="landing-step-desc">Tap who had each</div>
+                <span className="landing-step-arrow" aria-hidden="true">→</span>
+                <div className="landing-step-item">
+                  <span className="landing-step-num">2</span>
+                  <span>Swipe dishes</span>
                 </div>
-
-                <div className="landing-step-card">
-                  <div className="landing-step-icon" aria-hidden="true">
-                    <svg
-                      width="17"
-                      height="17"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.9"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M22 2 11 13" />
-                      <path d="m22 2-7 20-4-9-9-4 20-7z" />
-                    </svg>
-                  </div>
-                  <div className="landing-step-title">Copy split</div>
-                  <div className="landing-step-desc">Paste in WhatsApp</div>
+                <span className="landing-step-arrow" aria-hidden="true">→</span>
+                <div className="landing-step-item">
+                  <span className="landing-step-num">3</span>
+                  <span>Paste split</span>
                 </div>
               </div>
             </section>
