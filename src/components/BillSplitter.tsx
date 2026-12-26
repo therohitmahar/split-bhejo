@@ -11,6 +11,7 @@ import {
 } from '@/lib/split';
 import { scanReceiptPhotos } from '@/lib/ocr-client';
 import BrandMark from '@/components/BrandMark';
+import DeckView from '@/components/DeckView';
 
 const DEFAULT_PEOPLE: Person[] = [
   { id: 'p1', name: 'Person 1', color: PERSON_COLORS[0] },
@@ -113,6 +114,7 @@ export default function BillSplitter() {
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editingItemDraft, setEditingItemDraft] = useState<string>('');
   const [mobileView, setMobileView] = useState<'bill' | 'split'>('bill');
+  const [billMode, setBillMode] = useState<'deck' | 'list'>('deck');
   const [expandedPeople, setExpandedPeople] = useState<Set<string>>(new Set());
   const [savedSplits, setSavedSplits] = useState<SavedSplit[]>([]);
   const [historyOpen, setHistoryOpen] = useState<boolean>(false);
@@ -266,6 +268,9 @@ export default function BillSplitter() {
       // Ignore corrupt storage
     }
     setHydrated(true);
+    if (typeof window !== 'undefined' && window.innerWidth >= 900) {
+      setBillMode('list');
+    }
   }, []);
 
   // Auto-save active draft to localStorage
@@ -1173,6 +1178,28 @@ export default function BillSplitter() {
                 {formatINR(calc.subtotalAll, 0)}
               </p>
             </div>
+            {items.length > 0 && (
+              <div className="deck-mode-toggle" role="tablist" aria-label="Bill view mode">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={billMode === 'deck'}
+                  className={`deck-mode-btn${billMode === 'deck' ? ' active' : ''}`}
+                  onClick={() => setBillMode('deck')}
+                >
+                  Deck
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={billMode === 'list'}
+                  className={`deck-mode-btn${billMode === 'list' ? ' active' : ''}`}
+                  onClick={() => setBillMode('list')}
+                >
+                  List
+                </button>
+              </div>
+            )}
             {uploadedPhotos.length === 0 && items.length === 0 && (
               <button
                 type="button"
@@ -1184,6 +1211,75 @@ export default function BillSplitter() {
               </button>
             )}
           </div>
+
+          {billMode === 'deck' && items.length > 0 ? (
+            <DeckView
+              people={people}
+              items={items}
+              onTogglePerson={(itemId, personId) => {
+                markBillInteraction();
+                setItems((prev) =>
+                  prev.map((it) => {
+                    if (it.id !== itemId) return it;
+                    const nextShares = { ...it.shares };
+                    if (nextShares[personId] > 0) delete nextShares[personId];
+                    else nextShares[personId] = 1;
+                    return { ...it, shares: nextShares };
+                  })
+                );
+              }}
+              onAdjustQty={(itemId, personId, delta) => {
+                markBillInteraction();
+                setItems((prev) =>
+                  prev.map((it) => {
+                    if (it.id !== itemId) return it;
+                    const nextShares = { ...it.shares };
+                    const nextVal = (nextShares[personId] || 0) + delta;
+                    if (nextVal <= 0) delete nextShares[personId];
+                    else nextShares[personId] = Math.min(20, nextVal);
+                    return { ...it, shares: nextShares };
+                  })
+                );
+              }}
+              onSetEveryone={(itemId, enable) => {
+                markBillInteraction();
+                setItems((prev) =>
+                  prev.map((it) => {
+                    if (it.id !== itemId) return it;
+                    const nextShares: Record<string, number> = {};
+                    if (enable) people.forEach((p) => (nextShares[p.id] = 1));
+                    return { ...it, shares: nextShares };
+                  })
+                );
+              }}
+              onEditItemName={(itemId, name) => {
+                const formatted = capitalizeFirst(name);
+                if (!formatted) return;
+                setItems((prev) =>
+                  prev.map((it) => (it.id === itemId ? { ...it, name: formatted } : it))
+                );
+              }}
+              onEditItemPrice={(itemId, price) => {
+                setItems((prev) =>
+                  prev.map((it) => (it.id === itemId ? { ...it, price } : it))
+                );
+              }}
+              onAddPerson={() => setPeopleCount(people.length + 1)}
+              onRenamePerson={(personId, name) => {
+                const formatted = capitalizeFirst(name);
+                if (!formatted) return;
+                setPeople((prev) =>
+                  prev.map((p) => (p.id === personId ? { ...p, name: formatted } : p))
+                );
+              }}
+              onFinishDeck={() => {
+                markSplitInteraction();
+                setMobileView('split');
+              }}
+              onNotify={showToast}
+            />
+          ) : (
+            <>
 
           {uploadedPhotos.length > 0 && (
             <div className="receipt-drawer">
@@ -1851,6 +1947,8 @@ export default function BillSplitter() {
               Add
             </button>
           </form>
+            </>
+          )}
         </section>
 
         {/* TAB 2 (Mobile) / RIGHT COLUMN (Desktop): PAYMENT SLIP */}
