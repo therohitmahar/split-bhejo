@@ -41,6 +41,26 @@ type DragPayload =
   | { type: 'item'; id: string }
   | null;
 
+function ReceiptZigZag({ flip = false }: { flip?: boolean }) {
+  return (
+    <svg
+      className={flip ? 'receipt-zig-bottom' : 'receipt-zig'}
+      viewBox="0 0 360 12"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path
+        fill="currentColor"
+        d={
+          flip
+            ? 'M0,0 L360,0 L360,2 L350,12 L340,2 L330,12 L320,2 L310,12 L300,2 L290,12 L280,2 L270,12 L260,2 L250,12 L240,2 L230,12 L220,2 L210,12 L200,2 L190,12 L180,2 L170,12 L160,2 L150,12 L140,2 L130,12 L120,2 L110,12 L100,2 L90,12 L80,2 L70,12 L60,2 L50,12 L40,2 L30,12 L20,2 L10,12 L0,2 Z'
+            : 'M0,12 L0,10 L10,0 L20,10 L30,0 L40,10 L50,0 L60,10 L70,0 L80,10 L90,0 L100,10 L110,0 L120,10 L130,0 L140,10 L150,0 L160,10 L170,0 L180,10 L190,0 L200,10 L210,0 L220,10 L230,0 L240,10 L250,0 L260,10 L270,0 L280,10 L290,0 L300,10 L310,0 L320,10 L330,0 L340,10 L350,0 L360,10 L360,12 Z'
+        }
+      />
+    </svg>
+  );
+}
+
 function GripIcon() {
   return (
     <span className="drag-grip" aria-hidden="true">
@@ -830,118 +850,154 @@ export default function BillSplitter() {
 
       {isLanding ? (
         <main className="landing-wrap">
-          <section
-            className="landing-receipt"
-            aria-label="Start splitting a bill"
-            onDragEnter={(e) => {
-              if (e.dataTransfer.types.includes('Files')) {
-                e.preventDefault();
-                fileDragDepthRef.current += 1;
-                setIsFileDragOver(true);
-              }
-            }}
-            onDragOver={(e) => {
-              if (e.dataTransfer.types.includes('Files')) e.preventDefault();
-            }}
-            onDragLeave={() => {
-              fileDragDepthRef.current = Math.max(0, fileDragDepthRef.current - 1);
-              if (fileDragDepthRef.current === 0) setIsFileDragOver(false);
-            }}
-            onDrop={(e) => {
-              fileDragDepthRef.current = 0;
-              setIsFileDragOver(false);
-              if (e.dataTransfer.files?.length) {
-                e.preventDefault();
-                handleImageFiles(e.dataTransfer.files);
-              }
-            }}
-          >
-            {isFileDragOver && (
-              <div className="file-drop-overlay" aria-hidden="true">
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" />
-                  <line x1="12" y1="3" x2="12" y2="15" />
-                </svg>
-                <span>Drop bill photo(s) here</span>
-              </div>
-            )}
+          <div className="landing-receipt-shell">
+            <ReceiptZigZag />
+            <section
+              className="landing-receipt"
+              aria-label="Start splitting a bill"
+              onDragEnter={(e) => {
+                if (e.dataTransfer.types.includes('Files')) {
+                  e.preventDefault();
+                  fileDragDepthRef.current += 1;
+                  setIsFileDragOver(true);
+                }
+              }}
+              onDragOver={(e) => {
+                if (e.dataTransfer.types.includes('Files')) e.preventDefault();
+              }}
+              onDragLeave={() => {
+                fileDragDepthRef.current = Math.max(0, fileDragDepthRef.current - 1);
+                if (fileDragDepthRef.current === 0) setIsFileDragOver(false);
+              }}
+              onDrop={(e) => {
+                fileDragDepthRef.current = 0;
+                setIsFileDragOver(false);
+                if (e.dataTransfer.files?.length) {
+                  e.preventDefault();
+                  handleImageFiles(e.dataTransfer.files);
+                }
+              }}
+            >
+              {isFileDragOver && (
+                <div className="file-drop-overlay" aria-hidden="true">
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                  <span>Drop bill photo(s) here</span>
+                </div>
+              )}
 
-            <div className="landing-hero">
-              <h1 className="landing-title">Split what you actually paid.</h1>
-              <p className="landing-sub">
-                Everyone pays only for what they ate—with app discounts, GST, and VAT
-                adjusted automatically.
-              </p>
+              <div className="landing-hero">
+                <h1 className="landing-title">Pay only for what you ate.</h1>
+                <p className="landing-sub">
+                  Got a discount on Zomato or Dineout? Snap the paper bill, tap who
+                  ate what, and send the split on WhatsApp.
+                </p>
 
-              <button
-                type="button"
-                className="landing-cta"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" />
-                  <line x1="12" y1="3" x2="12" y2="15" />
-                </svg>
-                Upload bill photo(s)
-              </button>
+                <div className="mini-bill" aria-hidden="true">
+                  <div className="mini-bill-row">
+                    <span className="mini-bill-left">
+                      <span className="mini-dots">
+                        <span style={{ background: '#1D63DC' }} />
+                        <span style={{ background: '#C63D2F' }} />
+                      </span>
+                      <span>Butter Chicken</span>
+                    </span>
+                    <span className="mini-bill-price">₹460</span>
+                  </div>
+                  <div className="mini-bill-row">
+                    <span className="mini-bill-left">
+                      <span className="mini-dots">
+                        <span style={{ background: '#1D63DC' }} />
+                        <span style={{ background: '#157A4B' }} />
+                        <span style={{ background: '#B4690E' }} />
+                      </span>
+                      <span>Garlic Naan (x4)</span>
+                    </span>
+                    <span className="mini-bill-price">₹280</span>
+                  </div>
+                  <div className="mini-bill-divider" />
+                  <div className="mini-bill-footer">
+                    <div className="mini-bill-totals">
+                      <span className="mini-strike">₹2,310</span>
+                      <span className="mini-paid">₹1,820</span>
+                    </div>
+                    <span className="mini-stamp">SAVED ₹490</span>
+                  </div>
+                </div>
 
-              <div className="landing-secondary-row">
-                <span>No photo handy?</span>
                 <button
                   type="button"
-                  className="landing-manual-btn"
-                  onClick={() => {
-                    setManualMode(true);
-                    setTimeout(() => newItemNameRef.current?.focus(), 30);
-                  }}
+                  className="landing-cta"
+                  onClick={() => fileInputRef.current?.click()}
                 >
-                  Add items manually
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                  Upload bill photo
                 </button>
-              </div>
-            </div>
 
-            <div className="landing-guide" aria-label="How it works">
-              <div className="landing-step">
-                <span className="landing-step-num">1.</span>
-                <span>
-                  <strong>Snap or drop your bill</strong> — long receipt? Pick 2–3
-                  photos together.
-                </span>
+                <div className="landing-secondary-row">
+                  <span>No photo?</span>
+                  <button
+                    type="button"
+                    className="landing-manual-btn"
+                    onClick={() => {
+                      setManualMode(true);
+                      setTimeout(() => newItemNameRef.current?.focus(), 30);
+                    }}
+                  >
+                    Type items myself
+                  </button>
+                </div>
               </div>
-              <div className="landing-step">
-                <span className="landing-step-num">2.</span>
-                <span>
-                  <strong>Tap who ate what</strong> — food GST &amp; alcohol VAT are
-                  read and verified for you.
-                </span>
+
+              <div className="landing-guide" aria-label="How it works">
+                <div className="landing-step">
+                  <span className="landing-step-num">1.</span>
+                  <span>
+                    <strong>Upload the bill</strong> — long bill? Add 2–3 photos
+                    together.
+                  </span>
+                </div>
+                <div className="landing-step">
+                  <span className="landing-step-num">2.</span>
+                  <span>
+                    <strong>Tap who ate what</strong> — drinks and shared plates stay
+                    fair.
+                  </span>
+                </div>
+                <div className="landing-step">
+                  <span className="landing-step-num">3.</span>
+                  <span>
+                    <strong>Enter what you paid</strong> — copy the split and drop it
+                    in WhatsApp.
+                  </span>
+                </div>
               </div>
-              <div className="landing-step">
-                <span className="landing-step-num">3.</span>
-                <span>
-                  <strong>Enter what you paid</strong> — Zomato/Dineout discounts split
-                  proportionally, ready for WhatsApp.
-                </span>
-              </div>
-            </div>
-          </section>
+            </section>
+            <ReceiptZigZag flip />
+          </div>
         </main>
       ) : (
         <main className="workbench">
@@ -1687,25 +1743,31 @@ export default function BillSplitter() {
               <div className="factor-copy">
                 <div className="factor-headline">
                   {billBasis <= 0
-                    ? 'Add or scan items to split'
+                    ? 'Add items to start'
                     : diffPct < -0.05
-                    ? `${Math.abs(diffPct).toFixed(1)}% off ${calc.hasItemTaxes ? 'bill' : 'menu'} · Saved ${formatINR(absDiff, decimals)}`
+                    ? `Saved ${formatINR(absDiff, decimals)} (${Math.abs(diffPct).toFixed(0)}% off)`
                     : diffPct > 0.05
-                    ? `+${diffPct.toFixed(1)}% tax/tip · +${formatINR(absDiff, decimals)}`
-                    : calc.hasItemTaxes
-                    ? 'Exact bill (item taxes matched)'
-                    : 'Exact menu prices'}
+                    ? `+${formatINR(absDiff, decimals)} in taxes & extras`
+                    : 'Matches the bill total'}
                 </div>
                 <div className="factor-sub">
                   {billBasis <= 0
-                    ? 'Upload bill photo(s) on the Bill tab'
-                    : calc.hasItemTaxes
-                    ? `Food GST & alcohol VAT verified · ×${calc.factor.toFixed(3)}`
-                    : `Every ₹100 on bill → ₹${(calc.factor * 100).toFixed(1)} paid`}
+                    ? 'Tap dishes on the Bill tab'
+                    : diffPct < -0.05
+                    ? 'Discount shared fairly across everyone'
+                    : diffPct > 0.05
+                    ? 'Taxes & tip shared fairly by what each ate'
+                    : 'Everyone pays for their exact items'}
                 </div>
               </div>
               <div className="factor-mult">
-                {calc.subtotalAll > 0 ? `×${calc.factor.toFixed(3)}` : '—'}
+                {billBasis > 0
+                  ? diffPct < -0.05
+                    ? `-${Math.abs(diffPct).toFixed(0)}%`
+                    : diffPct > 0.05
+                    ? `+${diffPct.toFixed(0)}%`
+                    : 'Exact'
+                  : '—'}
               </div>
             </div>
 
@@ -1749,12 +1811,12 @@ export default function BillSplitter() {
                 const isExpanded = expandedPeople.has(r.person.id);
                 const diffText =
                   r.raw <= 0
-                    ? 'no items'
+                    ? 'nothing yet'
                     : Math.abs(r.diff) < 0.5
-                    ? 'exact menu'
+                    ? 'exact share'
                     : r.diff < 0
                     ? `saved ${formatINR(Math.abs(r.diff), decimals)}`
-                    : `+${formatINR(r.diff, decimals)}`;
+                    : `+${formatINR(r.diff, decimals)} tax`;
                 const isSurcharge = r.diff > 0.5;
 
                 return (
@@ -1873,8 +1935,8 @@ export default function BillSplitter() {
             {calc.subtotalAll > 0 && (
               <div className="slip-sum-check">
                 {unassignedCount === 0
-                  ? `Verified sum: ${formatINR(calc.finalSum, decimals)} = ${formatINR(calc.paid, decimals)} paid`
-                  : `Assigned so far: ${formatINR(calc.finalSum, decimals)} of ${formatINR(calc.paid, decimals)} paid`}
+                  ? `Adds up to ${formatINR(calc.finalSum, decimals)}`
+                  : `${formatINR(calc.finalSum, decimals)} split so far out of ${formatINR(calc.paid, decimals)}`}
               </div>
             )}
           </div>

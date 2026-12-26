@@ -1279,37 +1279,53 @@ input:focus-visible {
 }
 
 /* ============================================================
-   FOCUSED LANDING / RESTART STATE (Zero-bill single-CTA receipt)
+   FOCUSED LANDING / RESTART STATE (Tactile Serrated Receipt)
 ============================================================ */
 .landing-wrap {
-  max-width: 460px;
+  max-width: 440px;
   margin: 0 auto;
-  padding: 16px 14px calc(24px + env(safe-area-inset-bottom, 0px));
-  min-height: calc(100dvh - 60px);
+  padding: 10px 14px calc(28px + env(safe-area-inset-bottom, 0px));
+  min-height: calc(100dvh - 58px);
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
 
+.landing-receipt-shell {
+  position: relative;
+  filter: drop-shadow(0 14px 28px rgba(20, 20, 19, 0.1));
+}
+
+.receipt-zig {
+  display: block;
+  width: 100%;
+  height: 11px;
+  color: var(--paper);
+}
+
+.receipt-zig-bottom {
+  display: block;
+  width: 100%;
+  height: 11px;
+  color: var(--paper-slip);
+}
+
 .landing-receipt {
   position: relative;
   background: var(--paper);
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-paper);
   overflow: clip;
 }
 
 .landing-hero {
-  padding: 28px 22px 24px;
+  padding: 20px 22px 22px;
   text-align: left;
 }
 
 .landing-title {
-  font-size: 26px;
+  font-size: 28px;
   font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  letter-spacing: -0.035em;
+  line-height: 1.12;
   color: var(--ink);
   text-wrap: balance;
 }
@@ -1318,11 +1334,106 @@ input:focus-visible {
   margin-top: 8px;
   font-size: 14.5px;
   color: var(--ink-secondary);
-  line-height: 1.5;
+  line-height: 1.48;
+}
+
+/* Tactile Mini-Bill Visual Preview (shows the magic in 1 second) */
+.mini-bill {
+  margin-top: 18px;
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  background: var(--paper-slip);
+  border: 1px solid var(--paper-border);
+  position: relative;
+}
+
+.mini-bill-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 13px;
+  color: var(--ink);
+}
+
+.mini-bill-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.mini-dots {
+  display: inline-flex;
+  align-items: center;
+}
+
+.mini-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--paper-slip);
+  margin-left: -3px;
+}
+
+.mini-dots span:first-child {
+  margin-left: 0;
+}
+
+.mini-bill-price {
+  font-family: var(--font-mono), monospace;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.mini-bill-divider {
+  margin: 8px 0;
+  border-top: 1px dashed var(--paper-border);
+}
+
+.mini-bill-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mini-bill-totals {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-family: var(--font-mono), monospace;
+}
+
+.mini-strike {
+  font-size: 12px;
+  color: var(--ink-tertiary);
+  text-decoration: line-through;
+}
+
+.mini-paid {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.mini-stamp {
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: 5px;
+  color: var(--stamp-green);
+  background: var(--stamp-green-bg);
+  border: 1.5px solid var(--stamp-green-border);
+  transform: rotate(-2deg);
 }
 
 .landing-cta {
-  margin-top: 22px;
+  margin-top: 18px;
   width: 100%;
   min-height: 52px;
   padding: 14px 20px;
@@ -1335,6 +1446,7 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 9px;
+  box-shadow: 0 4px 14px rgba(20, 20, 19, 0.16);
   transition: transform 150ms var(--ease-out), opacity 140ms ease;
 }
 
@@ -1362,20 +1474,20 @@ input:focus-visible {
 }
 
 .landing-guide {
-  padding: 18px 22px 22px;
+  padding: 16px 22px 20px;
   background: var(--paper-slip);
   border-top: 1px dashed var(--paper-border);
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 11px;
 }
 
 .landing-step {
   display: flex;
   align-items: baseline;
-  gap: 12px;
+  gap: 10px;
   font-size: 13.5px;
-  line-height: 1.45;
+  line-height: 1.42;
   color: var(--ink-secondary);
 }
 
@@ -1394,20 +1506,20 @@ input:focus-visible {
 
 @media (min-width: 900px) {
   .landing-wrap {
-    max-width: 480px;
-    padding: 32px 24px 64px;
+    max-width: 470px;
+    padding: 24px 24px 56px;
   }
 
   .landing-hero {
-    padding: 34px 30px 26px;
+    padding: 26px 28px 24px;
   }
 
   .landing-title {
-    font-size: 30px;
+    font-size: 31px;
   }
 
   .landing-guide {
-    padding: 20px 30px 26px;
+    padding: 18px 28px 22px;
   }
 }
 
