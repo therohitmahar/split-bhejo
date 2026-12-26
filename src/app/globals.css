@@ -1275,6 +1275,148 @@ input:focus-visible {
   font-weight: 600;
 }
 
+/* ============================================================
+   FOCUSED LANDING / RESTART STATE (Zero-bill single-CTA receipt)
+============================================================ */
+.landing-wrap {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 20px 14px 48px;
+  min-height: calc(100dvh - 76px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.landing-receipt {
+  position: relative;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-paper);
+  overflow: clip;
+}
+
+.landing-hero {
+  padding: 28px 22px 24px;
+  text-align: left;
+}
+
+.landing-title {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.landing-sub {
+  margin-top: 8px;
+  font-size: 14.5px;
+  color: var(--ink-secondary);
+  line-height: 1.5;
+}
+
+.landing-cta {
+  margin-top: 22px;
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 20px;
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 15.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  transition: transform 150ms var(--ease-out), opacity 140ms ease;
+}
+
+.landing-cta:active {
+  transform: scale(0.97);
+}
+
+.landing-secondary-row {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ink-tertiary);
+}
+
+.landing-manual-btn {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 4px 2px;
+}
+
+.landing-guide {
+  padding: 18px 22px 22px;
+  background: var(--paper-slip);
+  border-top: 1px dashed var(--paper-border);
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.landing-step {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.landing-step-num {
+  font-family: var(--font-mono), monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.landing-step strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+@media (min-width: 900px) {
+  .landing-wrap {
+    max-width: 480px;
+    padding: 32px 24px 64px;
+  }
+
+  .landing-hero {
+    padding: 34px 30px 26px;
+  }
+
+  .landing-title {
+    font-size: 30px;
+  }
+
+  .landing-guide {
+    padding: 20px 30px 26px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .landing-cta:hover {
+    opacity: 0.9;
+  }
+  .landing-manual-btn:hover {
+    color: var(--ink);
+  }
+}
+
 /* Empty state card inside receipt */
 .empty-bill-state {
   padding: 40px 20px;

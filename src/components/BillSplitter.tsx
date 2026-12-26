@@ -68,6 +68,7 @@ export default function BillSplitter() {
   const [savedSplits, setSavedSplits] = useState<SavedSplit[]>([]);
   const [historyOpen, setHistoryOpen] = useState<boolean>(false);
   const [hydrated, setHydrated] = useState<boolean>(false);
+  const [manualMode, setManualMode] = useState<boolean>(false);
 
   // Filter / Search (special large-bill behavior)
   const [itemFilter, setItemFilter] = useState<'all' | 'unassigned' | 'active'>('all');
@@ -586,6 +587,7 @@ export default function BillSplitter() {
     setActiveBrush(split.people[0]?.id ?? 'ALL');
     setItemFilter('all');
     setItemSearch('');
+    setManualMode(false);
     setHistoryOpen(false);
     showToast('Loaded past split');
   };
@@ -691,6 +693,7 @@ export default function BillSplitter() {
     setItemFilter('all');
     setItemSearch('');
     setExpandedPeople(new Set());
+    setManualMode(false);
     setMobileView('bill');
     try {
       localStorage.removeItem(DRAFT_KEY);
@@ -727,6 +730,8 @@ export default function BillSplitter() {
       ? 'surcharge'
       : '';
 
+  const isLanding = items.length === 0 && !manualMode && !scanError;
+
   return (
     <div
       style={
@@ -736,6 +741,18 @@ export default function BillSplitter() {
         } as React.CSSProperties
       }
     >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={(e) => {
+          if (e.target.files?.length) handleImageFiles(e.target.files);
+          e.target.value = '';
+        }}
+      />
+
       <header className="topbar">
         <div className="brand">
           <div className="brand-mark" aria-hidden="true">
@@ -759,35 +776,157 @@ export default function BillSplitter() {
         </div>
 
         <div className="topbar-actions">
-          <button
-            type="button"
-            className="utility-btn"
-            onClick={() => setHistoryOpen(true)}
-          >
-            History{savedSplits.length > 0 ? ` (${savedSplits.length})` : ''}
-          </button>
-          <button type="button" className="utility-btn" onClick={handleRestart}>
-            Restart
-          </button>
-          <button
-            type="button"
-            className="help-icon-btn"
-            aria-label="How this works"
-            title="How this works"
-            onClick={() =>
-              setNudge({
-                visible: true,
-                title: 'How Split Bhejo works',
-                body: '1) Upload or drop bill photo(s). 2) Pick a person and tap (or drag them onto) their dishes. 3) Enter what you actually paid — discounts & taxes split automatically.',
-              })
-            }
-          >
-            ?
-          </button>
+          {savedSplits.length > 0 && (
+            <button
+              type="button"
+              className="utility-btn"
+              onClick={() => setHistoryOpen(true)}
+            >
+              History ({savedSplits.length})
+            </button>
+          )}
+          {!isLanding && (
+            <>
+              <button type="button" className="utility-btn" onClick={handleRestart}>
+                Restart
+              </button>
+              <button
+                type="button"
+                className="help-icon-btn"
+                aria-label="How this works"
+                title="How this works"
+                onClick={() =>
+                  setNudge({
+                    visible: true,
+                    title: 'How Split Bhejo works',
+                    body: '1) Upload or drop bill photo(s). 2) Pick a person and tap (or drag them onto) their dishes. 3) Enter what you actually paid — discounts & taxes split automatically.',
+                  })
+                }
+              >
+                ?
+              </button>
+            </>
+          )}
         </div>
       </header>
 
-      <main className="workbench">
+      {isLanding ? (
+        <main className="landing-wrap">
+          <section
+            className="landing-receipt"
+            aria-label="Start splitting a bill"
+            onDragEnter={(e) => {
+              if (e.dataTransfer.types.includes('Files')) {
+                e.preventDefault();
+                fileDragDepthRef.current += 1;
+                setIsFileDragOver(true);
+              }
+            }}
+            onDragOver={(e) => {
+              if (e.dataTransfer.types.includes('Files')) e.preventDefault();
+            }}
+            onDragLeave={() => {
+              fileDragDepthRef.current = Math.max(0, fileDragDepthRef.current - 1);
+              if (fileDragDepthRef.current === 0) setIsFileDragOver(false);
+            }}
+            onDrop={(e) => {
+              fileDragDepthRef.current = 0;
+              setIsFileDragOver(false);
+              if (e.dataTransfer.files?.length) {
+                e.preventDefault();
+                handleImageFiles(e.dataTransfer.files);
+              }
+            }}
+          >
+            {isFileDragOver && (
+              <div className="file-drop-overlay" aria-hidden="true">
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <span>Drop bill photo(s) here</span>
+              </div>
+            )}
+
+            <div className="landing-hero">
+              <h1 className="landing-title">Split what you actually paid.</h1>
+              <p className="landing-sub">
+                Everyone pays only for what they ate—with app discounts, GST, and VAT
+                adjusted automatically.
+              </p>
+
+              <button
+                type="button"
+                className="landing-cta"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                Upload bill photo(s)
+              </button>
+
+              <div className="landing-secondary-row">
+                <span>No photo handy?</span>
+                <button
+                  type="button"
+                  className="landing-manual-btn"
+                  onClick={() => {
+                    setManualMode(true);
+                    setTimeout(() => newItemNameRef.current?.focus(), 30);
+                  }}
+                >
+                  Add items manually
+                </button>
+              </div>
+            </div>
+
+            <div className="landing-guide" aria-label="How it works">
+              <div className="landing-step">
+                <span className="landing-step-num">1.</span>
+                <span>
+                  <strong>Snap or drop your bill</strong> — long receipt? Pick 2–3
+                  photos together.
+                </span>
+              </div>
+              <div className="landing-step">
+                <span className="landing-step-num">2.</span>
+                <span>
+                  <strong>Tap who ate what</strong> — food GST &amp; alcohol VAT are
+                  read and verified for you.
+                </span>
+              </div>
+              <div className="landing-step">
+                <span className="landing-step-num">3.</span>
+                <span>
+                  <strong>Enter what you paid</strong> — Zomato/Dineout discounts split
+                  proportionally, ready for WhatsApp.
+                </span>
+              </div>
+            </div>
+          </section>
+        </main>
+      ) : (
+        <main className="workbench">
         {/* TAB 1 (Mobile) / LEFT COLUMN (Desktop): THE BILL */}
         <section
           className={`receipt${mobileView !== 'bill' ? ' mobile-hidden' : ''}`}
@@ -846,17 +985,6 @@ export default function BillSplitter() {
               </p>
             </div>
             <div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                multiple
-                hidden
-                onChange={(e) => {
-                  if (e.target.files?.length) handleImageFiles(e.target.files);
-                  e.target.value = '';
-                }}
-              />
               <button
                 type="button"
                 className="btn-upload"
@@ -1746,7 +1874,8 @@ export default function BillSplitter() {
             )}
           </div>
         </aside>
-      </main>
+        </main>
+      )}
 
       {/* While-Uploading People Count & Guide Modal */}
       <dialog
@@ -2039,43 +2168,45 @@ export default function BillSplitter() {
         </button>
       </div>
 
-      {/* Mobile Thumb Dock */}
-      <nav
-        className="mobile-dock"
-        role="tablist"
-        aria-label="Switch between bill and split"
-      >
-        <button
-          type="button"
-          className="dock-tab"
-          role="tab"
-          aria-selected={mobileView === 'bill'}
-          onClick={() => {
-            setMobileView('bill');
-            window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-          }}
+      {/* Mobile Thumb Dock (only visible once a bill is open) */}
+      {!isLanding && (
+        <nav
+          className="mobile-dock"
+          role="tablist"
+          aria-label="Switch between bill and split"
         >
-          <span>Bill</span>
-          <span className="dock-badge">{items.length}</span>
-        </button>
-        <button
-          type="button"
-          className="dock-tab"
-          role="tab"
-          aria-selected={mobileView === 'split'}
-          onClick={() => {
-            setMobileView('split');
-            markSplitInteraction();
-            window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-          }}
-        >
-          <span>Split</span>
-          <span className="dock-badge">{formatINR(calc.paid, decimals)}</span>
-          {unassignedCount > 0 && (
-            <span className="dock-warn-dot" aria-hidden="true" />
-          )}
-        </button>
-      </nav>
+          <button
+            type="button"
+            className="dock-tab"
+            role="tab"
+            aria-selected={mobileView === 'bill'}
+            onClick={() => {
+              setMobileView('bill');
+              window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+            }}
+          >
+            <span>Bill</span>
+            <span className="dock-badge">{items.length}</span>
+          </button>
+          <button
+            type="button"
+            className="dock-tab"
+            role="tab"
+            aria-selected={mobileView === 'split'}
+            onClick={() => {
+              setMobileView('split');
+              markSplitInteraction();
+              window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+            }}
+          >
+            <span>Split</span>
+            <span className="dock-badge">{formatINR(calc.paid, decimals)}</span>
+            {unassignedCount > 0 && (
+              <span className="dock-warn-dot" aria-hidden="true" />
+            )}
+          </button>
+        </nav>
+      )}
 
       <div
         className={`toast${toastVisible ? ' show' : ''}`}
