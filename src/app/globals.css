@@ -909,6 +909,28 @@ input:focus-visible {
   overflow: hidden;
 }
 
+.slip-mobile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px dashed var(--paper-border);
+}
+
+.slip-mobile-title {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+@media (min-width: 900px) {
+  .slip-mobile-header {
+    display: none;
+  }
+}
+
 .slip-hero {
   padding: 20px 18px 18px;
   background: var(--paper-slip);
@@ -3234,7 +3256,29 @@ dialog.lightbox {
     top: 20px;
   }
 
-  .slip-hero {
+  .slip-mobile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px dashed var(--paper-border);
+}
+
+.slip-mobile-title {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+@media (min-width: 900px) {
+  .slip-mobile-header {
+    display: none;
+  }
+}
+
+.slip-hero {
     padding: 22px 24px 18px;
   }
 
