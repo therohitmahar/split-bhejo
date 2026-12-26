@@ -1017,7 +1017,7 @@ export default function BillSplitter() {
               <div className="landing-hero">
                 <h1 className="landing-title">Pay for what you ate.</h1>
                 <p className="landing-sub">
-                  Snap the bill, swipe through dishes, paste the split in WhatsApp. Free, no sign-up.
+                  Discounts and taxes handled automatically. Free, no sign-up.
                 </p>
 
                 <div className="mini-bill mini-deck-preview" aria-hidden="true">
@@ -1121,14 +1121,6 @@ export default function BillSplitter() {
                     Type items myself
                   </button>
                 </div>
-              </div>
-
-              <div className="landing-steps-inline" aria-label="How it works">
-                <span>Snap bill</span>
-                <span className="landing-step-dot" aria-hidden="true" />
-                <span>Swipe dishes</span>
-                <span className="landing-step-dot" aria-hidden="true" />
-                <span>Paste split</span>
               </div>
             </section>
             <ReceiptZigZag flip />
