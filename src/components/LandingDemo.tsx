@@ -275,7 +275,11 @@ export default function LandingDemo() {
             </span>
           </div>
         ) : (
-          <div className={`mini-wa-copy-btn${isCopied ? ' copied' : ''}`}>
+          <div
+            className={`mini-wa-copy-btn${isCopied ? ' copied' : ''}${
+              phase === 's3-tap-copy' ? ' pressing' : ''
+            }`}
+          >
             {isCopied ? (
               <>
                 <svg
