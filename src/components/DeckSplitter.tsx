@@ -51,6 +51,7 @@ export default function DeckSplitter() {
   const [dragX, setDragX] = useState<number>(0);
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [flyDir, setFlyDir] = useState<'left' | 'right' | null>(null);
+  const [enterDir, setEnterDir] = useState<'from-right' | 'from-left' | null>(null);
   const [cardShake, setCardShake] = useState<boolean>(false);
   const [hasSwipedOnce, setHasSwipedOnce] = useState<boolean>(false);
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -223,9 +224,10 @@ export default function DeckSplitter() {
       if (currentIdx + 1 >= items.length) {
         setViewMode('done');
       } else {
+        setEnterDir('from-right');
         setCurrentIdx((i) => i + 1);
       }
-    }, 190);
+    }, 180);
   };
 
   const goPrev = () => {
@@ -234,8 +236,9 @@ export default function DeckSplitter() {
     setTimeout(() => {
       setFlyDir(null);
       setDragX(0);
+      setEnterDir('from-left');
       setCurrentIdx((i) => Math.max(0, i - 1));
-    }, 190);
+    }, 180);
   };
 
   // Keyboard shortcuts (Left/Right arrows + Enter)
@@ -414,17 +417,25 @@ export default function DeckSplitter() {
               )}
 
               <div
+                key={currentItem.id}
                 className={`deck-card${isDragging ? ' dragging' : ''}${
                   flyDir === 'left'
                     ? ' fly-left'
                     : flyDir === 'right'
                     ? ' fly-right'
+                    : enterDir === 'from-right'
+                    ? ' enter-from-right'
+                    : enterDir === 'from-left'
+                    ? ' enter-from-left'
                     : ''
                 }${cardShake ? ' shake' : ''}${
                   !hasSwipedOnce && currentIdx === 0 && hasSelection && !isDragging && !flyDir
                     ? ' swipe-peek'
                     : ''
                 }`}
+                onAnimationEnd={() => {
+                  if (enterDir) setEnterDir(null);
+                }}
                 style={{
                   transform:
                     dragX !== 0
