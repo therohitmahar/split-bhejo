@@ -108,6 +108,8 @@ export default function BillSplitter() {
   const [people, setPeople] = useState<Person[]>(DEFAULT_PEOPLE);
   const [items, setItems] = useState<BillItem[]>([]);
   const [paidAmount, setPaidAmount] = useState<number>(0);
+  const [paidInputDraft, setPaidInputDraft] = useState<string>('');
+  const paidInputFocusedRef = useRef<boolean>(false);
   const [activeBrush, setActiveBrush] = useState<string>('p1');
   const [editingPersonId, setEditingPersonId] = useState<string | null>(null);
   const [editingNameDraft, setEditingNameDraft] = useState<string>('');
@@ -312,6 +314,12 @@ export default function BillSplitter() {
       // Ignore storage quota errors
     }
   }, [hydrated, people, items, paidAmount]);
+
+  // Keep the paid-amount text field synced when paidAmount updates externally (scan, demo, reset, history)
+  useEffect(() => {
+    if (paidInputFocusedRef.current) return;
+    setPaidInputDraft(paidAmount > 0 ? String(paidAmount) : '');
+  }, [paidAmount]);
 
   // Sync native <dialog> for History
   useEffect(() => {
@@ -1928,14 +1936,31 @@ export default function BillSplitter() {
               <span className="paid-hero-currency">₹</span>
               <input
                 id="paidInput"
-                type="number"
-                className="paid-hero-input"
-                min="0"
-                step="1"
+                type="text"
                 inputMode="decimal"
-                value={paidAmount}
+                className="paid-hero-input"
+                placeholder="0"
+                value={paidInputDraft}
+                onFocus={(e) => {
+                  paidInputFocusedRef.current = true;
+                  if (paidInputDraft === '0') setPaidInputDraft('');
+                  else e.currentTarget.select();
+                }}
+                onBlur={() => {
+                  paidInputFocusedRef.current = false;
+                  setPaidInputDraft(paidAmount > 0 ? String(paidAmount) : '');
+                }}
                 onChange={(e) => {
-                  setPaidAmount(Math.max(0, parseFloat(e.target.value) || 0));
+                  // Allow only digits and a single decimal point, stripping leading zeros like "05000"
+                  let raw = e.target.value.replace(/[^0-9.]/g, '');
+                  const parts = raw.split('.');
+                  if (parts.length > 2) raw = `${parts[0]}.${parts.slice(1).join('')}`;
+                  if (raw.length > 1 && raw.startsWith('0') && raw[1] !== '.') {
+                    raw = raw.replace(/^0+/, '') || '0';
+                  }
+                  setPaidInputDraft(raw);
+                  const num = parseFloat(raw);
+                  setPaidAmount(Number.isFinite(num) && num >= 0 ? num : 0);
                   markSplitInteraction();
                 }}
               />
