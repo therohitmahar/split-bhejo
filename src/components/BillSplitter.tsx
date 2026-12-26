@@ -899,8 +899,7 @@ export default function BillSplitter() {
               <div className="landing-hero">
                 <h1 className="landing-title">Pay only for what you ate.</h1>
                 <p className="landing-sub">
-                  Got a discount on Zomato or Dineout? Snap the paper bill, tap who
-                  ate what, and send the split on WhatsApp.
+                  Snap the bill, tap who ate what, and share the split.
                 </p>
 
                 <div className="mini-bill" aria-hidden="true">
@@ -932,6 +931,29 @@ export default function BillSplitter() {
                       <span className="mini-paid">₹1,820</span>
                     </div>
                     <span className="mini-stamp">SAVED ₹490</span>
+                  </div>
+                  <div className="mini-splits-row">
+                    <span className="mini-split-pill">
+                      <span
+                        className="person-dot"
+                        style={{ background: '#1D63DC', width: 7, height: 7 }}
+                      />
+                      Rohit <strong>₹658</strong>
+                    </span>
+                    <span className="mini-split-pill">
+                      <span
+                        className="person-dot"
+                        style={{ background: '#C63D2F', width: 7, height: 7 }}
+                      />
+                      Aman <strong>₹390</strong>
+                    </span>
+                    <span className="mini-split-pill">
+                      <span
+                        className="person-dot"
+                        style={{ background: '#157A4B', width: 7, height: 7 }}
+                      />
+                      Priya <strong>₹370</strong>
+                    </span>
                   </div>
                 </div>
 
@@ -972,27 +994,65 @@ export default function BillSplitter() {
                 </div>
               </div>
 
-              <div className="landing-guide" aria-label="How it works">
-                <div className="landing-step">
-                  <span className="landing-step-num">1.</span>
-                  <span>
-                    <strong>Upload the bill</strong> — long bill? Add 2–3 photos
-                    together.
-                  </span>
+              <div className="landing-steps-grid" aria-label="How it works">
+                <div className="landing-step-card">
+                  <div className="landing-step-icon" aria-hidden="true">
+                    <svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                      <circle cx="12" cy="13" r="3" />
+                    </svg>
+                  </div>
+                  <div className="landing-step-title">Snap bill</div>
+                  <div className="landing-step-desc">1 or more photos</div>
                 </div>
-                <div className="landing-step">
-                  <span className="landing-step-num">2.</span>
-                  <span>
-                    <strong>Tap who ate what</strong> — drinks and shared plates stay
-                    fair.
-                  </span>
+
+                <div className="landing-step-card">
+                  <div className="landing-step-icon" aria-hidden="true">
+                    <svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <polyline points="9 11 12 14 22 4" />
+                      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                    </svg>
+                  </div>
+                  <div className="landing-step-title">Tap dishes</div>
+                  <div className="landing-step-desc">Who ate what</div>
                 </div>
-                <div className="landing-step">
-                  <span className="landing-step-num">3.</span>
-                  <span>
-                    <strong>Enter what you paid</strong> — copy the split and drop it
-                    in WhatsApp.
-                  </span>
+
+                <div className="landing-step-card">
+                  <div className="landing-step-icon" aria-hidden="true">
+                    <svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M22 2 11 13" />
+                      <path d="m22 2-7 20-4-9-9-4 20-7z" />
+                    </svg>
+                  </div>
+                  <div className="landing-step-title">Send split</div>
+                  <div className="landing-step-desc">Copy &amp; share</div>
                 </div>
               </div>
             </section>
