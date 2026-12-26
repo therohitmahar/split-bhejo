@@ -12,6 +12,7 @@ import {
   tintForColor,
 } from '@/lib/split';
 import { scanReceiptPhotos } from '@/lib/ocr-client';
+import { playCardSwipeSound } from '@/lib/sound';
 import '@/app/deck/deck.css';
 
 const DRAFT_KEY = 'tab_current_draft_v1';
@@ -318,6 +319,7 @@ export default function DeckSplitter() {
     setForceNameFinger(false);
     setDragX(0);
     setFlyDir('next');
+    playCardSwipeSound('next');
     setTimeout(() => {
       setFlyDir(null);
       if (currentIdx + 1 >= items.length) {
@@ -334,6 +336,7 @@ export default function DeckSplitter() {
     setForceNameFinger(false);
     setDragX(0);
     setFlyDir('prev');
+    playCardSwipeSound('prev');
     setTimeout(() => {
       setFlyDir(null);
       setCurrentIdx((i) => Math.max(0, i - 1));

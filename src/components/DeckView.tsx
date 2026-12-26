@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BillItem, formatINR, Person, tintForColor } from '@/lib/split';
+import { playCardSwipeSound } from '@/lib/sound';
 import '@/app/deck/deck.css';
 
 interface DeckViewProps {
@@ -163,6 +164,7 @@ export default function DeckView({
     setForceNameFinger(false);
     setDragX(0);
     setFlyDir('next');
+    playCardSwipeSound('next');
     setTimeout(() => {
       setFlyDir(null);
       if (safeIdx + 1 >= items.length) {
@@ -179,6 +181,7 @@ export default function DeckView({
     setForceNameFinger(false);
     setDragX(0);
     setFlyDir('prev');
+    playCardSwipeSound('prev');
     setTimeout(() => {
       setFlyDir(null);
       setCurrentIdx(Math.max(0, safeIdx - 1));

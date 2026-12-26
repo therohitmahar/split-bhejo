@@ -71,3 +71,61 @@ export function playPaperTearSound() {
     // Ignore autoplay or Web Audio restrictions silently
   }
 }
+
+// Shorter, crisp paper-card flick sound for Deck card swipes
+export function playCardSwipeSound(direction: 'next' | 'prev' = 'next') {
+  if (typeof window === 'undefined') return;
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return;
+
+    const ctx = new AudioCtx();
+    const duration = 0.17;
+    const sampleRate = ctx.sampleRate;
+    const length = Math.floor(sampleRate * duration);
+    const buffer = ctx.createBuffer(1, length, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    let last = 0;
+    for (let i = 0; i < length; i++) {
+      const t = i / length;
+      const env =
+        t < 0.14 ? t / 0.14 : Math.pow(Math.max(0, 1 - (t - 0.14) / 0.86), 1.4);
+      const white = Math.random() * 2 - 1;
+      last = last * 0.45 + white * 0.55;
+      data[i] = last * env * 0.22;
+    }
+
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+
+    const bandpass = ctx.createBiquadFilter();
+    bandpass.type = 'bandpass';
+    bandpass.Q.value = 1.0;
+    const startFreq = direction === 'next' ? 1300 : 2100;
+    const endFreq = direction === 'next' ? 2800 : 1050;
+    bandpass.frequency.setValueAtTime(startFreq, ctx.currentTime);
+    bandpass.frequency.exponentialRampToValueAtTime(endFreq, ctx.currentTime + duration);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.01, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(0.75, ctx.currentTime + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + duration);
+
+    source.connect(bandpass);
+    bandpass.connect(gain);
+    gain.connect(ctx.destination);
+
+    source.start();
+    source.onended = () => {
+      ctx.close().catch(() => {});
+    };
+  } catch {
+    // Ignore autoplay or Web Audio restrictions silently
+  }
+}

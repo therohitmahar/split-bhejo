@@ -107,11 +107,6 @@ export default function LandingDemo() {
   else if (step === 7) fingerClass = 'demo-finger pos-copy tapping';
   else if (step === 8) fingerClass = 'demo-finger pos-copy-done';
 
-  // Live running shares (Dish 1: ₹420 split Joey+Chandler; Dish 2: ₹780 split all 3; paid ₹1,000 after ₹200 off)
-  const joeyAmt = step >= 5 ? 392 : step >= 2 ? 175 : step >= 1 ? 350 : 0;
-  const chandlerAmt = step >= 5 ? 392 : step >= 2 ? 175 : 0;
-  const rachelAmt = step >= 5 ? 216 : 0;
-
   const caption =
     step <= 2
       ? 'Tap who had Dish 1'
@@ -274,28 +269,6 @@ export default function LandingDemo() {
       {/* Animated pointing finger synced to step */}
       <div className={fingerClass}>
         <PointerHandIcon />
-      </div>
-
-      {/* Live running outcome strip */}
-      <div className={`mini-outcome-bar${isSummarySpotlight ? ' spotlight' : ''}`}>
-        <div className="mini-outcome-top">
-          <div className="mini-bill-totals">
-            <span className="mini-strike">₹1,200</span>
-            <span className="mini-paid">₹1,000</span>
-          </div>
-          <span className="mini-stamp">Saved ₹200</span>
-        </div>
-        <div className="mini-outcome-pills">
-          <span>
-            Joey <strong>₹{joeyAmt}</strong>
-          </span>
-          <span>
-            Chandler <strong>₹{chandlerAmt}</strong>
-          </span>
-          <span>
-            Rachel <strong>₹{rachelAmt}</strong>
-          </span>
-        </div>
       </div>
     </div>
   );
