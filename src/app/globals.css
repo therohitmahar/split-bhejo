@@ -1549,7 +1549,7 @@ input:focus-visible {
   gap: 6px;
 }
 
-.mini-wa-done-row {
+.mini-wa-copy-btn {
   width: 100%;
   min-height: 34px;
   display: inline-flex;
@@ -1557,11 +1557,16 @@ input:focus-visible {
   justify-content: center;
   gap: 6px;
   border-radius: 9px;
-  background: var(--stamp-green-bg);
-  border: 1px solid var(--stamp-green-border);
+  background: var(--ink);
+  color: #ffffff;
   font-size: 12px;
   font-weight: 600;
-  color: var(--stamp-green);
+  transition: background-color 200ms ease, transform 140ms var(--ease-out);
+}
+
+.mini-wa-copy-btn.copied {
+  background: var(--stamp-green);
+  color: #ffffff;
 }
 
 .mini-deck-person {
@@ -1655,6 +1660,18 @@ input:focus-visible {
   top: 86px;
   left: 74%;
   opacity: 1;
+}
+
+.demo-finger.pos-copy {
+  top: 148px;
+  left: 52%;
+  opacity: 1;
+}
+
+.demo-finger.pos-copy-done {
+  top: 156px;
+  left: 56%;
+  opacity: 0;
 }
 
 .demo-finger.tapping {

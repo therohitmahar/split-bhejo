@@ -23,16 +23,17 @@ function PointerHandIcon() {
   );
 }
 
-// 8-step synchronized story across 2 dishes -> final discounted WhatsApp split
+// 9-step synchronized story across 2 dishes -> tap Copy for WhatsApp -> Copied!
 // 0: Dish 1 idle
 // 1: Tap Joey on Dish 1 (blue paint blooms)
 // 2: Tap Chandler on Dish 1 (terracotta mixes)
 // 3: Swipe Dish 1 right -> Dish 2 rises
 // 4: Dish 2 idle (Cappuccino x3)
 // 5: Tap Everyone on Dish 2 (all 3 colors bloom + Shared)
-// 6: Swipe Dish 2 right -> Final Split spotlight
-// 7: Hold Final Split summary before looping
-const STEP_DURATIONS = [650, 950, 950, 750, 650, 1050, 750, 1700];
+// 6: Swipe Dish 2 right -> Final Split appears
+// 7: Finger glides down and taps "Copy for WhatsApp" button
+// 8: Button turns green "Copied" before looping
+const STEP_DURATIONS = [600, 900, 900, 700, 600, 950, 700, 900, 1450];
 
 export default function LandingDemo() {
   const [step, setStep] = useState<number>(1);
@@ -67,7 +68,8 @@ export default function LandingDemo() {
 
   const isDish1 = step <= 3;
   const isDish2 = step >= 4 && step <= 6;
-  const isSummarySpotlight = step === 7;
+  const isSummarySpotlight = step >= 7;
+  const isCopied = step === 8;
 
   const joeyOn = (isDish1 && step >= 1) || (isDish2 && step >= 5);
   const chandlerOn = (isDish1 && step >= 2) || (isDish2 && step >= 5);
@@ -102,6 +104,8 @@ export default function LandingDemo() {
   else if (step === 2) fingerClass = 'demo-finger pos-chandler tapping';
   else if (step === 3 || step === 6) fingerClass = 'demo-finger pos-swipe';
   else if (step === 5) fingerClass = 'demo-finger pos-everyone tapping';
+  else if (step === 7) fingerClass = 'demo-finger pos-copy tapping';
+  else if (step === 8) fingerClass = 'demo-finger pos-copy-done';
 
   // Live running shares (Dish 1: ₹420 split Joey+Chandler; Dish 2: ₹780 split all 3; paid ₹1,000 after ₹200 off)
   const joeyAmt = step >= 5 ? 392 : step >= 2 ? 175 : step >= 1 ? 350 : 0;
@@ -117,7 +121,9 @@ export default function LandingDemo() {
       ? 'Shared item? One tap for everyone'
       : step === 6
       ? 'Swipe to finish the bill'
-      : 'Discount applied — ready to paste in WhatsApp';
+      : step === 7
+      ? 'One tap to copy the split'
+      : 'Copied — paste straight in WhatsApp';
 
   return (
     <div className="mini-bill mini-story" aria-hidden="true">
@@ -189,32 +195,38 @@ export default function LandingDemo() {
         ) : (
           <div className="mini-wa-card">
             <div className="mini-wa-card-top">
-              <span className="mini-wa-title">Split Bhejo</span>
+              <span className="mini-wa-title">Final Split</span>
               <span className="mini-wa-badge">
-                <svg
-                  width="11"
-                  height="11"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                Copied
+                {isCopied ? (
+                  <>
+                    <svg
+                      width="11"
+                      height="11"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                    Copied
+                  </>
+                ) : (
+                  'Saved ₹200'
+                )}
               </span>
             </div>
             <div className="mini-wa-lines">
-              <span>Paid ₹1,000 (Bill ₹1,200 · Saved ₹200)</span>
+              <span>Paid ₹1,000 (Bill ₹1,200)</span>
               <strong>Joey ₹392 · Chandler ₹392 · Rachel ₹216</strong>
             </div>
           </div>
         )}
       </div>
 
-      {/* Mini Person Buttons (hidden on final WhatsApp summary screen, preserving height) */}
+      {/* Mini Person Buttons (swaps to Copy for WhatsApp button on final screen) */}
       <div className="mini-deck-controls-slot">
         {!isSummarySpotlight ? (
           <div className="mini-deck-people-row">
@@ -235,20 +247,26 @@ export default function LandingDemo() {
             </span>
           </div>
         ) : (
-          <div className="mini-wa-done-row">
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-            <span>Ready to paste in your group chat</span>
+          <div className={`mini-wa-copy-btn${isCopied ? ' copied' : ''}`}>
+            {isCopied ? (
+              <>
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+                <span>Copied for WhatsApp</span>
+              </>
+            ) : (
+              <span>Copy for WhatsApp</span>
+            )}
           </div>
         )}
       </div>
