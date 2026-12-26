@@ -2010,6 +2010,39 @@ export default function BillSplitter() {
           className={`slip${mobileView !== 'split' ? ' mobile-hidden' : ''}`}
           aria-label="Final split summary"
         >
+          <div className="slip-mobile-header">
+            <span className="slip-mobile-title">Final Split</span>
+            <div className="deck-mode-toggle" role="tablist" aria-label="Bill view mode">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={false}
+                className="deck-mode-btn"
+                onClick={() => navigateToPage('deck')}
+              >
+                Deck
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={false}
+                className="deck-mode-btn"
+                onClick={() => navigateToPage('list')}
+              >
+                List
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={true}
+                className="deck-mode-btn active"
+                onClick={() => navigateToPage('split')}
+              >
+                Split
+              </button>
+            </div>
+          </div>
+
           <div className="slip-hero">
             <div className="slip-eyebrow">
               <label htmlFor="paidInput">What you paid</label>
@@ -2618,45 +2651,6 @@ export default function BillSplitter() {
           Got it
         </button>
       </div>
-
-      {/* Mobile Thumb Dock (hidden in Deck mode so it never overlaps Deck controls) */}
-      {!isLanding && !(mobileView === 'bill' && billMode === 'deck' && items.length > 0) && (
-        <nav
-          className="mobile-dock"
-          role="tablist"
-          aria-label="Switch between bill and split"
-        >
-          <button
-            type="button"
-            className="dock-tab"
-            role="tab"
-            aria-selected={mobileView === 'bill'}
-            onClick={() => {
-              navigateToPage(billMode);
-              window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-            }}
-          >
-            <span>Bill</span>
-            <span className="dock-badge">{items.length}</span>
-          </button>
-          <button
-            type="button"
-            className="dock-tab"
-            role="tab"
-            aria-selected={mobileView === 'split'}
-            onClick={() => {
-              navigateToPage('split');
-              window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-            }}
-          >
-            <span>Split</span>
-            <span className="dock-badge">{formatINR(calc.paid, decimals)}</span>
-            {unassignedCount > 0 && (
-              <span className="dock-warn-dot" aria-hidden="true" />
-            )}
-          </button>
-        </nav>
-      )}
 
       {/* Signature Bill-Tearing Transition Overlay */}
       {tearOverlay.active && (
