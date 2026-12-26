@@ -1009,3 +1009,89 @@
   border-color: var(--ink);
   color: var(--ink);
 }
+
+.deck-add-toggle-btn {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--paper-border);
+  background: var(--paper-slip);
+}
+
+.deck-add-form {
+  margin-bottom: 12px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--paper-slip);
+  border: 1px solid var(--paper-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.deck-add-form.empty-mode {
+  margin-top: 24px;
+}
+
+.deck-add-heading {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.deck-add-row {
+  display: grid;
+  grid-template-columns: 1fr 78px auto;
+  gap: 7px;
+  align-items: center;
+}
+
+.deck-add-name,
+.deck-add-price {
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--paper-border);
+  background: #ffffff;
+  font-size: 14px;
+  color: var(--ink);
+  outline: none;
+}
+
+.deck-add-name:focus,
+.deck-add-price:focus {
+  border-color: var(--ink);
+}
+
+.deck-add-price {
+  font-family: var(--font-mono), monospace;
+  text-align: right;
+}
+
+.deck-add-submit {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.deck-card-delete-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--ink-tertiary);
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.deck-card-delete-btn:active {
+  background: var(--stamp-red-bg);
+  color: var(--stamp-red);
+}

@@ -345,29 +345,22 @@ export default function BillSplitter() {
       // Ignore corrupt storage
     }
 
-    const defaultMode: 'deck' | 'list' =
-      typeof window !== 'undefined' && window.innerWidth >= 900 ? 'list' : 'deck';
-
     if (typeof window !== 'undefined') {
       const qp = new URLSearchParams(window.location.search).get('page');
-      if (qp === 'deck' && loadedItemsCount > 0) {
+      if (qp === 'deck' || qp === 'bill') {
         setBillMode('deck');
-        setMobileView('bill');
-        setForceLanding(false);
-      } else if (qp === 'list') {
-        setBillMode('list');
         setMobileView('bill');
         setForceLanding(false);
         if (loadedItemsCount === 0) setManualMode(true);
       } else if (qp === 'split' && loadedItemsCount > 0) {
-        setBillMode(defaultMode);
+        setBillMode('deck');
         setMobileView('split');
         setForceLanding(false);
       } else if (loadedItemsCount > 0 && !qp) {
-        setBillMode(defaultMode);
-        pushPageQuery(defaultMode, true);
+        setBillMode('deck');
+        pushPageQuery('deck', true);
       } else {
-        setBillMode(defaultMode);
+        setBillMode('deck');
       }
     }
 
@@ -666,9 +659,7 @@ export default function BillSplitter() {
           progress: 100,
           foundCount: newItems.length,
         });
-        const targetMode: 'deck' | 'list' =
-          typeof window !== 'undefined' && window.innerWidth >= 900 ? 'list' : 'deck';
-        navigateToPage(targetMode);
+        navigateToPage('deck');
         // UX rule: if user already picked people count and is NOT typing in an input, auto-advance smoothly
         if (modalCountPickedRef.current && !isModalInputActive()) {
           scheduleModalAutoAdvance();
@@ -830,9 +821,7 @@ export default function BillSplitter() {
     setItemSearch('');
     setManualMode(false);
     setHistoryOpen(false);
-    const targetMode: 'deck' | 'list' =
-      typeof window !== 'undefined' && window.innerWidth >= 900 ? 'list' : 'deck';
-    navigateToPage(targetMode);
+    navigateToPage('deck');
     showToast('Loaded past split');
   };
 
@@ -1144,8 +1133,7 @@ export default function BillSplitter() {
                     className="landing-manual-pill"
                     onClick={() => {
                       setManualMode(true);
-                      navigateToPage('list');
-                      setTimeout(() => newItemNameRef.current?.focus(), 30);
+                      navigateToPage('deck');
                     }}
                   >
                     Type items myself
@@ -1222,30 +1210,21 @@ export default function BillSplitter() {
               </p>
             </div>
             {items.length > 0 && (
-              <div className="deck-mode-toggle" role="tablist" aria-label="Bill view mode">
+              <div className="deck-mode-toggle deck-mobile-split-btn" role="tablist" aria-label="Bill view mode">
                 <button
                   type="button"
                   role="tab"
-                  aria-selected={billMode === 'deck'}
-                  className={`deck-mode-btn${billMode === 'deck' ? ' active' : ''}`}
+                  aria-selected={true}
+                  className="deck-mode-btn active"
                   onClick={() => navigateToPage('deck')}
                 >
-                  Deck
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={billMode === 'list'}
-                  className={`deck-mode-btn${billMode === 'list' ? ' active' : ''}`}
-                  onClick={() => navigateToPage('list')}
-                >
-                  List
+                  Bill
                 </button>
                 <button
                   type="button"
                   role="tab"
                   aria-selected={false}
-                  className="deck-mode-btn deck-mobile-split-btn"
+                  className="deck-mode-btn"
                   onClick={() => {
                     navigateToPage('split');
                     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -1267,7 +1246,7 @@ export default function BillSplitter() {
             )}
           </div>
 
-          {billMode === 'deck' && items.length > 0 ? (
+          {billMode === 'deck' ? (
             <DeckView
               people={people}
               items={items}
@@ -1318,6 +1297,19 @@ export default function BillSplitter() {
                 setItems((prev) =>
                   prev.map((it) => (it.id === itemId ? { ...it, price } : it))
                 );
+              }}
+              onDeleteItem={(itemId) => {
+                setItems((prev) => prev.filter((it) => it.id !== itemId));
+                showToast('Dish removed');
+              }}
+              onAddItem={(name, price) => {
+                const formatted = capitalizeFirst(name);
+                if (!formatted) return;
+                setItems((prev) => [
+                  ...prev,
+                  { id: uid('i'), name: formatted, price, shares: {} },
+                ]);
+                markBillInteraction();
               }}
               onAddPerson={() => setPeopleCount(people.length + 1)}
               onRenamePerson={(personId, name) => {
@@ -2020,16 +2012,7 @@ export default function BillSplitter() {
                 className="deck-mode-btn"
                 onClick={() => navigateToPage('deck')}
               >
-                Deck
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={false}
-                className="deck-mode-btn"
-                onClick={() => navigateToPage('list')}
-              >
-                List
+                Bill
               </button>
               <button
                 type="button"

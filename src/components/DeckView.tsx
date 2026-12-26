@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BillItem, formatINR, Person, tintForColor } from '@/lib/split';
-import { playCardSwipeSound } from '@/lib/sound';
 import '@/app/deck/deck.css';
 
 interface DeckViewProps {
@@ -13,6 +12,8 @@ interface DeckViewProps {
   onSetEveryone: (itemId: string, enable: boolean) => void;
   onEditItemName: (itemId: string, name: string) => void;
   onEditItemPrice: (itemId: string, price: number) => void;
+  onDeleteItem: (itemId: string) => void;
+  onAddItem: (name: string, price: number) => void;
   onAddPerson: () => void;
   onRenamePerson: (personId: string, name: string) => void;
   onFinishDeck: () => void;
@@ -92,6 +93,8 @@ export default function DeckView({
   onSetEveryone,
   onEditItemName,
   onEditItemPrice,
+  onDeleteItem,
+  onAddItem,
   onAddPerson,
   onRenamePerson,
   onFinishDeck,
@@ -105,6 +108,11 @@ export default function DeckView({
   const [hasPickedOnce, setHasPickedOnce] = useState<boolean>(false);
   const [forceNameFinger, setForceNameFinger] = useState<boolean>(false);
   const [hasSwipedOnce, setHasSwipedOnce] = useState<boolean>(false);
+
+  // Add-dish inline drawer
+  const [addingDish, setAddingDish] = useState<boolean>(false);
+  const [newDishName, setNewDishName] = useState<string>('');
+  const [newDishPrice, setNewDishPrice] = useState<string>('');
 
   // Inline editing states (dish name, dish price, person name)
   const [editingField, setEditingField] = useState<'name' | 'price' | null>(null);
@@ -164,7 +172,6 @@ export default function DeckView({
     setForceNameFinger(false);
     setDragX(0);
     setFlyDir('next');
-    playCardSwipeSound('next');
     setTimeout(() => {
       setFlyDir(null);
       if (safeIdx + 1 >= items.length) {
@@ -181,7 +188,6 @@ export default function DeckView({
     setForceNameFinger(false);
     setDragX(0);
     setFlyDir('prev');
-    playCardSwipeSound('prev');
     setTimeout(() => {
       setFlyDir(null);
       setCurrentIdx(Math.max(0, safeIdx - 1));
@@ -245,7 +251,53 @@ export default function DeckView({
     }
   };
 
-  if (!currentItem) return null;
+  const handleAddDishSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newDishName.trim();
+    const price = parseFloat(newDishPrice);
+    if (!trimmed || !Number.isFinite(price) || price <= 0) {
+      onNotify('Enter both dish name and price');
+      return;
+    }
+    onAddItem(trimmed, price);
+    setNewDishName('');
+    setNewDishPrice('');
+    setAddingDish(false);
+    setCurrentIdx(items.length);
+  };
+
+  if (!currentItem) {
+    return (
+      <div className="deck-embedded">
+        <form className="deck-add-form empty-mode" onSubmit={handleAddDishSubmit}>
+          <div className="deck-add-heading">Add your first dish</div>
+          <div className="deck-add-row">
+            <input
+              type="text"
+              className="deck-add-name"
+              placeholder="Dish name"
+              autoFocus
+              value={newDishName}
+              onChange={(e) => setNewDishName(e.target.value)}
+            />
+            <input
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="1"
+              className="deck-add-price"
+              placeholder="₹ 0"
+              value={newDishPrice}
+              onChange={(e) => setNewDishPrice(e.target.value)}
+            />
+            <button type="submit" className="deck-add-submit">
+              Add
+            </button>
+          </div>
+        </form>
+      </div>
+    );
+  }
 
   const allSelected = people.every((p) => (currentItem.shares[p.id] || 0) > 0);
   const activePeopleOnCurrent = people.filter(
@@ -301,9 +353,15 @@ export default function DeckView({
         <div className="deck-progress-meta">
           <span>
             Dish <span className="deck-progress-count">{safeIdx + 1}</span> of{' '}
-            {items.length}
+            {items.length} · {assignedCount} assigned
           </span>
-          <span>{assignedCount} assigned · Tap title/price to edit</span>
+          <button
+            type="button"
+            className="deck-add-toggle-btn"
+            onClick={() => setAddingDish((v) => !v)}
+          >
+            {addingDish ? 'Cancel' : '+ Add dish'}
+          </button>
         </div>
         <div className="deck-progress-track">
           <div
@@ -312,6 +370,34 @@ export default function DeckView({
           />
         </div>
       </div>
+
+      {addingDish && (
+        <form className="deck-add-form" onSubmit={handleAddDishSubmit}>
+          <div className="deck-add-row">
+            <input
+              type="text"
+              className="deck-add-name"
+              placeholder="Dish name"
+              autoFocus
+              value={newDishName}
+              onChange={(e) => setNewDishName(e.target.value)}
+            />
+            <input
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="1"
+              className="deck-add-price"
+              placeholder="₹ 0"
+              value={newDishPrice}
+              onChange={(e) => setNewDishPrice(e.target.value)}
+            />
+            <button type="submit" className="deck-add-submit">
+              Add
+            </button>
+          </div>
+        </form>
+      )}
 
       {/* Angled Vertical Card Stack — Swipe Right = Next, Swipe Left = Return Previous */}
       <div className="deck-stage">
@@ -408,6 +494,32 @@ export default function DeckView({
               {currentItem.taxPct ? (
                 <span className="deck-card-tax">+{currentItem.taxPct}% tax</span>
               ) : null}
+              <button
+                type="button"
+                className="deck-card-delete-btn"
+                aria-label={`Delete ${currentItem.name}`}
+                title="Delete dish"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDeleteItem(currentItem.id);
+                }}
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M3 6h18" />
+                  <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+                  <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+                </svg>
+              </button>
             </div>
           </div>
 
