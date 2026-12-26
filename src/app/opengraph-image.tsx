@@ -56,36 +56,33 @@ export default function OpenGraphImage() {
               marginBottom: 30,
             }}
           >
-            {/* Torn-receipt brand mark */}
-            <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+            {/* Hands-tearing-bill brand mark (#3 + #1 bill details) */}
+            <svg width="58" height="58" viewBox="0 0 64 64" fill="none">
               <rect width="64" height="64" rx="16" fill="#141413" />
+              <path d="M18.2 27.5L20 38.5V50.5" stroke="#157A4B" strokeWidth="1.8" strokeLinecap="round" />
+              <path d="M45.8 27.5L44 38.5V50.5" stroke="#157A4B" strokeWidth="1.8" strokeLinecap="round" />
               <path
-                d="M29.5 7.5L28 10.5M34.5 7.5L36 10.5"
-                stroke="#E8E5DD"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                opacity="0.75"
+                d="M18.5 25.5L28.5 24l1.3 6.8-2.6 5.2 2.8 5.2-1.8 5.5 2.6 2.5 2.4-5.4-1.8-5.2 3-5.8-2.1-5.4 1.3-3.4L45.5 25.5l-1.8 13V52l-3.1-2.3-3.1 2.3-3.1-2.3-3.1 2.3-3.1-2.3-3.1 2.3-3.1-2.3L20.3 52V38.5l-1.8-13Z"
+                fill="#FFFFFF"
               />
-              <g transform="rotate(-7 22 34)">
-                <path
-                  d="M12 14h16.5l-2.8 7.5 3.6 5.5-4.2 6.5 3.8 6-3.2 5.5 2 5-3.8-2.4-3.9 2.4-4-2.4L12 50V14Z"
-                  fill="#FFFFFF"
-                />
-                <rect x="15.5" y="20.5" width="7.5" height="2.6" rx="1.3" fill="#141413" />
-                <rect x="15.5" y="27" width="6.5" height="2.6" rx="1.3" fill="#1D63DC" />
-                <rect x="15.5" y="33.5" width="7.5" height="2.6" rx="1.3" fill="#C63D2F" />
-                <rect x="15.5" y="40" width="5" height="2.4" rx="1.2" fill="#B5B1A8" />
-              </g>
-              <g transform="rotate(8 43 35)">
-                <path
-                  d="M35.5 16H52v36l-4-2.4-4 2.4-4-2.4-3.5 2.4-2-5 3.2-5.5-3.8-6 4.2-6.5-3.6-5.5 1-7.5Z"
-                  fill="#F4F3EF"
-                />
-                <rect x="40.5" y="22.5" width="7.5" height="2.6" rx="1.3" fill="#141413" />
-                <rect x="41.5" y="29" width="6.5" height="2.6" rx="1.3" fill="#157A4B" />
-                <rect x="40.5" y="35.5" width="7.5" height="2.6" rx="1.3" fill="#B4690E" />
-                <rect x="42.5" y="42" width="5.5" height="2.4" rx="1.2" fill="#B5B1A8" />
-              </g>
+              <rect x="21.5" y="32" width="5.5" height="1.8" rx="0.9" fill="#141413" />
+              <rect x="22" y="35.5" width="4.6" height="1.8" rx="0.9" fill="#141413" />
+              <rect x="22.4" y="39" width="3.5" height="1.8" rx="0.9" fill="#141413" />
+              <rect x="22.8" y="45" width="5.8" height="1.9" rx="0.95" fill="#141413" />
+              <path
+                d="M8.5 18.5l5.2-4.8c1.7-1.4 4.2-1.2 6.2.3l4.6 3.5c1.1.8 1.2 2.2.4 3.1-.8.9-2.2 1-3.3.2l-2.6-1.9 4.5 4.3c.9.9.9 2.3 0 3.2-.9.9-2.4.9-3.4 0l-3.9-3.5-2.6 1.8c-1.1.7-2.6.4-3.3-.7l-1.8-5.5Z"
+                fill="#FFFFFF"
+                stroke="#141413"
+                strokeWidth="1.7"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M55.5 18.5l-5.2-4.8c-1.7-1.4-4.2-1.2-6.2.3l-4.6 3.5c-1.1.8-1.2 2.2-.4 3.1.8.9 2.2 1 3.3.2l2.6-1.9-4.5 4.3c-.9.9-.9 2.3 0 3.2.9.9 2.4.9 3.4 0l3.9-3.5 2.6 1.8c1.1.7 2.6.4 3.3-.7l1.8-5.5Z"
+                fill="#FFFFFF"
+                stroke="#141413"
+                strokeWidth="1.7"
+                strokeLinejoin="round"
+              />
             </svg>
             <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: '-0.03em' }}>
               Split Bhejo
