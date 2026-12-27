@@ -270,6 +270,7 @@ export default function BillSplitter() {
 
   // Refs
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const newItemNameRef = useRef<HTMLInputElement | null>(null);
   const scanDialogRef = useRef<HTMLDialogElement | null>(null);
   const lightboxDialogRef = useRef<HTMLDialogElement | null>(null);
@@ -944,6 +945,19 @@ export default function BillSplitter() {
           e.target.value = '';
         }}
       />
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        onChange={(e) => {
+          if (e.target.files?.length) {
+            handleImageFiles(e.target.files, scanModalState.open);
+          }
+          e.target.value = '';
+        }}
+      />
 
       <header className="topbar">
         <div className="brand">
@@ -1042,27 +1056,50 @@ export default function BillSplitter() {
 
                 <LandingDemo />
 
-                <button
-                  type="button"
-                  className="landing-cta"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.1"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                <div className="landing-cta-row">
+                  <button
+                    type="button"
+                    className="landing-cta"
+                    onClick={() => fileInputRef.current?.click()}
                   >
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                    <polyline points="17 8 12 3 7 8" />
-                    <line x1="12" y1="3" x2="12" y2="15" />
-                  </svg>
-                  Upload bill photo
-                </button>
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="17 8 12 3 7 8" />
+                      <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                    Upload bill photo
+                  </button>
+                  <button
+                    type="button"
+                    className="landing-camera-btn"
+                    aria-label="Open camera to snap bill"
+                    title="Open camera"
+                    onClick={() => cameraInputRef.current?.click()}
+                  >
+                    <svg
+                      width="20"
+                      height="20"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
+                      <circle cx="12" cy="13" r="3.5" />
+                    </svg>
+                  </button>
+                </div>
 
                 <div className="landing-secondary-actions">
                   <button
@@ -2279,14 +2316,38 @@ export default function BillSplitter() {
               </span>
             ))}
             {uploadedPhotos.length < 4 && (
-              <button
-                type="button"
-                className="modal-add-photo-btn"
-                disabled={scanModalState.scanning}
-                onClick={() => fileInputRef.current?.click()}
-              >
-                + Add another photo
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="modal-add-photo-btn"
+                  disabled={scanModalState.scanning}
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  + Add another photo
+                </button>
+                <button
+                  type="button"
+                  className="modal-add-photo-btn modal-camera-btn"
+                  disabled={scanModalState.scanning}
+                  aria-label="Snap another photo with camera"
+                  title="Open camera"
+                  onClick={() => cameraInputRef.current?.click()}
+                >
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
+                    <circle cx="12" cy="13" r="3.5" />
+                  </svg>
+                </button>
+              </>
             )}
           </div>
         </div>

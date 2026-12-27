@@ -2241,9 +2241,17 @@ input:focus-visible {
   font-weight: 700;
 }
 
-.landing-cta {
+.landing-cta-row {
   margin-top: 16px;
   width: 100%;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.landing-cta {
+  flex: 1;
+  min-width: 0;
   min-height: 50px;
   padding: 13px 20px;
   border-radius: var(--radius-md);
@@ -2261,6 +2269,33 @@ input:focus-visible {
 
 .landing-cta:active {
   transform: scale(0.97);
+}
+
+.landing-camera-btn {
+  width: 52px;
+  min-height: 50px;
+  flex-shrink: 0;
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(20, 20, 19, 0.08);
+  transition: transform 150ms var(--ease-out), background-color 140ms ease;
+}
+
+.landing-camera-btn:active {
+  transform: scale(0.95);
+  background: var(--paper-hover);
+}
+
+.modal-camera-btn {
+  padding: 6px 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .landing-secondary-row {
@@ -2350,6 +2385,9 @@ input:focus-visible {
 @media (hover: hover) and (pointer: fine) {
   .landing-cta:hover {
     opacity: 0.9;
+  }
+  .landing-camera-btn:hover {
+    background: var(--paper-hover);
   }
   .landing-manual-btn:hover {
     color: var(--ink);
