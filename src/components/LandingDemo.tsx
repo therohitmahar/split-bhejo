@@ -106,26 +106,38 @@ export default function LandingDemo() {
   const swiping = phase === 'd1-swipe' || phase === 'd2-swipe';
   const isCopied = phase === 's3-tap-copy' || phase === 's3-hold';
 
-  // Dynamic paint-mixing card background matching real DeckView
-  const activeColors: string[] = [];
-  if (joeyOn) activeColors.push('#1D63DC');
-  if (chandlerOn) activeColors.push('#C63D2F');
-  if (rachelOn) activeColors.push('#157A4B');
-
-  const anchors: [string, string][] = [
-    ['88%', '12%'],
-    ['12%', '88%'],
-    ['14%', '14%'],
+  // Directional watercolor drops matching DeckView in both Light & Dark mode
+  const demoPeople = [
+    {
+      id: 'joey',
+      on: joeyOn,
+      color: '#2563EB',
+      wash: '#C7DFFE',
+      darkWash: '#1E2D4D',
+      ox: '15%',
+      oy: '100%',
+    },
+    {
+      id: 'chandler',
+      on: chandlerOn,
+      color: '#E11D48',
+      wash: '#FECDD6',
+      darkWash: '#451E28',
+      ox: '50%',
+      oy: '100%',
+    },
+    {
+      id: 'rachel',
+      on: rachelOn,
+      color: '#0D9488',
+      wash: '#B2F5EA',
+      darkWash: '#173534',
+      ox: '85%',
+      oy: '100%',
+    },
   ];
-  const cardBg =
-    activeColors.length === 0
-      ? '#FDFCFA'
-      : `${activeColors
-          .map((c, i) => {
-            const [x, y] = anchors[i];
-            return `radial-gradient(85% 90% at ${x} ${y}, color-mix(in srgb, ${c} 44%, transparent) 0%, transparent 72%)`;
-          })
-          .join(', ')}, #FDFCFA`;
+  const activeDemoIds = demoPeople.filter((p) => p.on).map((p) => p.id);
+  const totalActiveDemo = activeDemoIds.length;
 
   // Exact cause-and-effect finger pose
   let fingerClass = 'demo-finger hidden';
@@ -196,13 +208,42 @@ export default function LandingDemo() {
             key={isDish1 ? 'demo-dish-1' : 'demo-dish-2'}
             className={`mini-deck-card${swiping ? ' swiping-right' : ''}`}
             style={{
-              background: cardBg,
               borderColor:
-                activeColors.length > 0
-                  ? `color-mix(in srgb, ${activeColors[0]} 40%, rgba(20,20,19,0.18))`
-                  : 'rgba(20, 20, 19, 0.14)',
+                totalActiveDemo > 0
+                  ? 'var(--card-border-active)'
+                  : 'var(--card-border)',
             }}
           >
+            <div className="deck-ink-canvas" aria-hidden="true">
+              {demoPeople.map((p) => {
+                const orderIdx = activeDemoIds.indexOf(p.id);
+                const isSelected = orderIdx !== -1;
+                const radius = !isSelected
+                  ? '0%'
+                  : orderIdx === 0
+                  ? '145%'
+                  : totalActiveDemo === 2
+                  ? '56%'
+                  : '46%';
+                return (
+                  <span
+                    key={p.id}
+                    className={`deck-ink-drop${isSelected ? ' active' : ''}`}
+                    style={
+                      {
+                        '--ink-color': p.color,
+                        '--ink-wash': p.wash,
+                        '--ink-dark-wash': p.darkWash,
+                        '--ink-ox': p.ox,
+                        '--ink-oy': p.oy,
+                        '--ink-radius': radius,
+                        zIndex: isSelected ? orderIdx + 1 : 0,
+                      } as React.CSSProperties
+                    }
+                  />
+                );
+              })}
+            </div>
             <div className="mini-deck-card-top">
               <span className="mini-deck-tag">{isDish1 ? '1 of 2' : '2 of 2'}</span>
               {everyoneOn ? (
@@ -259,15 +300,12 @@ export default function LandingDemo() {
         {!isSummary ? (
           <div className="mini-deck-people-row">
             <span className={`mini-deck-person${joeyOn ? ' on-blue' : ''}`}>
-              <span className="person-dot" style={{ background: '#1D63DC', width: 7, height: 7 }} />
               Joey
             </span>
             <span className={`mini-deck-person${chandlerOn ? ' on-red' : ''}`}>
-              <span className="person-dot" style={{ background: '#C63D2F', width: 7, height: 7 }} />
               Chandler
             </span>
             <span className={`mini-deck-person${rachelOn ? ' on-green' : ''}`}>
-              <span className="person-dot" style={{ background: '#157A4B', width: 7, height: 7 }} />
               Rachel
             </span>
             <span className={`mini-deck-everyone${everyoneOn ? ' on' : ''}`}>

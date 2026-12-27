@@ -46,26 +46,100 @@ export interface SplitSummary {
 // - wash: luminous pastel tuned to harmonize with every other person on warm paper (#FDFCFA)
 // - tint: soft background for person tiles
 export const PERSON_PALETTE = [
-  { color: '#2563EB', wash: '#C7DFFE', tint: '#EFF6FF' }, // Cobalt Sky
-  { color: '#E11D48', wash: '#FECDD6', tint: '#FFF1F2' }, // Coral Rose
-  { color: '#0D9488', wash: '#B2F5EA', tint: '#F0FDFA' }, // Mint Seafoam
-  { color: '#D97706', wash: '#FDE7A6', tint: '#FFFBEB' }, // Warm Apricot
-  { color: '#7C3AED', wash: '#DDD6FE', tint: '#F5F3FF' }, // Soft Iris
-  { color: '#0284C7', wash: '#BAE6FD', tint: '#F0F9FF' }, // Glacier Blue
-  { color: '#C026D3', wash: '#F5D0FE', tint: '#FDF4FF' }, // Orchid Bloom
-  { color: '#16A34A', wash: '#BBF7D0', tint: '#F0FDF4' }, // Spring Mint
+  {
+    color: '#2563EB',
+    darkColor: '#60A5FA',
+    wash: '#C7DFFE',
+    darkWash: '#1E2D4D',
+    tint: '#EFF6FF',
+    darkTint: '#192234',
+  }, // Cobalt Sky
+  {
+    color: '#E11D48',
+    darkColor: '#FB7185',
+    wash: '#FECDD6',
+    darkWash: '#451E28',
+    tint: '#FFF1F2',
+    darkTint: '#311A21',
+  }, // Coral Rose
+  {
+    color: '#0D9488',
+    darkColor: '#2DD4BF',
+    wash: '#B2F5EA',
+    darkWash: '#173534',
+    tint: '#F0FDFA',
+    darkTint: '#162727',
+  }, // Mint Seafoam
+  {
+    color: '#D97706',
+    darkColor: '#FBBF24',
+    wash: '#FDE7A6',
+    darkWash: '#423015',
+    tint: '#FFFBEB',
+    darkTint: '#2E2314',
+  }, // Warm Apricot
+  {
+    color: '#7C3AED',
+    darkColor: '#A78BFA',
+    wash: '#DDD6FE',
+    darkWash: '#30224A',
+    tint: '#F5F3FF',
+    darkTint: '#241C34',
+  }, // Soft Iris
+  {
+    color: '#0284C7',
+    darkColor: '#38BDF8',
+    wash: '#BAE6FD',
+    darkWash: '#163144',
+    tint: '#F0F9FF',
+    darkTint: '#152531',
+  }, // Glacier Blue
+  {
+    color: '#C026D3',
+    darkColor: '#E879F9',
+    wash: '#F5D0FE',
+    darkWash: '#3F1D47',
+    tint: '#FDF4FF',
+    darkTint: '#2D1A32',
+  }, // Orchid Bloom
+  {
+    color: '#16A34A',
+    darkColor: '#4ADE80',
+    wash: '#BBF7D0',
+    darkWash: '#183623',
+    tint: '#F0FDF4',
+    darkTint: '#16281D',
+  }, // Spring Mint
 ] as const;
 
 export const PERSON_COLORS = PERSON_PALETTE.map((p) => p.color);
 
-export function tintForColor(hex: string): string {
-  return PERSON_PALETTE.find((p) => p.color === hex)?.tint ?? '#F5F4F0';
+export function tintForColor(color: string): string {
+  return PERSON_PALETTE.find((p) => p.color === color)?.tint ?? '#F5F4F0';
 }
 
-export function washForColor(hex: string): string {
-  const entry = PERSON_PALETTE.find((p) => p.color === hex);
+export function darkTintForColor(color: string): string {
+  const entry = PERSON_PALETTE.find((p) => p.color === color);
+  if (entry) return entry.darkTint;
+  return `color-mix(in srgb, ${color} 18%, #1B1A18)`;
+}
+
+export function darkColorForColor(color: string): string {
+  const entry = PERSON_PALETTE.find((p) => p.color === color);
+  if (entry) return entry.darkColor;
+  return `color-mix(in srgb, ${color} 68%, #FFFFFF)`;
+}
+
+export function washForColor(color: string): string {
+  const entry = PERSON_PALETTE.find((p) => p.color === color);
   if (entry) return entry.wash;
-  return `color-mix(in srgb, ${hex} 24%, #FDFCFA)`;
+  return `color-mix(in srgb, ${color} 24%, #FDFCFA)`;
+}
+
+export function darkWashForColor(color: string): string {
+  const entry = PERSON_PALETTE.find((p) => p.color === color);
+  if (entry) return entry.darkWash;
+  return `color-mix(in srgb, ${color} 30%, #21201D)`;
 }
 
 export function formatINR(n: number, decimals = 0): string {

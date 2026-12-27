@@ -1698,10 +1698,11 @@ input:focus-visible {
   position: absolute;
   inset: 0;
   border-radius: 12px;
-  background: #fdfcfa;
-  border: 1.5px solid rgba(20, 20, 19, 0.14);
+  background: var(--card-surface);
+  border: 1.5px solid var(--card-border);
   box-shadow: 0 8px 18px rgba(20, 20, 19, 0.08);
   padding: 10px 13px;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -1836,21 +1837,21 @@ input:focus-visible {
 }
 
 .mini-deck-person.on-blue {
-  border-color: #1d63dc;
-  background: #eef4ff;
-  color: #1d63dc;
+  border-color: #2563eb;
+  background: #eff6ff;
+  color: #2563eb;
 }
 
 .mini-deck-person.on-red {
-  border-color: #c63d2f;
-  background: #fdf1ef;
-  color: #c63d2f;
+  border-color: #e11d48;
+  background: #fff1f2;
+  color: #e11d48;
 }
 
 .mini-deck-person.on-green {
-  border-color: #157a4b;
-  background: #eaf6f0;
-  color: #157a4b;
+  border-color: #0d9488;
+  background: #f0fdfa;
+  color: #0d9488;
 }
 
 .mini-deck-everyone {
@@ -2329,21 +2330,21 @@ input:focus-visible {
 }
 
 [data-theme='dark'] .mini-deck-person.on-blue {
-  background: rgba(37, 99, 235, 0.2);
+  background: #192234;
   border-color: #60a5fa;
-  color: #93c5fd;
+  color: #60a5fa;
 }
 
 [data-theme='dark'] .mini-deck-person.on-red {
-  background: rgba(225, 29, 72, 0.2);
+  background: #311a21;
   border-color: #fb7185;
-  color: #fda4af;
+  color: #fb7185;
 }
 
 [data-theme='dark'] .mini-deck-person.on-green {
-  background: rgba(13, 148, 136, 0.2);
+  background: #162727;
   border-color: #2dd4bf;
-  color: #5eead4;
+  color: #2dd4bf;
 }
 
 [data-theme='dark'] .file-drop-overlay {
@@ -3209,21 +3210,21 @@ dialog.app-dialog::backdrop {
 }
 
 [data-theme='dark'] .mini-deck-person.on-blue {
-  background: rgba(37, 99, 235, 0.2);
+  background: #192234;
   border-color: #60a5fa;
-  color: #93c5fd;
+  color: #60a5fa;
 }
 
 [data-theme='dark'] .mini-deck-person.on-red {
-  background: rgba(225, 29, 72, 0.2);
+  background: #311a21;
   border-color: #fb7185;
-  color: #fda4af;
+  color: #fb7185;
 }
 
 [data-theme='dark'] .mini-deck-person.on-green {
-  background: rgba(13, 148, 136, 0.2);
+  background: #162727;
   border-color: #2dd4bf;
-  color: #5eead4;
+  color: #2dd4bf;
 }
 
 [data-theme='dark'] .file-drop-overlay {
@@ -3913,21 +3914,21 @@ dialog.lightbox {
 }
 
 [data-theme='dark'] .mini-deck-person.on-blue {
-  background: rgba(37, 99, 235, 0.2);
+  background: #192234;
   border-color: #60a5fa;
-  color: #93c5fd;
+  color: #60a5fa;
 }
 
 [data-theme='dark'] .mini-deck-person.on-red {
-  background: rgba(225, 29, 72, 0.2);
+  background: #311a21;
   border-color: #fb7185;
-  color: #fda4af;
+  color: #fb7185;
 }
 
 [data-theme='dark'] .mini-deck-person.on-green {
-  background: rgba(13, 148, 136, 0.2);
+  background: #162727;
   border-color: #2dd4bf;
-  color: #5eead4;
+  color: #2dd4bf;
 }
 
 [data-theme='dark'] .file-drop-overlay {

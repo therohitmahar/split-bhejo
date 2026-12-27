@@ -233,7 +233,7 @@
 }
 
 [data-theme='dark'] .deck-ink-drop {
-  background: color-mix(in srgb, var(--ink-color, #2563eb) 32%, var(--card-surface));
+  background: var(--ink-dark-wash, color-mix(in srgb, var(--ink-color, #2563eb) 32%, var(--card-surface)));
 }
 
 [data-theme='dark'] .deck-unit-pill {
@@ -589,19 +589,19 @@
 }
 
 [data-theme='dark'] .deck-person-tile {
-  border-color: color-mix(in srgb, var(--tile-color, #2563eb) 34%, var(--paper-border));
-  background: linear-gradient(135deg, var(--paper) 40%, color-mix(in srgb, var(--tile-color, #2563eb) 14%, var(--paper)) 100%);
+  border-color: color-mix(in srgb, var(--tile-dark-color, var(--tile-color)) 30%, var(--paper-border));
+  background: linear-gradient(135deg, var(--paper) 35%, var(--tile-dark-tint, var(--paper-hover)) 100%);
 }
 
 [data-theme='dark'] .deck-person-tile.selected {
-  border-color: color-mix(in srgb, var(--tile-color, #2563eb) 78%, #ffffff);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--tile-color, #2563eb) 24%, var(--paper)) 0%, var(--paper) 100%);
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--tile-color, #2563eb) 26%, transparent);
+  border-color: var(--tile-dark-color, var(--tile-color));
+  background: linear-gradient(135deg, var(--tile-dark-tint, var(--paper-hover)) 0%, var(--paper) 100%);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--tile-dark-color, var(--tile-color)) 24%, transparent);
 }
 
 [data-theme='dark'] .deck-person-tile.selected .deck-person-name,
 [data-theme='dark'] .deck-person-tile.selected .deck-qty-val {
-  color: color-mix(in srgb, var(--tile-color, #2563eb) 62%, #ffffff) !important;
+  color: var(--tile-dark-color, var(--tile-color)) !important;
 }
 
 .deck-person-tile.finger-target {

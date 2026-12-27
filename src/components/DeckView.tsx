@@ -3,6 +3,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BillItem,
+  darkColorForColor,
+  darkTintForColor,
+  darkWashForColor,
   formatINR,
   Person,
   tintForColor,
@@ -525,6 +528,7 @@ export default function DeckView({
                       {
                         '--ink-color': p.color,
                         '--ink-wash': washForColor(p.color),
+                        '--ink-dark-wash': darkWashForColor(p.color),
                         '--ink-ox': origin.x,
                         '--ink-oy': origin.y,
                         '--ink-radius': radius,
@@ -716,6 +720,7 @@ export default function DeckView({
                       {
                         '--ink-color': p.color,
                         '--ink-wash': washForColor(p.color),
+                        '--ink-dark-wash': darkWashForColor(p.color),
                         '--ink-ox': origin.x,
                         '--ink-oy': origin.y,
                         '--ink-radius': radius,
@@ -781,7 +786,9 @@ export default function DeckView({
               style={
                 {
                   '--tile-color': p.color,
+                  '--tile-dark-color': darkColorForColor(p.color),
                   '--tile-tint': softTint,
+                  '--tile-dark-tint': darkTintForColor(p.color),
                 } as React.CSSProperties
               }
               onClick={() => handleTogglePerson(p.id)}

@@ -2267,14 +2267,6 @@ export default function BillSplitter() {
                       }}
                     >
                       <div className="ps-left">
-                        <span
-                          className="person-dot"
-                          style={{
-                            background: r.person.color,
-                            width: 10,
-                            height: 10,
-                          }}
-                        />
                         <div>
                           <div className="ps-name">{r.person.name}</div>
                           <div className="ps-sub">
