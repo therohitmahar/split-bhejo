@@ -191,3 +191,96 @@ export function computeSplit(
     finalSum: results.reduce((acc, r) => acc + r.final, 0),
   };
 }
+
+function formatShareUnits(units: number): string {
+  const rounded = Math.round(units * 100) / 100;
+  if (Math.abs(rounded - 1) < 0.01) return '';
+
+  const whole = Math.floor(rounded + 1e-6);
+  const frac = rounded - whole;
+  const knownFractions: Array<[number, string]> = [
+    [1 / 2, '½'],
+    [1 / 3, '⅓'],
+    [2 / 3, '⅔'],
+    [1 / 4, '¼'],
+    [3 / 4, '¾'],
+    [1 / 5, '⅕'],
+    [2 / 5, '⅖'],
+    [3 / 5, '⅗'],
+    [4 / 5, '⅘'],
+    [1 / 6, '⅙'],
+    [5 / 6, '⅚'],
+    [1 / 8, '⅛'],
+  ];
+
+  if (frac < 0.02) {
+    return ` ×${whole}`;
+  }
+  const match = knownFractions.find(([v]) => Math.abs(frac - v) < 0.025);
+  if (match) {
+    return whole > 0 ? ` (${whole}${match[1]})` : ` (${match[1]})`;
+  }
+  return ` (×${rounded})`;
+}
+
+export function formatWhatsAppSplit(calc: SplitSummary): string {
+  const activeResults = calc.results.filter((r) => r.raw > 0);
+  const decimals = calc.precision === 100 ? 2 : 0;
+
+  const basisTotal = calc.hasItemTaxes
+    ? Math.round(calc.taxedSubtotalAll)
+    : calc.subtotalAll;
+  const basisLabel = calc.hasItemTaxes ? 'Bill' : 'Menu';
+  const diffAmt = calc.paid - basisTotal;
+  const diffPctVal = basisTotal > 0 ? (diffAmt / basisTotal) * 100 : 0;
+
+  let note = '';
+  if (basisTotal > 0) {
+    if (diffPctVal < -0.5) {
+      note = ` (${basisLabel} ${formatINR(basisTotal, 0)} · Saved ${formatINR(
+        Math.abs(diffAmt),
+        decimals
+      )}, ${Math.round(Math.abs(diffPctVal))}% off)`;
+    } else if (diffPctVal > 0.5) {
+      note = ` (${basisLabel} ${formatINR(basisTotal, 0)} · +${Math.round(
+        diffPctVal
+      )}% tax/tip)`;
+    } else {
+      note = ` (${basisLabel} ${formatINR(basisTotal, 0)})`;
+    }
+  }
+
+  const summaryBlock = [
+    `*Split Bhejo*`,
+    `Paid *${formatINR(calc.paid, decimals)}*${note}`,
+    '',
+    ...activeResults.map(
+      (r) => `• *${r.person.name}* — ${formatINR(r.final, decimals)}`
+    ),
+  ].join('\n');
+
+  const personBlocks = activeResults.map((r) => {
+    const grouped = new Map<string, { label: string; units: number }>();
+    for (const i of r.items) {
+      const qtyMatch = i.itemName.match(/\s*\(x(\d+)\)\s*$/i);
+      const baseName = i.itemName.replace(/\s*\(x\d+\)\s*$/i, '').trim();
+      const lineQty = qtyMatch ? parseInt(qtyMatch[1], 10) : 1;
+      const personUnits = lineQty * (i.weight / i.totalWeight);
+      const key = baseName.toLowerCase();
+      const prev = grouped.get(key);
+      if (prev) {
+        prev.units += personUnits;
+      } else {
+        grouped.set(key, { label: baseName, units: personUnits });
+      }
+    }
+
+    const lines = Array.from(grouped.values()).map(
+      (g) => `• ${g.label}${formatShareUnits(g.units)}`
+    );
+
+    return `*${r.person.name}* (${formatINR(r.final, decimals)})\n${lines.join('\n')}`;
+  });
+
+  return `${summaryBlock}\n\n*Item Breakdown*\n\n${personBlocks.join('\n\n')}`;
+}

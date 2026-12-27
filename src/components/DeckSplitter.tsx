@@ -7,12 +7,12 @@ import {
   BillItem,
   computeSplit,
   formatINR,
+  formatWhatsAppSplit,
   Person,
   PERSON_COLORS,
   tintForColor,
 } from '@/lib/split';
 import { scanReceiptPhotos } from '@/lib/ocr-client';
-import { playCardSwipeSound } from '@/lib/sound';
 import '@/app/deck/deck.css';
 
 const DRAFT_KEY = 'tab_current_draft_v1';
@@ -319,7 +319,6 @@ export default function DeckSplitter() {
     setForceNameFinger(false);
     setDragX(0);
     setFlyDir('next');
-    playCardSwipeSound('next');
     setTimeout(() => {
       setFlyDir(null);
       if (currentIdx + 1 >= items.length) {
@@ -336,7 +335,6 @@ export default function DeckSplitter() {
     setForceNameFinger(false);
     setDragX(0);
     setFlyDir('prev');
-    playCardSwipeSound('prev');
     setTimeout(() => {
       setFlyDir(null);
       setCurrentIdx((i) => Math.max(0, i - 1));
@@ -394,22 +392,8 @@ export default function DeckSplitter() {
   const handleCopy = async () => {
     const active = calc.results.filter((r) => r.raw > 0);
     if (!active.length) return;
-    const summary = [
-      '*Split Bhejo*',
-      `Paid ${formatINR(calc.paid, 0)}`,
-      ...active.map((r) => `${r.person.name}: ${formatINR(r.final, 0)}`),
-    ].join('\n');
-    const breakdown = [
-      '*Breakdown*',
-      ...active.map(
-        (r) =>
-          `${r.person.name}: ${r.items
-            .map((i) => i.itemName)
-            .join(', ')}`
-      ),
-    ].join('\n');
     try {
-      await navigator.clipboard.writeText(`${summary}\n\n${breakdown}`);
+      await navigator.clipboard.writeText(formatWhatsAppSplit(calc));
       showToast('Copied split for WhatsApp');
     } catch {
       showToast('Could not copy');

@@ -5,6 +5,7 @@ import {
   BillItem,
   computeSplit,
   formatINR,
+  formatWhatsAppSplit,
   Person,
   PERSON_COLORS,
   tintForColor,
@@ -831,65 +832,8 @@ export default function BillSplitter() {
       showToast('Assign dishes to people before copying');
       return;
     }
-    const diffPctVal =
-      calc.subtotalAll > 0
-        ? ((calc.paid - calc.subtotalAll) / calc.subtotalAll) * 100
-        : 0;
-    const rateNote =
-      diffPctVal < -0.05
-        ? `${Math.abs(diffPctVal).toFixed(1)}% off`
-        : diffPctVal > 0.05
-        ? `+${diffPctVal.toFixed(1)}% tax/tip`
-        : 'exact menu';
 
-    // Paragraph 1: Summary of amount paid + clean split for everyone
-    const summaryLines = [
-      `*Split Bhejo*`,
-      `Paid ${formatINR(calc.paid, decimals)} (Menu ${formatINR(calc.subtotalAll, 0)} · ${rateNote})`,
-      ...activeResults.map(
-        (r) => `${r.person.name}: ${formatINR(r.final, decimals)}`
-      ),
-    ];
-
-    // Paragraph 2: Per-person item breakdown (clubbing repeated items per person)
-    const breakdownLines = [
-      `*Breakdown*`,
-      ...activeResults.map((r) => {
-        const grouped = new Map<
-          string,
-          { label: string; units: number; isFractional: boolean }
-        >();
-        for (const i of r.items) {
-          const qtyMatch = i.itemName.match(/\s*\(x(\d+)\)\s*$/i);
-          const baseName = i.itemName.replace(/\s*\(x\d+\)\s*$/i, '').trim();
-          const lineQty = qtyMatch ? parseInt(qtyMatch[1], 10) : 1;
-          const personUnits = lineQty * (i.weight / i.totalWeight);
-          const key = baseName.toLowerCase();
-          const prev = grouped.get(key);
-          if (prev) {
-            prev.units += personUnits;
-            prev.isFractional = prev.isFractional || !Number.isInteger(prev.units);
-          } else {
-            grouped.set(key, {
-              label: baseName,
-              units: personUnits,
-              isFractional: !Number.isInteger(personUnits),
-            });
-          }
-        }
-        const itemsList = Array.from(grouped.values())
-          .map((g) => {
-            const rounded = Math.round(g.units * 100) / 100;
-            if (Math.abs(rounded - 1) < 0.01) return g.label;
-            if (Number.isInteger(rounded)) return `${g.label} (x${rounded})`;
-            return `${g.label} (x${rounded})`;
-          })
-          .join(', ');
-        return `${r.person.name}: ${itemsList}`;
-      }),
-    ];
-
-    const text = `${summaryLines.join('\n')}\n\n${breakdownLines.join('\n')}`;
+    const text = formatWhatsAppSplit(calc);
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
