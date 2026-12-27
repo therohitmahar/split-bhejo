@@ -41,17 +41,6 @@ function PointerHandIcon() {
   );
 }
 
-const INK_ORIGINS: [string, string][] = [
-  ['22%', '84%'],
-  ['82%', '18%'],
-  ['82%', '84%'],
-  ['18%', '18%'],
-  ['50%', '88%'],
-  ['50%', '14%'],
-  ['14%', '50%'],
-  ['86%', '50%'],
-];
-
 function getCardBorderStyle(
   activePeople: Person[],
   allSelected: boolean
@@ -469,23 +458,15 @@ export default function DeckView({
           onPointerCancel={onPointerUp}
         >
           <div className="deck-ink-canvas" aria-hidden="true">
-            {people.map((p, idx) => {
+            {people.map((p) => {
               const isSelected = (currentItem.shares[p.id] || 0) > 0;
-              const [ix, iy] = INK_ORIGINS[idx % INK_ORIGINS.length];
-              const count = activePeopleOnCurrent.length;
-              const spreadClass =
-                count <= 1 ? '' : count <= 3 ? ' multi-few' : ' multi-many';
               return (
                 <span
                   key={p.id}
-                  className={`deck-ink-splash${
-                    isSelected ? ' active' : ''
-                  }${spreadClass}`}
+                  className={`deck-ink-band${isSelected ? ' active' : ''}`}
                   style={
                     {
                       '--ink-color': p.color,
-                      '--ink-x': ix,
-                      '--ink-y': iy,
                     } as React.CSSProperties
                   }
                 />
@@ -685,25 +666,17 @@ export default function DeckView({
             }}
           >
             <div className="deck-ink-canvas" aria-hidden="true">
-              {prevActivePeople.map((p, idx) => {
-                const [ix, iy] = INK_ORIGINS[idx % INK_ORIGINS.length];
-                const count = prevActivePeople.length;
-                const spreadClass =
-                  count <= 1 ? '' : count <= 3 ? ' multi-few' : ' multi-many';
-                return (
-                  <span
-                    key={p.id}
-                    className={`deck-ink-splash active static${spreadClass}`}
-                    style={
-                      {
-                        '--ink-color': p.color,
-                        '--ink-x': ix,
-                        '--ink-y': iy,
-                      } as React.CSSProperties
-                    }
-                  />
-                );
-              })}
+              {prevActivePeople.map((p) => (
+                <span
+                  key={p.id}
+                  className="deck-ink-band active static"
+                  style={
+                    {
+                      '--ink-color': p.color,
+                    } as React.CSSProperties
+                  }
+                />
+              ))}
             </div>
             <div className="deck-card-top">
               <span className="deck-card-index">

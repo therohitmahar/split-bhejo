@@ -180,73 +180,44 @@
     border-color 360ms ease;
 }
 
-/* Full-card organic ink / watercolor splash layers */
+/* Full-card side-by-side feathered ink bands — zero muddy color stacking */
 .deck-ink-canvas {
   position: absolute;
-  inset: 0;
+  inset: -28px;
   z-index: 0;
+  display: flex;
+  flex-direction: row;
   pointer-events: none;
-  overflow: hidden;
-  border-radius: inherit;
+  filter: blur(22px);
+  -webkit-filter: blur(22px);
+  transform: translateZ(0);
 }
 
-.deck-ink-splash {
-  position: absolute;
-  left: var(--ink-x, 50%);
-  top: var(--ink-y, 50%);
-  width: 240%;
-  aspect-ratio: 1;
-  border-radius: 44% 56% 52% 48% / 48% 44% 56% 52%;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--ink-color, #1d63dc) 28%, transparent) 0%,
-    color-mix(in srgb, var(--ink-color, #1d63dc) 22%, transparent) 52%,
-    color-mix(in srgb, var(--ink-color, #1d63dc) 16%, transparent) 78%,
-    transparent 98%
+.deck-ink-band {
+  flex: 0 0 0%;
+  min-width: 0;
+  height: 100%;
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--ink-color, #1d63dc) 30%, #fdfcfa) 0%,
+    color-mix(in srgb, var(--ink-color, #1d63dc) 18%, #fdfcfa) 100%
   );
   opacity: 0;
-  transform: translate(-50%, -50%) scale(0.06) rotate(-14deg);
-  will-change: transform, opacity;
-  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 400ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scaleY(0.22);
+  transform-origin: center bottom;
+  will-change: flex-grow, transform, opacity;
+  transition: flex-grow 540ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 540ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* When 2–3 people share a dish, each splash settles cleanly into its own bright zone */
-.deck-ink-splash.multi-few {
-  width: 155%;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--ink-color, #1d63dc) 32%, transparent) 0%,
-    color-mix(in srgb, var(--ink-color, #1d63dc) 18%, transparent) 44%,
-    transparent 74%
-  );
-}
-
-/* When 4+ people share a dish, tighter luminous perimeter blooms prevent muddy overlap */
-.deck-ink-splash.multi-many {
-  width: 120%;
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--ink-color, #1d63dc) 30%, transparent) 0%,
-    color-mix(in srgb, var(--ink-color, #1d63dc) 15%, transparent) 42%,
-    transparent 70%
-  );
-}
-
-.deck-ink-splash.active {
+.deck-ink-band.active {
+  flex-grow: 1;
   opacity: 1;
-  transform: translate(-50%, -50%) scale(1.22) rotate(0deg);
+  transform: scaleY(1);
 }
 
-.deck-ink-splash.active.multi-few {
-  transform: translate(-50%, -50%) scale(1.02) rotate(0deg);
-}
-
-.deck-ink-splash.active.multi-many {
-  transform: translate(-50%, -50%) scale(0.95) rotate(0deg);
-}
-
-.deck-ink-splash.static {
+.deck-ink-band.static {
   transition: none;
 }
 
@@ -963,9 +934,9 @@
   .deck-person-tile.finger-target {
     animation: none;
   }
-  .deck-ink-splash {
+  .deck-ink-band {
     transition: opacity 180ms ease;
-    transform: translate(-50%, -50%) scale(1.22);
+    transform: none;
   }
 }
 
