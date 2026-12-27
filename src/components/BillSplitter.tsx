@@ -16,6 +16,7 @@ import BrandMark from '@/components/BrandMark';
 import DeckView from '@/components/DeckView';
 import LandingDemo from '@/components/LandingDemo';
 import { playPaperTearSound } from '@/lib/sound';
+import { initAnalytics, track, trackPageView } from '@/lib/analytics';
 
 const DEFAULT_PEOPLE: Person[] = [
   { id: 'p1', name: 'Person 1', color: PERSON_COLORS[0] },
@@ -46,6 +47,13 @@ const FRIENDS_DEMO_ITEMS: BillItem[] = [
 const ONBOARD_KEY = 'tab_onboard_done_v1';
 const DRAFT_KEY = 'tab_current_draft_v1';
 const HISTORY_KEY = 'tab_saved_splits_v1';
+
+function createSplitId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `split_${crypto.randomUUID()}`;
+  }
+  return `split_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+}
 
 interface SavedSplit {
   id: string;
@@ -122,6 +130,7 @@ export default function BillSplitter() {
   const [forceLanding, setForceLanding] = useState<boolean>(false);
   const [expandedPeople, setExpandedPeople] = useState<Set<string>>(new Set());
   const [savedSplits, setSavedSplits] = useState<SavedSplit[]>([]);
+  const [currentSplitId, setCurrentSplitId] = useState<string>(() => createSplitId());
   const [historyOpen, setHistoryOpen] = useState<boolean>(false);
   const [hydrated, setHydrated] = useState<boolean>(false);
   const [manualMode, setManualMode] = useState<boolean>(false);
@@ -285,6 +294,7 @@ export default function BillSplitter() {
 
   const toggleTheme = () => {
     const next: 'light' | 'dark' = theme === 'dark' ? 'light' : 'dark';
+    track('theme_toggled', { theme: next });
     const applyTheme = () => {
       document.documentElement.dataset.theme = next;
       flushSync(() => setTheme(next));
@@ -406,7 +416,20 @@ export default function BillSplitter() {
     if (!options?.skipHistory) {
       pushPageQuery(page, options?.replace);
     }
+    trackPageView(page);
   };
+
+  // Initialize PostHog analytics once on mount (no-op on localhost/dev)
+  useEffect(() => {
+    initAnalytics();
+    const params = new URLSearchParams(window.location.search);
+    const initial = params.get('page');
+    trackPageView(
+      initial === 'deck' || initial === 'split' || initial === 'list'
+        ? initial
+        : 'home'
+    );
+  }, []);
 
   // Hydrate saved history, in-progress draft, and ?page= query on mount
   useEffect(() => {
@@ -415,11 +438,31 @@ export default function BillSplitter() {
       const rawHistory = localStorage.getItem(HISTORY_KEY);
       if (rawHistory) {
         const parsed = JSON.parse(rawHistory);
-        if (Array.isArray(parsed)) setSavedSplits(parsed);
+        if (Array.isArray(parsed)) {
+          // Ensure every history entry has a guaranteed unique ID (migrates any legacy colliding IDs)
+          const seenIds = new Set<string>();
+          let migrated = false;
+          const normalized: SavedSplit[] = parsed.map((entry: SavedSplit) => {
+            let id = typeof entry.id === 'string' && entry.id.trim() ? entry.id : '';
+            if (!id || seenIds.has(id)) {
+              id = createSplitId();
+              migrated = true;
+            }
+            seenIds.add(id);
+            return { ...entry, id };
+          });
+          setSavedSplits(normalized);
+          if (migrated) {
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(normalized));
+          }
+        }
       }
       const rawDraft = localStorage.getItem(DRAFT_KEY);
       if (rawDraft) {
         const d = JSON.parse(rawDraft);
+        if (typeof d.id === 'string' && d.id.trim()) {
+          setCurrentSplitId(d.id);
+        }
         if (Array.isArray(d.people) && d.people.length > 0) {
           setPeople(d.people);
           setActiveBrush(d.people[0].id);
@@ -482,12 +525,12 @@ export default function BillSplitter() {
     try {
       localStorage.setItem(
         DRAFT_KEY,
-        JSON.stringify({ people, items, paidAmount })
+        JSON.stringify({ id: currentSplitId, people, items, paidAmount })
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [hydrated, people, items, paidAmount]);
+  }, [hydrated, currentSplitId, people, items, paidAmount]);
 
   // Keep the paid-amount text field synced when paidAmount updates externally (scan, demo, reset, history)
   useEffect(() => {
@@ -681,6 +724,9 @@ export default function BillSplitter() {
     const incoming = Array.from(fileList).filter((f) =>
       f.type.startsWith('image/')
     );
+    if (!append && incoming.length > 0) {
+      setCurrentSplitId(createSplitId());
+    }
     if (!incoming.length) {
       showToast('Select one or more bill photos');
       return;
@@ -873,39 +919,45 @@ export default function BillSplitter() {
       .join(', ');
     const title =
       items.length > 2 ? `${firstItems} +${items.length - 2} more` : firstItems;
-    // Skip duplicate if the latest saved split is identical
-    const latest = savedSplits[0];
-    const currentSig = JSON.stringify({ people, items, paidAmount });
-    if (
-      latest &&
-      JSON.stringify({
-        people: latest.people,
-        items: latest.items,
-        paidAmount: latest.paidAmount,
-      }) === currentSig
-    ) {
-      if (!silent) showToast('Already saved in history');
-      return true;
-    }
+
     const entry: SavedSplit = {
-      id: uid('s'),
+      id: currentSplitId,
       savedAt: new Date().toISOString(),
       title,
       people: people.map((p) => ({ ...p })),
       items: items.map((it) => ({ ...it, shares: { ...it.shares } })),
       paidAmount,
     };
-    const next = [entry, ...savedSplits].slice(0, 30);
+
+    const alreadyExists = savedSplits.some((s) => s.id === currentSplitId);
+    const next = [
+      entry,
+      ...savedSplits.filter((s) => s.id !== currentSplitId),
+    ].slice(0, 30);
     persistHistory(next);
-    if (!silent) showToast('Split saved to history');
+
+    if (!silent) {
+      track('split_saved', {
+        people_count: people.length,
+        item_count: items.length,
+        updated: alreadyExists,
+      });
+      showToast(alreadyExists ? 'Updated in history' : 'Split saved to history');
+    }
     return true;
   };
 
   const loadSavedSplit = (split: SavedSplit) => {
+    setCurrentSplitId(split.id);
     setPeople(split.people.map((p) => ({ ...p })));
     setItems(split.items.map((it) => ({ ...it, shares: { ...it.shares } })));
     setPaidAmount(split.paidAmount);
     setActiveBrush(split.people[0]?.id ?? 'ALL');
+    setUploadedPhotos([]);
+    uploadedFilesRef.current = [];
+    setScanError(null);
+    setPrintedSubtotalCheck(null);
+    setExpandedPeople(new Set());
     setItemFilter('all');
     setItemSearch('');
     setManualMode(false);
@@ -936,6 +988,15 @@ export default function BillSplitter() {
         document.body.removeChild(ta);
       }
       saveCurrentSplit(true);
+      track('split_copied', {
+        people_count: activeResults.length,
+        item_count: items.length,
+        paid_amount: calc.paid,
+        bill_total: calc.hasItemTaxes
+          ? Math.round(calc.taxedSubtotalAll)
+          : calc.subtotalAll,
+        has_discount: calc.paid < (calc.hasItemTaxes ? calc.taxedSubtotalAll : calc.subtotalAll) - 1,
+      });
       showToast('Copied & saved to history');
     } catch {
       showToast('Could not access clipboard');
@@ -943,6 +1004,8 @@ export default function BillSplitter() {
   };
 
   const loadFriendsDemo = () => {
+    track('demo_loaded', { demo: 'friends' });
+    setCurrentSplitId(createSplitId());
     setPeople(FRIENDS_DEMO_PEOPLE.map((p) => ({ ...p })));
     setActiveBrush(FRIENDS_DEMO_PEOPLE[0].id);
     setItems(FRIENDS_DEMO_ITEMS.map((it) => ({ ...it, shares: {} })));
@@ -964,6 +1027,7 @@ export default function BillSplitter() {
     if (hadItems) {
       saveCurrentSplit(true);
     }
+    setCurrentSplitId(createSplitId());
     setPeople(DEFAULT_PEOPLE.map((p) => ({ ...p })));
     setActiveBrush('p1');
     setItems([]);
@@ -1027,6 +1091,10 @@ export default function BillSplitter() {
         hidden
         onChange={(e) => {
           if (e.target.files?.length) {
+            track('bill_photo_uploaded', {
+              source: 'upload',
+              photo_count: e.target.files.length,
+            });
             handleImageFiles(e.target.files, scanModalState.open);
           }
           e.target.value = '';
@@ -1040,6 +1108,10 @@ export default function BillSplitter() {
         hidden
         onChange={(e) => {
           if (e.target.files?.length) {
+            track('bill_photo_uploaded', {
+              source: 'camera',
+              photo_count: e.target.files.length,
+            });
             handleImageFiles(e.target.files, scanModalState.open);
           }
           e.target.value = '';
@@ -2672,9 +2744,12 @@ export default function BillSplitter() {
                       type="button"
                       className="item-delete"
                       aria-label="Delete saved split"
-                      onClick={() =>
-                        persistHistory(savedSplits.filter((x) => x.id !== s.id))
-                      }
+                      onClick={() => {
+                        persistHistory(savedSplits.filter((x) => x.id !== s.id));
+                        if (s.id === currentSplitId) {
+                          setCurrentSplitId(createSplitId());
+                        }
+                      }}
                     >
                       <svg
                         width="14"
