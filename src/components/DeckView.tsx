@@ -41,47 +41,30 @@ function PointerHandIcon() {
   );
 }
 
-const PAINT_ANCHORS: [string, string][] = [
-  ['88%', '12%'],
-  ['12%', '88%'],
-  ['14%', '14%'],
-  ['88%', '86%'],
-  ['50%', '8%'],
-  ['50%', '92%'],
+const INK_ORIGINS: [string, string][] = [
+  ['22%', '84%'],
+  ['82%', '18%'],
+  ['82%', '84%'],
+  ['18%', '18%'],
+  ['50%', '88%'],
+  ['50%', '14%'],
+  ['14%', '50%'],
+  ['86%', '50%'],
 ];
 
-function getCardOwnershipStyle(
+function getCardBorderStyle(
   activePeople: Person[],
   allSelected: boolean
 ): React.CSSProperties {
   if (activePeople.length === 0) {
     return {
-      background: '#FDFCFA',
       borderColor: 'rgba(20, 20, 19, 0.14)',
     };
   }
-
-  const strength =
-    activePeople.length === 1
-      ? 50
-      : activePeople.length === 2
-      ? 48
-      : activePeople.length === 3
-      ? 44
-      : 40;
-
-  const layers = activePeople.slice(0, PAINT_ANCHORS.length).map((p, idx) => {
-    const [x, y] = PAINT_ANCHORS[idx];
-    return `radial-gradient(85% 85% at ${x} ${y}, color-mix(in srgb, ${p.color} ${strength}%, transparent) 0%, color-mix(in srgb, ${p.color} ${Math.round(
-      strength * 0.36
-    )}%, transparent) 44%, transparent 76%)`;
-  });
-
   return {
-    background: `${layers.join(', ')}, #FDFCFA`,
     borderColor: allSelected
       ? 'rgba(21, 122, 75, 0.55)'
-      : `color-mix(in srgb, ${activePeople[0].color} 45%, rgba(20, 20, 19, 0.2))`,
+      : `color-mix(in srgb, ${activePeople[0].color} 52%, rgba(20, 20, 19, 0.18))`,
   };
 }
 
@@ -121,6 +104,19 @@ export default function DeckView({
   const [personDraft, setPersonDraft] = useState<string>('');
 
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
+  const longPressTimerRef = useRef<number | null>(null);
+  const longPressTriggeredRef = useRef<boolean>(false);
+
+  const cancelLongPress = () => {
+    if (longPressTimerRef.current !== null) {
+      window.clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => {
+    return () => cancelLongPress();
+  }, []);
 
   // Clamp index if items shrink
   const safeIdx = Math.min(currentIdx, Math.max(0, items.length - 1));
@@ -303,7 +299,7 @@ export default function DeckView({
   const activePeopleOnCurrent = people.filter(
     (p) => (currentItem.shares[p.id] || 0) > 0
   );
-  const currentCardStyle = getCardOwnershipStyle(
+  const currentCardStyle = getCardBorderStyle(
     activePeopleOnCurrent,
     allSelected
   );
@@ -313,7 +309,7 @@ export default function DeckView({
     : [];
   const prevAllSelected =
     !!prevItem && people.every((p) => (prevItem.shares[p.id] || 0) > 0);
-  const prevCardStyle = getCardOwnershipStyle(prevActivePeople, prevAllSelected);
+  const prevCardStyle = getCardBorderStyle(prevActivePeople, prevAllSelected);
 
   const swipePeekProgress =
     flyDir === 'next'
@@ -472,6 +468,29 @@ export default function DeckView({
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
         >
+          <div className="deck-ink-canvas" aria-hidden="true">
+            {people.map((p, idx) => {
+              const isSelected = (currentItem.shares[p.id] || 0) > 0;
+              const [ix, iy] = INK_ORIGINS[idx % INK_ORIGINS.length];
+              const multi = activePeopleOnCurrent.length > 1;
+              return (
+                <span
+                  key={p.id}
+                  className={`deck-ink-splash${isSelected ? ' active' : ''}${
+                    multi ? ' multi' : ''
+                  }`}
+                  style={
+                    {
+                      '--ink-color': p.color,
+                      '--ink-x': ix,
+                      '--ink-y': iy,
+                    } as React.CSSProperties
+                  }
+                />
+              );
+            })}
+          </div>
+
           {dragX > 35 && hasSelection && (
             <div className="deck-swipe-stamp">Next</div>
           )}
@@ -663,6 +682,26 @@ export default function DeckView({
               opacity: backPullProgress > 0 ? 0.25 + backPullProgress * 0.75 : 0,
             }}
           >
+            <div className="deck-ink-canvas" aria-hidden="true">
+              {prevActivePeople.map((p, idx) => {
+                const [ix, iy] = INK_ORIGINS[idx % INK_ORIGINS.length];
+                return (
+                  <span
+                    key={p.id}
+                    className={`deck-ink-splash active static${
+                      prevActivePeople.length > 1 ? ' multi' : ''
+                    }`}
+                    style={
+                      {
+                        '--ink-color': p.color,
+                        '--ink-x': ix,
+                        '--ink-y': iy,
+                      } as React.CSSProperties
+                    }
+                  />
+                );
+              })}
+            </div>
             <div className="deck-card-top">
               <span className="deck-card-index">
                 {safeIdx} of {items.length}
@@ -733,10 +772,6 @@ export default function DeckView({
                 className="deck-person-tile deck-person-editing"
                 style={{ borderColor: p.color, background: '#FFFFFF' }}
               >
-                <span
-                  className="person-dot"
-                  style={{ background: p.color, width: 9, height: 9 }}
-                />
                 <input
                   type="text"
                   className="deck-person-rename-input"
@@ -776,17 +811,33 @@ export default function DeckView({
                       background: `linear-gradient(135deg, #FFFFFF 45%, ${softTint} 100%)`,
                     }
               }
-              onClick={() => handleTogglePerson(p.id)}
+              onPointerDown={() => {
+                longPressTriggeredRef.current = false;
+                cancelLongPress();
+                longPressTimerRef.current = window.setTimeout(() => {
+                  longPressTriggeredRef.current = true;
+                  setEditingPersonId(p.id);
+                  setPersonDraft(p.name);
+                }, 480);
+              }}
+              onPointerUp={cancelLongPress}
+              onPointerCancel={cancelLongPress}
+              onPointerLeave={cancelLongPress}
+              onDoubleClick={(e) => {
+                e.preventDefault();
+                cancelLongPress();
+                setEditingPersonId(p.id);
+                setPersonDraft(p.name);
+              }}
+              onClick={() => {
+                if (longPressTriggeredRef.current) {
+                  longPressTriggeredRef.current = false;
+                  return;
+                }
+                handleTogglePerson(p.id);
+              }}
             >
               <span className="deck-person-left">
-                <span
-                  className="person-dot"
-                  style={{
-                    background: p.color,
-                    width: 9,
-                    height: 9,
-                  }}
-                />
                 <span
                   className="deck-person-name"
                   style={{ color: isSelected ? p.color : 'var(--ink)' }}
@@ -804,7 +855,7 @@ export default function DeckView({
                 </>
               )}
 
-              {isSelected ? (
+              {isSelected && (
                 <span
                   className="deck-qty-stepper"
                   onClick={(e) => e.stopPropagation()}
@@ -855,41 +906,6 @@ export default function DeckView({
                   >
                     +
                   </span>
-                </span>
-              ) : (
-                <span
-                  role="button"
-                  tabIndex={0}
-                  className="deck-person-edit-btn"
-                  aria-label={`Rename ${p.name}`}
-                  title="Rename"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setEditingPersonId(p.id);
-                    setPersonDraft(p.name);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setEditingPersonId(p.id);
-                      setPersonDraft(p.name);
-                    }
-                  }}
-                >
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M12 20h9" />
-                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                  </svg>
                 </span>
               )}
             </button>
