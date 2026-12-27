@@ -41,6 +41,22 @@ function PointerHandIcon() {
   );
 }
 
+function getTileOrigin(idx: number, totalPeople: number): { x: string; y: string } {
+  const cols = totalPeople >= 6 ? 3 : 2;
+  const col = idx % cols;
+  const x =
+    cols === 3
+      ? col === 0
+        ? '14%'
+        : col === 1
+        ? '50%'
+        : '86%'
+      : col === 0
+      ? '15%'
+      : '85%';
+  return { x, y: '100%' };
+}
+
 function getCardBorderStyle(
   activePeople: Person[],
   allSelected: boolean
@@ -457,9 +473,19 @@ export default function DeckView({
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
         >
-          <div className="deck-ink-canvas" aria-hidden="true">
-            {people.map((p) => {
+          <div
+            className={`deck-ink-canvas${
+              activePeopleOnCurrent.length >= 5
+                ? ' layout-mosaic'
+                : activePeopleOnCurrent.length >= 3
+                ? ' layout-quad'
+                : ''
+            }`}
+            aria-hidden="true"
+          >
+            {people.map((p, idx) => {
               const isSelected = (currentItem.shares[p.id] || 0) > 0;
+              const origin = getTileOrigin(idx, people.length);
               return (
                 <span
                   key={p.id}
@@ -467,6 +493,8 @@ export default function DeckView({
                   style={
                     {
                       '--ink-color': p.color,
+                      '--ink-ox': origin.x,
+                      '--ink-oy': origin.y,
                     } as React.CSSProperties
                   }
                 />
@@ -665,18 +693,33 @@ export default function DeckView({
               opacity: backPullProgress > 0 ? 0.25 + backPullProgress * 0.75 : 0,
             }}
           >
-            <div className="deck-ink-canvas" aria-hidden="true">
-              {prevActivePeople.map((p) => (
-                <span
-                  key={p.id}
-                  className="deck-ink-band active static"
-                  style={
-                    {
-                      '--ink-color': p.color,
-                    } as React.CSSProperties
-                  }
-                />
-              ))}
+            <div
+              className={`deck-ink-canvas${
+                prevActivePeople.length >= 5
+                  ? ' layout-mosaic'
+                  : prevActivePeople.length >= 3
+                  ? ' layout-quad'
+                  : ''
+              }`}
+              aria-hidden="true"
+            >
+              {prevActivePeople.map((p) => {
+                const idx = people.findIndex((x) => x.id === p.id);
+                const origin = getTileOrigin(Math.max(0, idx), people.length);
+                return (
+                  <span
+                    key={p.id}
+                    className="deck-ink-band active static"
+                    style={
+                      {
+                        '--ink-color': p.color,
+                        '--ink-ox': origin.x,
+                        '--ink-oy': origin.y,
+                      } as React.CSSProperties
+                    }
+                  />
+                );
+              })}
             </div>
             <div className="deck-card-top">
               <span className="deck-card-index">
