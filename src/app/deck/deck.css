@@ -199,32 +199,51 @@
   border-radius: 44% 56% 52% 48% / 48% 44% 56% 52%;
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--ink-color, #1d63dc) 30%, transparent) 0%,
-    color-mix(in srgb, var(--ink-color, #1d63dc) 24%, transparent) 52%,
-    color-mix(in srgb, var(--ink-color, #1d63dc) 18%, transparent) 78%,
+    color-mix(in srgb, var(--ink-color, #1d63dc) 28%, transparent) 0%,
+    color-mix(in srgb, var(--ink-color, #1d63dc) 22%, transparent) 52%,
+    color-mix(in srgb, var(--ink-color, #1d63dc) 16%, transparent) 78%,
     transparent 98%
   );
-  mix-blend-mode: multiply;
   opacity: 0;
   transform: translate(-50%, -50%) scale(0.06) rotate(-14deg);
   will-change: transform, opacity;
-  transition: transform 640ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 400ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.deck-ink-splash.multi {
+/* When 2–3 people share a dish, each splash settles cleanly into its own bright zone */
+.deck-ink-splash.multi-few {
+  width: 155%;
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--ink-color, #1d63dc) 27%, transparent) 0%,
-    color-mix(in srgb, var(--ink-color, #1d63dc) 19%, transparent) 46%,
-    color-mix(in srgb, var(--ink-color, #1d63dc) 11%, transparent) 72%,
-    transparent 94%
+    color-mix(in srgb, var(--ink-color, #1d63dc) 32%, transparent) 0%,
+    color-mix(in srgb, var(--ink-color, #1d63dc) 18%, transparent) 44%,
+    transparent 74%
+  );
+}
+
+/* When 4+ people share a dish, tighter luminous perimeter blooms prevent muddy overlap */
+.deck-ink-splash.multi-many {
+  width: 120%;
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--ink-color, #1d63dc) 30%, transparent) 0%,
+    color-mix(in srgb, var(--ink-color, #1d63dc) 15%, transparent) 42%,
+    transparent 70%
   );
 }
 
 .deck-ink-splash.active {
   opacity: 1;
   transform: translate(-50%, -50%) scale(1.22) rotate(0deg);
+}
+
+.deck-ink-splash.active.multi-few {
+  transform: translate(-50%, -50%) scale(1.02) rotate(0deg);
+}
+
+.deck-ink-splash.active.multi-many {
+  transform: translate(-50%, -50%) scale(0.95) rotate(0deg);
 }
 
 .deck-ink-splash.static {

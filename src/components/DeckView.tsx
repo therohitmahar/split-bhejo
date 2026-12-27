@@ -472,13 +472,15 @@ export default function DeckView({
             {people.map((p, idx) => {
               const isSelected = (currentItem.shares[p.id] || 0) > 0;
               const [ix, iy] = INK_ORIGINS[idx % INK_ORIGINS.length];
-              const multi = activePeopleOnCurrent.length > 1;
+              const count = activePeopleOnCurrent.length;
+              const spreadClass =
+                count <= 1 ? '' : count <= 3 ? ' multi-few' : ' multi-many';
               return (
                 <span
                   key={p.id}
-                  className={`deck-ink-splash${isSelected ? ' active' : ''}${
-                    multi ? ' multi' : ''
-                  }`}
+                  className={`deck-ink-splash${
+                    isSelected ? ' active' : ''
+                  }${spreadClass}`}
                   style={
                     {
                       '--ink-color': p.color,
@@ -685,12 +687,13 @@ export default function DeckView({
             <div className="deck-ink-canvas" aria-hidden="true">
               {prevActivePeople.map((p, idx) => {
                 const [ix, iy] = INK_ORIGINS[idx % INK_ORIGINS.length];
+                const count = prevActivePeople.length;
+                const spreadClass =
+                  count <= 1 ? '' : count <= 3 ? ' multi-few' : ' multi-many';
                 return (
                   <span
                     key={p.id}
-                    className={`deck-ink-splash active static${
-                      prevActivePeople.length > 1 ? ' multi' : ''
-                    }`}
+                    className={`deck-ink-splash active static${spreadClass}`}
                     style={
                       {
                         '--ink-color': p.color,
