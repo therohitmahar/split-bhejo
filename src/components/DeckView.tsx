@@ -1,7 +1,13 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BillItem, formatINR, Person, tintForColor } from '@/lib/split';
+import {
+  BillItem,
+  formatINR,
+  Person,
+  tintForColor,
+  washForColor,
+} from '@/lib/split';
 import '@/app/deck/deck.css';
 
 interface DeckViewProps {
@@ -43,33 +49,37 @@ function PointerHandIcon() {
 
 function getTileOrigin(idx: number, totalPeople: number): { x: string; y: string } {
   const cols = totalPeople >= 6 ? 3 : 2;
+  const rows = Math.max(1, Math.ceil(totalPeople / cols));
   const col = idx % cols;
+  const row = Math.floor(idx / cols);
+
   const x =
     cols === 3
       ? col === 0
-        ? '14%'
+        ? '12%'
         : col === 1
         ? '50%'
-        : '86%'
+        : '88%'
       : col === 0
-      ? '15%'
-      : '85%';
-  return { x, y: '100%' };
+      ? '12%'
+      : '88%';
+
+  const y =
+    rows === 1
+      ? '50%'
+      : `${Math.round(12 + (row / (rows - 1)) * 76)}%`;
+
+  return { x, y };
 }
 
-function getCardBorderStyle(
-  activePeople: Person[],
-  allSelected: boolean
-): React.CSSProperties {
+function getCardBorderStyle(activePeople: Person[]): React.CSSProperties {
   if (activePeople.length === 0) {
     return {
-      borderColor: 'rgba(20, 20, 19, 0.14)',
+      borderColor: 'var(--card-border)',
     };
   }
   return {
-    borderColor: allSelected
-      ? 'rgba(21, 122, 75, 0.55)'
-      : `color-mix(in srgb, ${activePeople[0].color} 52%, rgba(20, 20, 19, 0.18))`,
+    borderColor: 'var(--card-border-active)',
   };
 }
 
@@ -102,26 +112,16 @@ export default function DeckView({
   const [newDishName, setNewDishName] = useState<string>('');
   const [newDishPrice, setNewDishPrice] = useState<string>('');
 
-  // Inline editing states (dish name, dish price, person name)
+  // Inline editing states (dish name, dish price)
   const [editingField, setEditingField] = useState<'name' | 'price' | null>(null);
   const [editDraft, setEditDraft] = useState<string>('');
-  const [editingPersonId, setEditingPersonId] = useState<string | null>(null);
-  const [personDraft, setPersonDraft] = useState<string>('');
+  // Track per-dish selection order and persistent z-index so removing a color
+  // shrinks smoothly on top instead of snapping behind other layers
+  const [pickOrderByItem, setPickOrderByItem] = useState<Record<string, string[]>>({});
+  const [layerZByItem, setLayerZByItem] = useState<Record<string, Record<string, number>>>({});
+  const zCounterRef = useRef<number>(1);
 
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
-  const longPressTimerRef = useRef<number | null>(null);
-  const longPressTriggeredRef = useRef<boolean>(false);
-
-  const cancelLongPress = () => {
-    if (longPressTimerRef.current !== null) {
-      window.clearTimeout(longPressTimerRef.current);
-      longPressTimerRef.current = null;
-    }
-  };
-
-  useEffect(() => {
-    return () => cancelLongPress();
-  }, []);
 
   // Clamp index if items shrink
   const safeIdx = Math.min(currentIdx, Math.max(0, items.length - 1));
@@ -187,9 +187,9 @@ export default function DeckView({
   const goPrev = () => {
     if (flyDir || safeIdx <= 0) return;
     setForceNameFinger(false);
-    setDragX(0);
     setFlyDir('prev');
     setTimeout(() => {
+      setDragX(0);
       setFlyDir(null);
       setCurrentIdx(Math.max(0, safeIdx - 1));
     }, 220);
@@ -199,6 +199,24 @@ export default function DeckView({
     if (!currentItem) return;
     setHasPickedOnce(true);
     setForceNameFinger(false);
+    const wasSelected = (currentItem.shares[personId] || 0) > 0;
+    if (!wasSelected) {
+      const nextZ = ++zCounterRef.current;
+      setLayerZByItem((prev) => ({
+        ...prev,
+        [currentItem.id]: {
+          ...(prev[currentItem.id] ?? {}),
+          [personId]: nextZ,
+        },
+      }));
+    }
+    setPickOrderByItem((prev) => {
+      const existing = prev[currentItem.id] ?? [];
+      const nextOrder = wasSelected
+        ? existing.filter((id) => id !== personId)
+        : [...existing.filter((id) => id !== personId), personId];
+      return { ...prev, [currentItem.id]: nextOrder };
+    });
     onTogglePerson(currentItem.id, personId);
   };
 
@@ -207,6 +225,17 @@ export default function DeckView({
     setHasPickedOnce(true);
     setForceNameFinger(false);
     const allOn = people.every((p) => (currentItem.shares[p.id] || 0) > 0);
+    if (!allOn) {
+      const nextMap: Record<string, number> = {};
+      for (const p of people) {
+        nextMap[p.id] = ++zCounterRef.current;
+      }
+      setLayerZByItem((prev) => ({ ...prev, [currentItem.id]: nextMap }));
+    }
+    setPickOrderByItem((prev) => ({
+      ...prev,
+      [currentItem.id]: allOn ? [] : people.map((p) => p.id),
+    }));
     onSetEveryone(currentItem.id, !allOn);
     if (!allOn) {
       setTimeout(() => {
@@ -304,17 +333,14 @@ export default function DeckView({
   const activePeopleOnCurrent = people.filter(
     (p) => (currentItem.shares[p.id] || 0) > 0
   );
-  const currentCardStyle = getCardBorderStyle(
-    activePeopleOnCurrent,
-    allSelected
-  );
+  const currentCardStyle = getCardBorderStyle(activePeopleOnCurrent);
 
   const prevActivePeople = prevItem
     ? people.filter((p) => (prevItem.shares[p.id] || 0) > 0)
     : [];
   const prevAllSelected =
     !!prevItem && people.every((p) => (prevItem.shares[p.id] || 0) > 0);
-  const prevCardStyle = getCardBorderStyle(prevActivePeople, prevAllSelected);
+  const prevCardStyle = getCardBorderStyle(prevActivePeople);
 
   const swipePeekProgress =
     flyDir === 'next'
@@ -340,12 +366,6 @@ export default function DeckView({
       if (Number.isFinite(val) && val > 0) onEditItemPrice(currentItem.id, val);
     }
     setEditingField(null);
-  };
-
-  const commitPersonRename = (personId: string) => {
-    const trimmed = personDraft.trim();
-    if (trimmed) onRenamePerson(personId, trimmed);
-    setEditingPersonId(null);
   };
 
   return (
@@ -411,8 +431,8 @@ export default function DeckView({
             className={`deck-card deck-card-peek${isDragging ? ' dragging' : ''}`}
             aria-hidden="true"
             style={{
-              background: '#FDFCFA',
-              borderColor: 'rgba(20, 20, 19, 0.12)',
+              background: 'var(--card-surface)',
+              borderColor: 'var(--card-border)',
               transform: `translateY(${10 - swipePeekProgress * 10}px) scale(${
                 0.95 + swipePeekProgress * 0.05
               })`,
@@ -423,9 +443,6 @@ export default function DeckView({
               <span className="deck-card-index">
                 {safeIdx + 2} of {items.length}
               </span>
-              {nextItem.taxPct ? (
-                <span className="deck-card-tax">+{nextItem.taxPct}% tax</span>
-              ) : null}
             </div>
             <div className="deck-card-center">
               <div className="deck-card-name">{nextItem.name}</div>
@@ -473,33 +490,56 @@ export default function DeckView({
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
         >
-          <div
-            className={`deck-ink-canvas${
-              activePeopleOnCurrent.length >= 5
-                ? ' layout-mosaic'
-                : activePeopleOnCurrent.length >= 3
-                ? ' layout-quad'
-                : ''
-            }`}
-            aria-hidden="true"
-          >
-            {people.map((p, idx) => {
-              const isSelected = (currentItem.shares[p.id] || 0) > 0;
-              const origin = getTileOrigin(idx, people.length);
-              return (
-                <span
-                  key={p.id}
-                  className={`deck-ink-band${isSelected ? ' active' : ''}`}
-                  style={
-                    {
-                      '--ink-color': p.color,
-                      '--ink-ox': origin.x,
-                      '--ink-oy': origin.y,
-                    } as React.CSSProperties
-                  }
-                />
-              );
-            })}
+          <div className="deck-ink-canvas" aria-hidden="true">
+            {(() => {
+              const rawOrder = pickOrderByItem[currentItem.id] ?? [];
+              const activeIds = activePeopleOnCurrent.map((p) => p.id);
+              const orderedActive = [
+                ...rawOrder.filter((id) => activeIds.includes(id)),
+                ...activeIds.filter((id) => !rawOrder.includes(id)),
+              ];
+              const totalActive = orderedActive.length;
+              const zMap = layerZByItem[currentItem.id] ?? {};
+              return people.map((p, idx) => {
+                const orderIdx = orderedActive.indexOf(p.id);
+                const isSelected = orderIdx !== -1;
+                const origin = getTileOrigin(idx, people.length);
+                // Proportional territory: 1st color forms the full-card base,
+                // each additional color claims a fair slice based on total active colors
+                const radius = !isSelected
+                  ? '0%'
+                  : orderIdx === 0
+                  ? '145%'
+                  : totalActive === 2
+                  ? '56%'
+                  : totalActive === 3
+                  ? '46%'
+                  : totalActive === 4
+                  ? '40%'
+                  : '34%';
+                return (
+                  <span
+                    key={p.id}
+                    className={`deck-ink-drop${isSelected ? ' active' : ''}`}
+                    style={
+                      {
+                        '--ink-color': p.color,
+                        '--ink-wash': washForColor(p.color),
+                        '--ink-ox': origin.x,
+                        '--ink-oy': origin.y,
+                        '--ink-radius': radius,
+                        // Base layer stays at zIndex 1; newer drops keep their high zIndex
+                        // even while shrinking out so removal is as smooth as addition
+                        zIndex:
+                          isSelected && orderIdx === 0
+                            ? 1
+                            : zMap[p.id] ?? (isSelected ? orderIdx + 2 : 0),
+                      } as React.CSSProperties
+                    }
+                  />
+                );
+              });
+            })()}
           </div>
 
           {dragX > 35 && hasSelection && (
@@ -521,35 +561,6 @@ export default function DeckView({
                   {assignedUnits}/{expectedUnits} qty
                 </span>
               )}
-              {currentItem.taxPct ? (
-                <span className="deck-card-tax">+{currentItem.taxPct}% tax</span>
-              ) : null}
-              <button
-                type="button"
-                className="deck-card-delete-btn"
-                aria-label={`Delete ${currentItem.name}`}
-                title="Delete dish"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDeleteItem(currentItem.id);
-                }}
-              >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M3 6h18" />
-                  <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-                  <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-                </svg>
-              </button>
             </div>
           </div>
 
@@ -629,58 +640,47 @@ export default function DeckView({
             )}
           </div>
 
-          <div className="deck-card-footer">
-            {activePeopleOnCurrent.length > 0 ? (
-              <div className="deck-assigned-pills">
-                {activePeopleOnCurrent.map((p) => {
-                  const qty = currentItem.shares[p.id];
-                  return (
-                    <span
-                      key={p.id}
-                      className="deck-assigned-pill"
-                      style={{ background: p.color }}
-                    >
-                      {p.name}
-                      {qty > 1 ? ` ×${qty}` : ''}
-                    </span>
-                  );
-                })}
-              </div>
-            ) : (
-              <span className="deck-unassigned-hint">
-                Tap who had this dish below
-              </span>
-            )}
-            {!hasSwipedOnce && safeIdx === 0 && (
-              <span
-                className={`deck-swipe-cue${hasSelection ? ' active' : ''}`}
-                aria-hidden="true"
-              >
-                <span>
-                  {hasSelection ? 'Swipe right' : 'Pick a name to swipe'}
+          {(activePeopleOnCurrent.length === 0 || (!hasSwipedOnce && safeIdx === 0)) && (
+            <div className="deck-card-footer">
+              {activePeopleOnCurrent.length === 0 ? (
+                <span className="deck-unassigned-hint">
+                  Tap who had this dish below
                 </span>
-                <svg
-                  className="deck-swipe-cue-arrow"
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
+              ) : (
+                <span />
+              )}
+              {!hasSwipedOnce && safeIdx === 0 && (
+                <span
+                  className={`deck-swipe-cue${hasSelection ? ' active' : ''}`}
+                  aria-hidden="true"
                 >
-                  <path d="M5 12h14" />
-                  <path d="m12 5 7 7-7 7" />
-                </svg>
-              </span>
-            )}
-          </div>
+                  <span>
+                    {hasSelection ? 'Swipe right' : 'Pick a name to swipe'}
+                  </span>
+                  <svg
+                    className="deck-swipe-cue-arrow"
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M5 12h14" />
+                    <path d="m12 5 7 7-7 7" />
+                  </svg>
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Previous card gliding smoothly back in from the right when swiping left / tapping Back */}
         {prevItem && (
           <div
+            key={`ret-${prevItem.id}`}
             className={`deck-card deck-card-returning${
               isDragging ? ' dragging' : ''
             }`}
@@ -693,28 +693,33 @@ export default function DeckView({
               opacity: backPullProgress > 0 ? 0.25 + backPullProgress * 0.75 : 0,
             }}
           >
-            <div
-              className={`deck-ink-canvas${
-                prevActivePeople.length >= 5
-                  ? ' layout-mosaic'
-                  : prevActivePeople.length >= 3
-                  ? ' layout-quad'
-                  : ''
-              }`}
-              aria-hidden="true"
-            >
-              {prevActivePeople.map((p) => {
+            <div className="deck-ink-canvas" aria-hidden="true">
+              {prevActivePeople.map((p, orderIdx) => {
                 const idx = people.findIndex((x) => x.id === p.id);
                 const origin = getTileOrigin(Math.max(0, idx), people.length);
+                const totalActive = prevActivePeople.length;
+                const radius =
+                  orderIdx === 0
+                    ? '145%'
+                    : totalActive === 2
+                    ? '56%'
+                    : totalActive === 3
+                    ? '46%'
+                    : totalActive === 4
+                    ? '40%'
+                    : '34%';
                 return (
                   <span
                     key={p.id}
-                    className="deck-ink-band active static"
+                    className="deck-ink-drop active static"
                     style={
                       {
                         '--ink-color': p.color,
+                        '--ink-wash': washForColor(p.color),
                         '--ink-ox': origin.x,
                         '--ink-oy': origin.y,
+                        '--ink-radius': radius,
+                        zIndex: orderIdx + 1,
                       } as React.CSSProperties
                     }
                   />
@@ -731,23 +736,6 @@ export default function DeckView({
               <div className="deck-card-name">{prevItem.name}</div>
               <div className="deck-card-price">
                 {formatINR(prevItem.price, 0)}
-              </div>
-            </div>
-            <div className="deck-card-footer">
-              <div className="deck-assigned-pills">
-                {prevActivePeople.map((p) => {
-                  const qty = prevItem.shares[p.id];
-                  return (
-                    <span
-                      key={p.id}
-                      className="deck-assigned-pill"
-                      style={{ background: p.color }}
-                    >
-                      {p.name}
-                      {qty > 1 ? ` ×${qty}` : ''}
-                    </span>
-                  );
-                })}
               </div>
             </div>
           </div>
@@ -782,34 +770,6 @@ export default function DeckView({
             idx === 0 &&
             !hasSelection &&
             (forceNameFinger || (!hasPickedOnce && safeIdx === 0));
-          const isEditingThisPerson = editingPersonId === p.id;
-
-          if (isEditingThisPerson) {
-            return (
-              <div
-                key={p.id}
-                className="deck-person-tile deck-person-editing"
-                style={{ borderColor: p.color, background: '#FFFFFF' }}
-              >
-                <input
-                  type="text"
-                  className="deck-person-rename-input"
-                  value={personDraft}
-                  autoFocus
-                  aria-label={`Rename ${p.name}`}
-                  onChange={(e) => setPersonDraft(e.target.value)}
-                  onBlur={() => commitPersonRename(p.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      commitPersonRename(p.id);
-                    }
-                    if (e.key === 'Escape') setEditingPersonId(null);
-                  }}
-                />
-              </div>
-            );
-          }
 
           return (
             <button
@@ -819,48 +779,15 @@ export default function DeckView({
                 showNameFinger ? ' finger-target' : ''
               }`}
               style={
-                isSelected
-                  ? {
-                      borderColor: p.color,
-                      background: `linear-gradient(135deg, ${softTint} 0%, #FFFFFF 100%)`,
-                      boxShadow: `0 6px 16px ${p.color}24`,
-                    }
-                  : {
-                      borderColor: `${p.color}38`,
-                      background: `linear-gradient(135deg, #FFFFFF 45%, ${softTint} 100%)`,
-                    }
+                {
+                  '--tile-color': p.color,
+                  '--tile-tint': softTint,
+                } as React.CSSProperties
               }
-              onPointerDown={() => {
-                longPressTriggeredRef.current = false;
-                cancelLongPress();
-                longPressTimerRef.current = window.setTimeout(() => {
-                  longPressTriggeredRef.current = true;
-                  setEditingPersonId(p.id);
-                  setPersonDraft(p.name);
-                }, 480);
-              }}
-              onPointerUp={cancelLongPress}
-              onPointerCancel={cancelLongPress}
-              onPointerLeave={cancelLongPress}
-              onDoubleClick={(e) => {
-                e.preventDefault();
-                cancelLongPress();
-                setEditingPersonId(p.id);
-                setPersonDraft(p.name);
-              }}
-              onClick={() => {
-                if (longPressTriggeredRef.current) {
-                  longPressTriggeredRef.current = false;
-                  return;
-                }
-                handleTogglePerson(p.id);
-              }}
+              onClick={() => handleTogglePerson(p.id)}
             >
               <span className="deck-person-left">
-                <span
-                  className="deck-person-name"
-                  style={{ color: isSelected ? p.color : 'var(--ink)' }}
-                >
+                <span className="deck-person-name">
                   {p.name}
                 </span>
               </span>

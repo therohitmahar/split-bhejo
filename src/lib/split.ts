@@ -41,22 +41,31 @@ export interface SplitSummary {
   finalSum: number;
 }
 
-// Ink-pen & highlighter palette matching a physical thermal bill
+// Harmonious watercolor-first palette:
+// - color: high-contrast ink for labels, borders & progress bars
+// - wash: luminous pastel tuned to harmonize with every other person on warm paper (#FDFCFA)
+// - tint: soft background for person tiles
 export const PERSON_PALETTE = [
-  { color: '#1D63DC', tint: '#EEF4FE' }, // blue pen
-  { color: '#C63D2F', tint: '#FDF0EE' }, // red pen
-  { color: '#157A4B', tint: '#EAF6F0' }, // green pen
-  { color: '#B4690E', tint: '#FEF6E7' }, // amber highlighter
-  { color: '#7C3AED', tint: '#F3EEFE' }, // violet pen
-  { color: '#0E7490', tint: '#ECFAFD' }, // teal pen
-  { color: '#BE185D', tint: '#FDF0F6' }, // magenta pen
-  { color: '#4D7C0F', tint: '#F2F9E8' }, // olive pen
+  { color: '#2563EB', wash: '#C7DFFE', tint: '#EFF6FF' }, // Cobalt Sky
+  { color: '#E11D48', wash: '#FECDD6', tint: '#FFF1F2' }, // Coral Rose
+  { color: '#0D9488', wash: '#B2F5EA', tint: '#F0FDFA' }, // Mint Seafoam
+  { color: '#D97706', wash: '#FDE7A6', tint: '#FFFBEB' }, // Warm Apricot
+  { color: '#7C3AED', wash: '#DDD6FE', tint: '#F5F3FF' }, // Soft Iris
+  { color: '#0284C7', wash: '#BAE6FD', tint: '#F0F9FF' }, // Glacier Blue
+  { color: '#C026D3', wash: '#F5D0FE', tint: '#FDF4FF' }, // Orchid Bloom
+  { color: '#16A34A', wash: '#BBF7D0', tint: '#F0FDF4' }, // Spring Mint
 ] as const;
 
 export const PERSON_COLORS = PERSON_PALETTE.map((p) => p.color);
 
 export function tintForColor(hex: string): string {
   return PERSON_PALETTE.find((p) => p.color === hex)?.tint ?? '#F5F4F0';
+}
+
+export function washForColor(hex: string): string {
+  const entry = PERSON_PALETTE.find((p) => p.color === hex);
+  if (entry) return entry.wash;
+  return `color-mix(in srgb, ${hex} 24%, #FDFCFA)`;
 }
 
 export function formatINR(n: number, decimals = 0): string {

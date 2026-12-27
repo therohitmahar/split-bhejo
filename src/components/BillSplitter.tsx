@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   BillItem,
   computeSplit,
@@ -267,6 +268,92 @@ export default function BillSplitter() {
     hasVisitedSplit: false,
     timerId: null as ReturnType<typeof setTimeout> | null,
   });
+
+  // Theme state (synced with data-theme on <html> & localStorage)
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const themeBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    const current = document.documentElement.dataset.theme;
+    if (current === 'dark' || current === 'light') {
+      setTheme(current);
+    } else if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+      document.documentElement.dataset.theme = 'dark';
+      setTheme('dark');
+    }
+  }, []);
+
+  const toggleTheme = () => {
+    const next: 'light' | 'dark' = theme === 'dark' ? 'light' : 'dark';
+    const applyTheme = () => {
+      document.documentElement.dataset.theme = next;
+      flushSync(() => setTheme(next));
+      try {
+        localStorage.setItem('split_bhejo_theme', next);
+      } catch {
+        // ignore storage quota errors
+      }
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', next === 'dark' ? '#121210' : '#EBE9E3');
+    };
+
+    const prefersReduced = window.matchMedia?.(
+      '(prefers-reduced-motion: reduce)'
+    ).matches;
+    const docWithVT = document as Document & {
+      startViewTransition?: (cb: () => void) => {
+        ready: Promise<void>;
+        finished: Promise<void>;
+      };
+    };
+
+    if (!docWithVT.startViewTransition || prefersReduced || !themeBtnRef.current) {
+      applyTheme();
+      return;
+    }
+
+    const { top, left, width, height } =
+      themeBtnRef.current.getBoundingClientRect();
+    const x = left + width / 2;
+    const y = top + height / 2;
+    const viewportW = Math.max(window.innerWidth, document.documentElement.clientWidth);
+    const viewportH = Math.max(window.innerHeight, document.documentElement.clientHeight);
+    const maxRadius =
+      Math.hypot(Math.max(x, viewportW - x), Math.max(y, viewportH - y)) * 1.15;
+
+    document.documentElement.classList.add('theme-transitioning');
+
+    const transition = docWithVT.startViewTransition(() => {
+      applyTheme();
+    });
+
+    transition.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${maxRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 450,
+            easing: 'ease-in-out',
+            fill: 'forwards',
+            pseudoElement: '::view-transition-new(root)',
+          }
+        );
+      })
+      .catch(() => {
+        // fallback already applied inside callback
+      });
+
+    transition.finished
+      .finally(() => {
+        document.documentElement.classList.remove('theme-transitioning');
+      })
+      .catch(() => {});
+  };
 
   // Refs
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -969,33 +1056,83 @@ export default function BillSplitter() {
           {savedSplits.length > 0 && (
             <button
               type="button"
-              className="utility-btn"
+              className="nav-icon-btn nav-history-btn"
+              aria-label={`Past splits (${savedSplits.length})`}
+              title="Past splits"
               onClick={() => setHistoryOpen(true)}
             >
-              History ({savedSplits.length})
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                <path d="M3 3v5h5" />
+                <path d="M12 7v5l4 2" />
+              </svg>
+              <span className="nav-badge mono">{savedSplits.length}</span>
             </button>
           )}
-          {!isLanding && (
-            <>
-              <button type="button" className="utility-btn" onClick={handleRestart}>
-                Restart
-              </button>
-              <button
-                type="button"
-                className="help-icon-btn"
-                aria-label="How this works"
-                title="How this works"
-                onClick={() =>
-                  setNudge({
-                    visible: true,
-                    title: 'How Split Bhejo works',
-                    body: '1) Upload or drop bill photo(s). 2) Pick a person and tap (or drag them onto) their dishes. 3) Enter what you actually paid — discounts & taxes split automatically.',
-                  })
-                }
+          <button
+            ref={themeBtnRef}
+            type="button"
+            className="nav-icon-btn"
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            onClick={toggleTheme}
+          >
+            {theme === 'dark' ? (
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
               >
-                ?
-              </button>
-            </>
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2" />
+                <path d="M12 20v2" />
+                <path d="m4.93 4.93 1.41 1.41" />
+                <path d="m17.66 17.66 1.41 1.41" />
+                <path d="M2 12h2" />
+                <path d="M20 12h2" />
+                <path d="m6.34 17.66-1.41 1.41" />
+                <path d="m19.07 4.93-1.41 1.41" />
+              </svg>
+            ) : (
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+            )}
+          </button>
+          {!isLanding && (
+            <button
+              type="button"
+              className="nav-new-btn"
+              onClick={handleRestart}
+            >
+              New
+            </button>
           )}
         </div>
       </header>
@@ -1128,11 +1265,56 @@ export default function BillSplitter() {
       ) : (
         <main
           className={`workbench${
-            mobileView === 'bill' && billMode === 'deck' && items.length > 0
+            items.length > 0 &&
+            (mobileView === 'split' ||
+              (mobileView === 'bill' && billMode === 'deck'))
               ? ' workbench-deck-mobile'
               : ''
           }`}
         >
+        {/* SHARED MOBILE CARD HEADER — stays mounted so the Bill | Split thumb glides smoothly */}
+        {items.length > 0 && (
+          <div className="mobile-sheet-header">
+            <div className="receipt-heading">
+              <h2>{mobileView === 'split' ? 'Final Split' : 'The Bill'}</h2>
+              <p className="receipt-subhead">
+                {items.length} {items.length === 1 ? 'item' : 'items'} · Menu{' '}
+                {formatINR(calc.subtotalAll, 0)}
+              </p>
+            </div>
+            <div
+              className={`deck-mode-toggle${
+                mobileView === 'split' ? ' is-split' : ''
+              }`}
+              role="tablist"
+              aria-label="Bill view mode"
+            >
+              <span className="deck-mode-thumb" aria-hidden="true" />
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobileView === 'bill'}
+                className={`deck-mode-btn${mobileView === 'bill' ? ' active' : ''}`}
+                onClick={() => navigateToPage('deck')}
+              >
+                Bill
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mobileView === 'split'}
+                className={`deck-mode-btn${mobileView === 'split' ? ' active' : ''}`}
+                onClick={() => {
+                  navigateToPage('split');
+                  window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+                }}
+              >
+                Split
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* TAB 1 (Mobile) / LEFT COLUMN (Desktop): THE BILL */}
         <section
           className={`receipt${mobileView !== 'bill' ? ' mobile-hidden' : ''}`}
@@ -1182,7 +1364,7 @@ export default function BillSplitter() {
             </div>
           )}
 
-          <div className="receipt-header">
+          <div className={`receipt-header${items.length > 0 ? ' desktop-only-header' : ''}`}>
             <div className="receipt-heading">
               <h1>The Bill</h1>
               <p className="receipt-subhead">
@@ -1190,31 +1372,6 @@ export default function BillSplitter() {
                 {formatINR(calc.subtotalAll, 0)}
               </p>
             </div>
-            {items.length > 0 && (
-              <div className="deck-mode-toggle deck-mobile-split-btn" role="tablist" aria-label="Bill view mode">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={true}
-                  className="deck-mode-btn active"
-                  onClick={() => navigateToPage('deck')}
-                >
-                  Bill
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={false}
-                  className="deck-mode-btn"
-                  onClick={() => {
-                    navigateToPage('split');
-                    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-                  }}
-                >
-                  Split
-                </button>
-              </div>
-            )}
             {uploadedPhotos.length === 0 && items.length === 0 && (
               <button
                 type="button"
@@ -1983,30 +2140,6 @@ export default function BillSplitter() {
           className={`slip${mobileView !== 'split' ? ' mobile-hidden' : ''}`}
           aria-label="Final split summary"
         >
-          <div className="slip-mobile-header">
-            <span className="slip-mobile-title">Final Split</span>
-            <div className="deck-mode-toggle" role="tablist" aria-label="Bill view mode">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={false}
-                className="deck-mode-btn"
-                onClick={() => navigateToPage('deck')}
-              >
-                Bill
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={true}
-                className="deck-mode-btn active"
-                onClick={() => navigateToPage('split')}
-              >
-                Split
-              </button>
-            </div>
-          </div>
-
           <div className="slip-hero">
             <div className="slip-eyebrow">
               <label htmlFor="paidInput">What you paid</label>
@@ -2056,38 +2189,15 @@ export default function BillSplitter() {
                   markSplitInteraction();
                 }}
               />
-            </div>
-
-            <div className={`factor-row ${factorClass}`}>
-              <div className="factor-copy">
-                <div className="factor-headline">
-                  {billBasis <= 0
-                    ? 'Add items to start'
-                    : diffPct < -0.05
-                    ? `Saved ${formatINR(absDiff, decimals)} (${Math.abs(diffPct).toFixed(0)}% off)`
+              {billBasis > 0 && (
+                <span className={`paid-inline-badge ${factorClass}`}>
+                  {diffPct < -0.05
+                    ? `Saved ${formatINR(absDiff, decimals)} · ${Math.abs(diffPct).toFixed(0)}% off`
                     : diffPct > 0.05
-                    ? `+${formatINR(absDiff, decimals)} in taxes & extras`
-                    : 'Matches the bill total'}
-                </div>
-                <div className="factor-sub">
-                  {billBasis <= 0
-                    ? 'Add items on the bill to start'
-                    : diffPct < -0.05
-                    ? 'Discount shared fairly across everyone'
-                    : diffPct > 0.05
-                    ? "Added fairly to each person's share"
-                    : 'Everyone pays for their own dishes'}
-                </div>
-              </div>
-              <div className="factor-mult">
-                {billBasis > 0
-                  ? diffPct < -0.05
-                    ? `-${Math.abs(diffPct).toFixed(0)}%`
-                    : diffPct > 0.05
-                    ? `+${diffPct.toFixed(0)}%`
-                    : 'Exact'
-                  : '—'}
-              </div>
+                    ? `+${formatINR(absDiff, decimals)} · +${diffPct.toFixed(0)}%`
+                    : 'Exact'}
+                </span>
+              )}
             </div>
 
             {unassignedCount > 0 && (
@@ -2225,39 +2335,46 @@ export default function BillSplitter() {
               })}
             </div>
 
-            <div className="slip-cta-row">
-              <button type="button" className="slip-cta" onClick={handleCopyWhatsApp}>
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <rect width="14" height="14" x="8" y="8" rx="2" />
-                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                </svg>
-                Copy split
-              </button>
-              <button
-                type="button"
-                className="slip-save-btn"
-                onClick={() => saveCurrentSplit(false)}
-              >
-                Save
-              </button>
-            </div>
+            <div className="slip-bottom-dock">
+              {calc.subtotalAll > 0 && (
+                <div className="slip-receipt-total">
+                  <span>
+                    {unassignedCount === 0 ? 'Total split' : 'Assigned so far'}
+                  </span>
+                  <span className="mono slip-receipt-total-val">
+                    {unassignedCount === 0
+                      ? formatINR(calc.finalSum, decimals)
+                      : `${formatINR(calc.finalSum, decimals)} / ${formatINR(calc.paid, decimals)}`}
+                  </span>
+                </div>
+              )}
 
-            {calc.subtotalAll > 0 && (
-              <div className="slip-sum-check">
-                {unassignedCount === 0
-                  ? `Adds up to ${formatINR(calc.finalSum, decimals)}`
-                  : `${formatINR(calc.finalSum, decimals)} of ${formatINR(calc.paid, decimals)} assigned`}
+              <div className="slip-cta-row">
+                <button
+                  type="button"
+                  className="slip-save-btn"
+                  onClick={() => saveCurrentSplit(false)}
+                >
+                  Save
+                </button>
+                <button type="button" className="slip-cta" onClick={handleCopyWhatsApp}>
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <rect width="14" height="14" x="8" y="8" rx="2" />
+                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                  </svg>
+                  Copy split
+                </button>
               </div>
-            )}
+            </div>
           </div>
         </aside>
         </main>
