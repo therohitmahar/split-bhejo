@@ -15,7 +15,7 @@
 
 .deck-topbar {
   position: sticky;
-  top: 0;
+  top: env(safe-area-inset-top, 0px);
   z-index: 30;
   display: flex;
   align-items: center;
@@ -23,6 +23,7 @@
   gap: 10px;
   padding: 10px 14px;
   background: rgba(235, 233, 227, 0.94);
+  -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--paper-border);
 }
@@ -895,7 +896,7 @@
 }
 
 .workbench-deck-mobile {
-  padding-bottom: 14px !important;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 .deck-mobile-split-btn {
