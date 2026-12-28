@@ -1344,22 +1344,15 @@ export default function BillSplitter() {
               : ''
           }`}
         >
-        {/* SHARED MOBILE CARD HEADER — stays mounted so the Bill | Split thumb glides smoothly */}
+        {/* SHARED MOBILE TOP TABS — full-width 2-step segmented bar so users clearly see where they are */}
         {items.length > 0 && (
           <div className="mobile-sheet-header">
-            <div className="receipt-heading">
-              <h2>{mobileView === 'split' ? 'Final Split' : 'The Bill'}</h2>
-              <p className="receipt-subhead">
-                {items.length} {items.length === 1 ? 'item' : 'items'} · Menu{' '}
-                {formatINR(calc.subtotalAll, 0)}
-              </p>
-            </div>
             <div
-              className={`deck-mode-toggle${
+              className={`deck-mode-toggle mobile-full-tabs${
                 mobileView === 'split' ? ' is-split' : ''
               }`}
               role="tablist"
-              aria-label="Bill view mode"
+              aria-label="Bill and split tabs"
             >
               <span className="deck-mode-thumb" aria-hidden="true" />
               <button
@@ -1369,7 +1362,8 @@ export default function BillSplitter() {
                 className={`deck-mode-btn${mobileView === 'bill' ? ' active' : ''}`}
                 onClick={() => navigateToPage('deck')}
               >
-                Bill
+                <span>1. Dishes</span>
+                <span className="tab-meta mono">{items.length}</span>
               </button>
               <button
                 type="button"
@@ -1381,7 +1375,10 @@ export default function BillSplitter() {
                   window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
                 }}
               >
-                Split
+                <span>2. Split</span>
+                <span className="tab-meta mono">
+                  {formatINR(calc.paid || Math.round(billBasis), 0)}
+                </span>
               </button>
             </div>
           </div>

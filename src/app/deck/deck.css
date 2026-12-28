@@ -371,6 +371,52 @@
   gap: 8px;
 }
 
+.deck-card-action-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: var(--paper-glass);
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 130ms var(--ease-out), border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.deck-card-action-btn:active {
+  transform: scale(0.93);
+}
+
+.deck-card-action-btn.active {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.deck-dish-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.deck-dish-edit-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.deck-dish-edit-done {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12.5px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
 .deck-card-index {
   font-family: var(--font-mono), monospace;
   font-size: 12px;
@@ -1087,7 +1133,7 @@
   font-weight: 800;
   letter-spacing: -0.025em;
   color: var(--ink);
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--paper-glass);
   border: 1.5px solid var(--ink);
   border-radius: 10px;
   padding: 4px 10px;
@@ -1102,7 +1148,8 @@
   padding: 3px 10px;
   border-radius: 10px;
   border: 1.5px solid var(--ink);
-  background: rgba(255, 255, 255, 0.92);
+  background: var(--paper-glass);
+  color: var(--ink);
   font-family: var(--font-mono), monospace;
   font-size: 24px;
   font-weight: 700;

@@ -115,9 +115,11 @@ export default function DeckView({
   const [newDishName, setNewDishName] = useState<string>('');
   const [newDishPrice, setNewDishPrice] = useState<string>('');
 
-  // Inline editing states (dish name, dish price)
-  const [editingField, setEditingField] = useState<'name' | 'price' | null>(null);
-  const [editDraft, setEditDraft] = useState<string>('');
+  // Inline editing states (dish edit via pen button, people rename drawer)
+  const [isEditingDish, setIsEditingDish] = useState<boolean>(false);
+  const [dishNameDraft, setDishNameDraft] = useState<string>('');
+  const [dishPriceDraft, setDishPriceDraft] = useState<string>('');
+  const [isEditingPeople, setIsEditingPeople] = useState<boolean>(false);
   // Track per-dish selection order and persistent z-index so removing a color
   // shrinks smoothly on top instead of snapping behind other layers
   const [pickOrderByItem, setPickOrderByItem] = useState<Record<string, string[]>>({});
@@ -133,7 +135,7 @@ export default function DeckView({
   const nextItem = items[safeIdx + 1] ?? null;
 
   useEffect(() => {
-    setEditingField(null);
+    setIsEditingDish(false);
   }, [safeIdx]);
 
   const assignedCount = useMemo(
@@ -248,7 +250,7 @@ export default function DeckView({
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (editingField) return;
+    if (isEditingDish) return;
     dragStartRef.current = { x: e.clientX, y: e.clientY };
     setIsDragging(true);
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -360,15 +362,24 @@ export default function DeckView({
       ? Math.min(1, Math.abs(dragX) / 140)
       : 0;
 
+  const openDishEdit = () => {
+    if (!currentItem) return;
+    setDishNameDraft(currentItem.name);
+    setDishPriceDraft(String(currentItem.price));
+    setIsEditingDish(true);
+  };
+
   const commitDishEdit = () => {
-    if (editingField === 'name') {
-      const trimmed = editDraft.trim();
-      if (trimmed) onEditItemName(currentItem.id, trimmed);
-    } else if (editingField === 'price') {
-      const val = parseFloat(editDraft);
-      if (Number.isFinite(val) && val > 0) onEditItemPrice(currentItem.id, val);
+    if (!currentItem) return;
+    const trimmed = dishNameDraft.trim();
+    if (trimmed && trimmed !== currentItem.name) {
+      onEditItemName(currentItem.id, trimmed);
     }
-    setEditingField(null);
+    const val = parseFloat(dishPriceDraft);
+    if (Number.isFinite(val) && val > 0 && val !== currentItem.price) {
+      onEditItemPrice(currentItem.id, val);
+    }
+    setIsEditingDish(false);
   };
 
   return (
@@ -565,82 +576,123 @@ export default function DeckView({
                   {assignedUnits}/{expectedUnits} qty
                 </span>
               )}
+              <button
+                type="button"
+                className={`deck-card-action-btn${isEditingDish ? ' active' : ''}`}
+                aria-label={isEditingDish ? 'Done editing dish' : 'Edit dish name and price'}
+                title={isEditingDish ? 'Done' : 'Edit dish'}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (isEditingDish) commitDishEdit();
+                  else openDishEdit();
+                }}
+              >
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                className={`deck-card-action-btn${isEditingPeople ? ' active' : ''}`}
+                aria-label="Edit people names"
+                title="Edit people names"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsEditingPeople((v) => !v);
+                }}
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </button>
             </div>
           </div>
 
           <div className="deck-card-center">
-            {editingField === 'name' ? (
-              <input
-                type="text"
-                className="deck-inline-title-input"
-                value={editDraft}
-                autoFocus
-                aria-label="Edit dish name"
-                onPointerDown={(e) => e.stopPropagation()}
-                onChange={(e) => setEditDraft(e.target.value)}
-                onBlur={commitDishEdit}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    commitDishEdit();
-                  }
-                  if (e.key === 'Escape') setEditingField(null);
-                }}
-              />
-            ) : (
-              <button
-                type="button"
-                className="deck-card-name deck-editable-btn"
-                title="Tap to edit dish name"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => {
-                  setEditingField('name');
-                  setEditDraft(currentItem.name);
-                }}
-              >
-                {currentItem.name}
-              </button>
-            )}
-
-            {editingField === 'price' ? (
+            {isEditingDish ? (
               <div
-                className="deck-inline-price-wrap"
+                className="deck-dish-edit-form"
                 onPointerDown={(e) => e.stopPropagation()}
               >
-                <span>₹</span>
                 <input
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="1"
-                  className="deck-inline-price-input"
-                  value={editDraft}
+                  type="text"
+                  className="deck-inline-title-input"
+                  value={dishNameDraft}
                   autoFocus
-                  aria-label="Edit dish price"
-                  onChange={(e) => setEditDraft(e.target.value)}
-                  onBlur={commitDishEdit}
+                  aria-label="Edit dish name"
+                  placeholder="Dish name"
+                  onChange={(e) => setDishNameDraft(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault();
                       commitDishEdit();
                     }
-                    if (e.key === 'Escape') setEditingField(null);
+                    if (e.key === 'Escape') setIsEditingDish(false);
                   }}
                 />
+                <div className="deck-dish-edit-bottom">
+                  <div className="deck-inline-price-wrap">
+                    <span>₹</span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="1"
+                      className="deck-inline-price-input"
+                      value={dishPriceDraft}
+                      aria-label="Edit dish price"
+                      onChange={(e) => setDishPriceDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          commitDishEdit();
+                        }
+                        if (e.key === 'Escape') setIsEditingDish(false);
+                      }}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="deck-dish-edit-done"
+                    onClick={commitDishEdit}
+                  >
+                    Done
+                  </button>
+                </div>
               </div>
             ) : (
-              <button
-                type="button"
-                className="deck-card-price deck-editable-btn"
-                title="Tap to edit dish price"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={() => {
-                  setEditingField('price');
-                  setEditDraft(String(currentItem.price));
-                }}
-              >
-                {formatINR(currentItem.price, 0)}
-              </button>
+              <>
+                <div className="deck-card-name">{currentItem.name}</div>
+                <div className="deck-card-price">
+                  {formatINR(currentItem.price, 0)}
+                </div>
+              </>
             )}
           </div>
 
@@ -747,21 +799,33 @@ export default function DeckView({
         )}
       </div>
 
-      {/* Person Picker Pad with inline rename + Add person */}
+      {/* Person Picker Pad */}
       <div className="deck-pad-head">
-        <span className="deck-pad-label">Who ate this?</span>
-        <button
-          type="button"
-          className={`deck-everyone-btn${allSelected ? ' active' : ''}`}
-          onClick={handleEveryone}
-        >
-          {allSelected && (
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <polyline points="20 6 9 17 4 12" />
-            </svg>
-          )}
-          <span>{allSelected ? 'Everyone' : 'Everyone shared'}</span>
-        </button>
+        <span className="deck-pad-label">
+          {isEditingPeople ? 'Edit names' : 'Who ate this?'}
+        </span>
+        {isEditingPeople ? (
+          <button
+            type="button"
+            className="deck-dish-edit-done"
+            onClick={() => setIsEditingPeople(false)}
+          >
+            Done
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={`deck-everyone-btn${allSelected ? ' active' : ''}`}
+            onClick={handleEveryone}
+          >
+            {allSelected && (
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+            )}
+            <span>{allSelected ? 'Everyone' : 'Everyone shared'}</span>
+          </button>
+        )}
       </div>
 
       <div
@@ -774,7 +838,47 @@ export default function DeckView({
           const showNameFinger =
             idx === 0 &&
             !hasSelection &&
+            !isEditingPeople &&
             (forceNameFinger || (!hasPickedOnce && safeIdx === 0));
+
+          if (isEditingPeople) {
+            return (
+              <div
+                key={p.id}
+                className="deck-person-tile deck-person-editing"
+                style={
+                  {
+                    '--tile-color': p.color,
+                    '--tile-dark-color': darkColorForColor(p.color),
+                    '--tile-tint': softTint,
+                    '--tile-dark-tint': darkTintForColor(p.color),
+                  } as React.CSSProperties
+                }
+              >
+                <input
+                  type="text"
+                  className="deck-person-rename-input"
+                  defaultValue={p.name}
+                  placeholder={`Person ${idx + 1}`}
+                  aria-label={`Rename ${p.name}`}
+                  autoFocus={idx === 0}
+                  onBlur={(e) => {
+                    const trimmed = e.target.value.trim();
+                    if (trimmed && trimmed !== p.name) {
+                      onRenamePerson(p.id, trimmed);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      (e.currentTarget as HTMLInputElement).blur();
+                    }
+                    if (e.key === 'Escape') setIsEditingPeople(false);
+                  }}
+                />
+              </div>
+            );
+          }
 
           return (
             <button
