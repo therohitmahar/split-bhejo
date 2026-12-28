@@ -1267,6 +1267,7 @@
   }
 
   .app-mobile-deck-lock .topbar {
+    width: 100%;
     flex-shrink: 0;
   }
 
@@ -1281,16 +1282,27 @@
   }
 
   .app-mobile-deck-lock .mobile-sheet-header {
+    width: 100%;
     flex-shrink: 0;
     position: static;
   }
 
   .app-mobile-deck-lock .receipt {
+    width: 100%;
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+  }
+
+  .app-mobile-deck-lock .slip {
+    width: 100%;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
   }
 
   .app-mobile-deck-lock .deck-embedded {
