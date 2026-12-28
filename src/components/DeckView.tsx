@@ -562,6 +562,14 @@ export default function DeckView({
       onConfirmPaidAmount(effectivePaid);
     };
 
+    const demoOriginal = billTotal > 0 ? billTotal : 7049;
+    const hasCustomDiscount =
+      Number.isFinite(parsedPaid) && parsedPaid > 0 && parsedPaid < demoOriginal;
+    const demoDiscounted = hasCustomDiscount
+      ? Math.round(parsedPaid)
+      : Math.round(demoOriginal * 0.82);
+    const demoSaved = Math.max(0, demoOriginal - demoDiscounted);
+
     return (
       <form className="deck-embedded" onSubmit={handleConfirmPaid}>
         <div className="deck-progress-bar-wrap">
@@ -589,12 +597,38 @@ export default function DeckView({
             )}
           </div>
 
+          <div className="paid-phone-stage" aria-hidden="true">
+            <div className={`paid-phone-frame${hasCustomDiscount ? ' settled' : ''}`}>
+              <div className="paid-phone-notch" />
+              <div className="paid-phone-check">
+                <CheckIcon size={12} />
+              </div>
+              <div className="paid-phone-status">Payment successful</div>
+              <div className="paid-phone-amounts">
+                <span className="paid-phone-orig mono">
+                  {formatINR(demoOriginal, 0)}
+                </span>
+                <span className="paid-phone-final mono">
+                  {formatINR(demoDiscounted, 0)}
+                </span>
+              </div>
+              <div className="paid-phone-saved-row">
+                <span className="paid-phone-saved-tag">
+                  Saved {formatINR(demoSaved, 0)}
+                </span>
+              </div>
+              <div className="paid-phone-caption">
+                District · Zomato · Dineout
+              </div>
+            </div>
+          </div>
+
           <div className="deck-paid-step-body">
             <h3 className="deck-paid-step-title">
               How much did you actually pay?
             </h3>
             <p className="deck-paid-step-sub">
-              After discounts, GST, or tip. Shares scale proportionally.
+              Enter the final amount from District, Zomato, or UPI. Shares scale proportionally.
             </p>
 
             <div className="paid-hero-field deck-paid-step-field">
@@ -605,7 +639,6 @@ export default function DeckView({
                 className="paid-hero-input"
                 placeholder={String(billTotal || 0)}
                 value={paidStepDraft}
-                autoFocus
                 aria-label="Actual amount paid"
                 onFocus={(e) => {
                   if (paidStepDraft === '0') setPaidStepDraft('');

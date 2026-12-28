@@ -636,9 +636,9 @@
 /* Final Paid-Amount Step Card (shown once after last dish if not already configured) */
 .deck-paid-step-card {
   flex: 1;
-  min-height: 240px;
-  margin-bottom: 18px;
-  padding: 20px 18px 22px;
+  min-height: 0;
+  margin-bottom: 14px;
+  padding: 16px 18px 18px;
   border-radius: var(--radius-lg);
   background: var(--card-surface);
   border: 1.5px solid var(--card-border-active);
@@ -646,8 +646,211 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 18px;
+  gap: 14px;
+  overflow-y: auto;
   animation: mobileTabEnter 220ms var(--ease-out);
+}
+
+/* Mini District / Dineout payment phone visual showing bill dropping to paid amount */
+.paid-phone-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 4px 0;
+}
+
+.paid-phone-frame {
+  width: 214px;
+  padding: 10px 14px 12px;
+  border-radius: 20px;
+  background: var(--paper);
+  border: 2px solid var(--paper-border);
+  box-shadow: 0 8px 22px rgba(20, 20, 19, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+}
+
+[data-theme='dark'] .paid-phone-frame {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+}
+
+.paid-phone-notch {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--paper-border);
+  margin-bottom: 4px;
+}
+
+.paid-phone-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--stamp-green);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+}
+
+[data-theme='dark'] .paid-phone-check {
+  color: #0b1f13;
+}
+
+.paid-phone-status {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.paid-phone-amounts {
+  position: relative;
+  height: 44px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.paid-phone-orig {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.1;
+  animation: paidOrigDrop 4.2s var(--ease-out) infinite;
+}
+
+.paid-phone-final {
+  position: absolute;
+  bottom: 2px;
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--stamp-green);
+  line-height: 1.1;
+  opacity: 0;
+  animation: paidFinalReveal 4.2s var(--ease-out) infinite;
+}
+
+.paid-phone-saved-row {
+  min-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.paid-phone-saved-tag {
+  font-family: var(--font-mono), monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--stamp-green-bg);
+  border: 1px solid var(--stamp-green-border);
+  color: var(--stamp-green);
+  opacity: 0;
+  animation: paidSavedPop 4.2s var(--ease-out) infinite;
+}
+
+.paid-phone-caption {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--ink-tertiary);
+  letter-spacing: 0.01em;
+  margin-top: 2px;
+}
+
+/* Settled state once the user types their actual discounted amount */
+.paid-phone-frame.settled .paid-phone-orig {
+  animation: none;
+  font-size: 12px;
+  color: var(--ink-tertiary);
+  text-decoration: line-through;
+  transform: translateY(-12px);
+}
+
+.paid-phone-frame.settled .paid-phone-final {
+  animation: none;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.paid-phone-frame.settled .paid-phone-saved-tag {
+  animation: none;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+@keyframes paidOrigDrop {
+  0%, 18% {
+    transform: translateY(0) scale(1);
+    color: var(--ink);
+    text-decoration-color: transparent;
+    text-decoration-line: line-through;
+    opacity: 1;
+  }
+  30%, 82% {
+    transform: translateY(-13px) scale(0.64);
+    color: var(--ink-tertiary);
+    text-decoration-color: currentColor;
+    text-decoration-line: line-through;
+    opacity: 0.85;
+  }
+  94%, 100% {
+    transform: translateY(0) scale(1);
+    color: var(--ink);
+    text-decoration-color: transparent;
+    text-decoration-line: line-through;
+    opacity: 1;
+  }
+}
+
+@keyframes paidFinalReveal {
+  0%, 24% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.92);
+  }
+  38%, 82% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  92%, 100% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+}
+
+@keyframes paidSavedPop {
+  0%, 34% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.92);
+  }
+  46%, 82% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  92%, 100% {
+    opacity: 0;
+    transform: translateY(2px) scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paid-phone-orig {
+    animation: none;
+    font-size: 12px;
+    color: var(--ink-tertiary);
+    text-decoration: line-through;
+    transform: translateY(-12px);
+  }
+  .paid-phone-final,
+  .paid-phone-saved-tag {
+    animation: none;
+    opacity: 1;
+  }
 }
 
 .deck-paid-step-top {
@@ -660,8 +863,7 @@
 .deck-paid-step-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin: auto 0;
+  gap: 6px;
 }
 
 .deck-paid-step-title {
