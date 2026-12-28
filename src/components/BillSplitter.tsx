@@ -2385,8 +2385,16 @@ export default function BillSplitter() {
                             <div key={idx} className="ps-detail-row">
                               <span>
                                 <strong>{it.itemName}</strong>
-                                {it.totalWeight > 1
-                                  ? ` (${it.weight}/${it.totalWeight})`
+                                {it.totalWeight > 1.001
+                                  ? ` (${
+                                      Math.abs(it.weight - Math.round(it.weight)) < 0.01
+                                        ? Math.round(it.weight)
+                                        : Number(it.weight.toFixed(2))
+                                    }/${
+                                      Math.abs(it.totalWeight - Math.round(it.totalWeight)) < 0.01
+                                        ? Math.round(it.totalWeight)
+                                        : Number(it.totalWeight.toFixed(2))
+                                    })`
                                   : ''}
                               </span>
                               <span className="mono">{formatINR(it.rawAmount, 0)}</span>
