@@ -16,6 +16,10 @@ import '@/app/deck/deck.css';
 interface DeckViewProps {
   people: Person[];
   items: BillItem[];
+  billTotal: number;
+  paidAmount: number;
+  paidConfigured: boolean;
+  onConfirmPaidAmount: (amount: number) => void;
   onTogglePerson: (itemId: string, personId: string) => void;
   onAdjustQty: (itemId: string, personId: string, delta: number) => void;
   onSetEveryone: (itemId: string, enable: boolean) => void;
@@ -96,6 +100,10 @@ function getCardBorderStyle(activePeople: Person[]): React.CSSProperties {
 export default function DeckView({
   people,
   items,
+  billTotal,
+  paidAmount,
+  paidConfigured,
+  onConfirmPaidAmount,
   onTogglePerson,
   onAdjustQty,
   onSetEveryone,
@@ -128,6 +136,8 @@ export default function DeckView({
   const [dishNameDraft, setDishNameDraft] = useState<string>('');
   const [dishPriceDraft, setDishPriceDraft] = useState<string>('');
   const [isEditingPeople, setIsEditingPeople] = useState<boolean>(false);
+  const [showPaidStep, setShowPaidStep] = useState<boolean>(false);
+  const [paidStepDraft, setPaidStepDraft] = useState<string>('');
   // Track per-dish selection order and persistent z-index so removing a color
   // shrinks smoothly on top instead of snapping behind other layers
   const [pickOrderByItem, setPickOrderByItem] = useState<Record<string, string[]>>({});
@@ -145,6 +155,12 @@ export default function DeckView({
   useEffect(() => {
     setIsEditingDish(false);
   }, [safeIdx]);
+
+  useEffect(() => {
+    if (paidConfigured && showPaidStep) {
+      setShowPaidStep(false);
+    }
+  }, [paidConfigured, showPaidStep]);
 
   const assignedCount = useMemo(
     () => items.filter((it) => Object.values(it.shares).some((v) => v > 0)).length,
@@ -189,7 +205,13 @@ export default function DeckView({
     setTimeout(() => {
       setFlyDir(null);
       if (safeIdx + 1 >= items.length) {
-        onFinishDeck();
+        if (!paidConfigured) {
+          const initial = paidAmount > 0 ? paidAmount : billTotal;
+          setPaidStepDraft(initial > 0 ? String(initial) : '');
+          setShowPaidStep(true);
+        } else {
+          onFinishDeck();
+        }
       } else {
         setCurrentIdx(safeIdx + 1);
       }
@@ -414,6 +436,114 @@ export default function DeckView({
     }
     setIsEditingDish(false);
   };
+
+  if (showPaidStep) {
+    const parsedPaid = parseFloat(paidStepDraft);
+    const effectivePaid =
+      Number.isFinite(parsedPaid) && parsedPaid >= 0 ? parsedPaid : billTotal;
+    const diff = effectivePaid - billTotal;
+    const diffPct = billTotal > 0 ? (diff / billTotal) * 100 : 0;
+    const badgeClass =
+      diffPct < -0.5 ? '' : diffPct > 0.5 ? ' surcharge' : ' neutral';
+
+    const handleConfirmPaid = (e: React.FormEvent) => {
+      e.preventDefault();
+      setShowPaidStep(false);
+      onConfirmPaidAmount(effectivePaid);
+    };
+
+    return (
+      <form className="deck-embedded" onSubmit={handleConfirmPaid}>
+        <div className="deck-progress-bar-wrap">
+          <div className="deck-progress-meta">
+            <span>
+              All {items.length} dishes assigned · Final step
+            </span>
+          </div>
+          <div className="deck-progress-track">
+            <div className="deck-progress-fill" style={{ width: '100%' }} />
+          </div>
+        </div>
+
+        <div className="deck-paid-step-card">
+          <div className="deck-paid-step-top">
+            <span className="deck-card-index">Actual amount paid</span>
+            {billTotal > 0 && (
+              <button
+                type="button"
+                className="slip-reset-btn"
+                onClick={() => setPaidStepDraft(String(billTotal))}
+              >
+                Bill total ({formatINR(billTotal, 0)})
+              </button>
+            )}
+          </div>
+
+          <div className="deck-paid-step-body">
+            <h3 className="deck-paid-step-title">
+              How much did you actually pay?
+            </h3>
+            <p className="deck-paid-step-sub">
+              Include any app discount, GST, or tip — we&apos;ll scale every
+              friend&apos;s share fairly.
+            </p>
+
+            <div className="paid-hero-field deck-paid-step-field">
+              <span className="paid-hero-currency">₹</span>
+              <input
+                type="text"
+                inputMode="decimal"
+                className="paid-hero-input"
+                placeholder={String(billTotal || 0)}
+                value={paidStepDraft}
+                autoFocus
+                aria-label="Actual amount paid"
+                onFocus={(e) => {
+                  if (paidStepDraft === '0') setPaidStepDraft('');
+                  else e.currentTarget.select();
+                }}
+                onChange={(e) => {
+                  let raw = e.target.value.replace(/[^0-9.]/g, '');
+                  const parts = raw.split('.');
+                  if (parts.length > 2) {
+                    raw = `${parts[0]}.${parts.slice(1).join('')}`;
+                  }
+                  if (raw.length > 1 && raw.startsWith('0') && raw[1] !== '.') {
+                    raw = raw.replace(/^0+/, '') || '0';
+                  }
+                  setPaidStepDraft(raw);
+                }}
+              />
+              {billTotal > 0 && (
+                <span className={`paid-inline-badge${badgeClass}`}>
+                  {diffPct < -0.5
+                    ? `Saved ${formatINR(Math.abs(diff), 0)} · ${Math.abs(
+                        diffPct
+                      ).toFixed(0)}% off`
+                    : diffPct > 0.5
+                    ? `+${formatINR(Math.abs(diff), 0)} · +${diffPct.toFixed(0)}%`
+                    : 'Exact'}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="deck-nav-row">
+          <button
+            type="button"
+            className="deck-back-btn"
+            onClick={() => setShowPaidStep(false)}
+          >
+            Back
+          </button>
+          <button type="submit" className="deck-next-btn">
+            See final split
+          </button>
+        </div>
+      </form>
+    );
+  }
 
   return (
     <div className="deck-embedded">

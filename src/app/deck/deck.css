@@ -560,6 +560,55 @@
   transform: scale(0.95);
 }
 
+/* Final Paid-Amount Step Card (shown once after last dish if not already configured) */
+.deck-paid-step-card {
+  flex: 1;
+  min-height: 240px;
+  margin-bottom: 18px;
+  padding: 20px 18px 22px;
+  border-radius: var(--radius-lg);
+  background: var(--card-surface);
+  border: 1.5px solid var(--card-border-active);
+  box-shadow: var(--shadow-paper);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+  animation: mobileTabEnter 220ms var(--ease-out);
+}
+
+.deck-paid-step-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.deck-paid-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: auto 0;
+}
+
+.deck-paid-step-title {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.deck-paid-step-sub {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.deck-paid-step-field {
+  margin-top: 12px;
+}
+
 .deck-everyone-btn {
   display: inline-flex;
   align-items: center;
