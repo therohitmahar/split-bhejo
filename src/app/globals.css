@@ -264,7 +264,7 @@ input:focus-visible {
 }
 
 .mobile-hidden {
-  display: none;
+  display: none !important;
 }
 
 /* ============================================================
@@ -3510,7 +3510,11 @@ dialog.lightbox {
   }
 
   .mobile-hidden {
-    display: block;
+    display: block !important;
+  }
+
+  .slip.mobile-hidden {
+    display: flex !important;
   }
 
   .mobile-dock {
