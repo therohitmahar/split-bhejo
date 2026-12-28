@@ -1494,6 +1494,13 @@ input:focus-visible {
 }
 
 /* History dialog */
+.history-dialog-inner {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+
 .history-list {
   display: flex;
   flex-direction: column;
@@ -1501,6 +1508,7 @@ input:focus-visible {
   padding: 14px 16px 18px;
   max-height: 65vh;
   overflow-y: auto;
+  width: 100%;
 }
 
 .history-card {

@@ -2710,17 +2710,18 @@ export default function BillSplitter() {
           if (e.target === historyDialogRef.current) setHistoryOpen(false);
         }}
       >
-        <div className="lightbox-head">
-          <span>Past Splits ({savedSplits.length})</span>
-          <button
-            type="button"
-            className="btn-ghost"
-            onClick={() => setHistoryOpen(false)}
-          >
-            Close
-          </button>
-        </div>
-        <div className="history-list">
+        <div className="history-dialog-inner">
+          <div className="lightbox-head">
+            <span>Past Splits ({savedSplits.length})</span>
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() => setHistoryOpen(false)}
+            >
+              Close
+            </button>
+          </div>
+          <div className="history-list">
           {savedSplits.length === 0 ? (
             <div
               style={{
@@ -2788,6 +2789,7 @@ export default function BillSplitter() {
               );
             })
           )}
+          </div>
         </div>
       </dialog>
 
