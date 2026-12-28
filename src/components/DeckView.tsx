@@ -19,6 +19,7 @@ interface DeckViewProps {
   onTogglePerson: (itemId: string, personId: string) => void;
   onAdjustQty: (itemId: string, personId: string, delta: number) => void;
   onSetEveryone: (itemId: string, enable: boolean) => void;
+  onShareRest: (itemId: string, personIds: string[], remainingUnits: number) => void;
   onEditItemName: (itemId: string, name: string) => void;
   onEditItemPrice: (itemId: string, price: number) => void;
   onDeleteItem: (itemId: string) => void;
@@ -27,6 +28,12 @@ interface DeckViewProps {
   onRenamePerson: (personId: string, name: string) => void;
   onFinishDeck: () => void;
   onNotify: (msg: string) => void;
+}
+
+function formatQtyNum(n: number): string {
+  const nearest = Math.round(n);
+  if (Math.abs(n - nearest) < 0.01) return String(nearest);
+  return String(Number(n.toFixed(2)));
 }
 
 function PointerHandIcon() {
@@ -92,6 +99,7 @@ export default function DeckView({
   onTogglePerson,
   onAdjustQty,
   onSetEveryone,
+  onShareRest,
   onEditItemName,
   onEditItemPrice,
   onDeleteItem,
@@ -247,6 +255,29 @@ export default function DeckView({
         goNextRef.current(true);
       }, 240);
     }
+  };
+
+  const handleShareRest = () => {
+    if (!currentItem || flyDir) return;
+    const remaining = expectedUnits - assignedUnits;
+    const unselected = people.filter((p) => !(currentItem.shares[p.id] > 0));
+    if (remaining <= 0.01 || unselected.length === 0) return;
+    setHasPickedOnce(true);
+    setForceNameFinger(false);
+    const ids = unselected.map((p) => p.id);
+    setLayerZByItem((prev) => {
+      const nextMap = { ...(prev[currentItem.id] ?? {}) };
+      for (const id of ids) nextMap[id] = ++zCounterRef.current;
+      return { ...prev, [currentItem.id]: nextMap };
+    });
+    setPickOrderByItem((prev) => {
+      const existing = prev[currentItem.id] ?? [];
+      return {
+        ...prev,
+        [currentItem.id]: [...existing, ...ids.filter((id) => !existing.includes(id))],
+      };
+    });
+    onShareRest(currentItem.id, ids, remaining);
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
@@ -570,10 +601,10 @@ export default function DeckView({
               {expectedUnits > 1 && (
                 <span
                   className={`deck-unit-pill${
-                    assignedUnits === expectedUnits ? ' matched' : ''
+                    Math.abs(assignedUnits - expectedUnits) < 0.02 ? ' matched' : ''
                   }`}
                 >
-                  {assignedUnits}/{expectedUnits} qty
+                  {formatQtyNum(assignedUnits)}/{expectedUnits} qty
                 </span>
               )}
               <button
@@ -813,18 +844,32 @@ export default function DeckView({
             Done
           </button>
         ) : (
-          <button
-            type="button"
-            className={`deck-everyone-btn${allSelected ? ' active' : ''}`}
-            onClick={handleEveryone}
-          >
-            {allSelected && (
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            )}
-            <span>{allSelected ? 'Everyone' : 'Everyone shared'}</span>
-          </button>
+          <div className="deck-pad-actions">
+            {expectedUnits > 1 &&
+              assignedUnits > 0 &&
+              expectedUnits - assignedUnits > 0.01 &&
+              activePeopleOnCurrent.length < people.length && (
+                <button
+                  type="button"
+                  className="deck-share-rest-btn"
+                  onClick={handleShareRest}
+                >
+                  Share rest ({formatQtyNum(expectedUnits - assignedUnits)})
+                </button>
+              )}
+            <button
+              type="button"
+              className={`deck-everyone-btn${allSelected ? ' active' : ''}`}
+              onClick={handleEveryone}
+            >
+              {allSelected && (
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12" />
+                </svg>
+              )}
+              <span>{allSelected ? 'Everyone' : 'Everyone shared'}</span>
+            </button>
+          </div>
         )}
       </div>
 
@@ -937,7 +982,7 @@ export default function DeckView({
                     −
                   </span>
                   <span className="deck-qty-val" style={{ color: p.color }}>
-                    {qty}×
+                    {formatQtyNum(qty)}×
                   </span>
                   <span
                     role="button"

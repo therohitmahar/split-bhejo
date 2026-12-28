@@ -536,6 +536,30 @@
   color: var(--ink-secondary);
 }
 
+.deck-pad-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.deck-share-rest-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1.5px solid var(--stamp-green-border);
+  background: var(--stamp-green-bg);
+  color: var(--stamp-green);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: transform 140ms var(--ease-out);
+}
+
+.deck-share-rest-btn:active {
+  transform: scale(0.95);
+}
+
 .deck-everyone-btn {
   display: inline-flex;
   align-items: center;

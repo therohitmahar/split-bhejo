@@ -1476,8 +1476,23 @@ export default function BillSplitter() {
                     if (it.id !== itemId) return it;
                     const nextShares = { ...it.shares };
                     const nextVal = (nextShares[personId] || 0) + delta;
-                    if (nextVal <= 0) delete nextShares[personId];
-                    else nextShares[personId] = Math.min(20, nextVal);
+                    if (nextVal <= 0.01) delete nextShares[personId];
+                    else nextShares[personId] = Math.min(20, Math.round(nextVal * 100) / 100);
+                    return { ...it, shares: nextShares };
+                  })
+                );
+              }}
+              onShareRest={(itemId, personIds, remainingUnits) => {
+                if (personIds.length === 0 || remainingUnits <= 0) return;
+                markBillInteraction();
+                const each = remainingUnits / personIds.length;
+                setItems((prev) =>
+                  prev.map((it) => {
+                    if (it.id !== itemId) return it;
+                    const nextShares = { ...it.shares };
+                    for (const pid of personIds) {
+                      nextShares[pid] = each;
+                    }
                     return { ...it, shares: nextShares };
                   })
                 );
