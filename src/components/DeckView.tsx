@@ -41,6 +41,26 @@ function formatQtyNum(n: number): string {
   return String(Number(n.toFixed(2)));
 }
 
+function AlcoholGlassIcon({ size = 11 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M8 22h8" />
+      <path d="M12 11v11" />
+      <path d="M19 3 12 11 5 3h14Z" />
+    </svg>
+  );
+}
+
 function PointerHandIcon() {
   return (
     <svg
@@ -862,9 +882,14 @@ export default function DeckView({
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               {allSelected && <span className="deck-shared-stamp">Shared</span>}
-              {(currentItem.taxPct || 0) > 5 && (
+              {((currentItem.taxPct || 0) > 5 || currentItem.isAlcohol) && (
                 <span className="deck-vat-pill">
-                  {currentItem.taxPct}% VAT
+                  <AlcoholGlassIcon size={11} />
+                  <span>
+                    {(currentItem.taxPct || 0) > 0
+                      ? `${currentItem.taxPct}% VAT`
+                      : 'Alcohol'}
+                  </span>
                 </span>
               )}
               {expectedUnits > 1 && (
@@ -1008,7 +1033,8 @@ export default function DeckView({
                           className={`deck-tax-pill${active ? ' active' : ''}`}
                           onClick={() => onEditItemTax(currentItem.id, opt.pct)}
                         >
-                          {opt.label}
+                          {opt.pct > 5 && <AlcoholGlassIcon size={10} />}
+                          <span>{opt.label}</span>
                         </button>
                       );
                     });
@@ -1407,8 +1433,13 @@ export default function DeckView({
                     <div className="deck-drawer-main">
                       <div className="deck-drawer-name-line">
                         <span className="deck-drawer-name">{it.name}</span>
-                        {(it.taxPct || 0) > 5 && (
-                          <span className="deck-drawer-vat">{it.taxPct}% VAT</span>
+                        {((it.taxPct || 0) > 5 || it.isAlcohol) && (
+                          <span className="deck-drawer-vat">
+                            <AlcoholGlassIcon size={10} />
+                            <span>
+                              {(it.taxPct || 0) > 0 ? `${it.taxPct}% VAT` : 'Alcohol'}
+                            </span>
+                          </span>
                         )}
                       </div>
                       <div className="deck-drawer-meta">

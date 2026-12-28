@@ -793,6 +793,7 @@ export default function BillSplitter() {
           name: capitalizeFirst(e.name),
           price: e.price,
           taxPct: e.taxPct ?? 0,
+          isAlcohol: Boolean(e.isAlcohol) || (e.taxPct ?? 0) > 5 || isLikelyAlcoholItem(e.name),
           shares: {},
         }));
         const itemsSum = Math.round(newItems.reduce((s, i) => s + i.price, 0));
@@ -922,17 +923,18 @@ export default function BillSplitter() {
     if (activeBrush === 'ALL') people.forEach((p) => (shares[p.id] = 1));
     else if (activeBrush) shares[activeBrush] = 1;
 
+    const isAlc = isLikelyAlcoholItem(name);
     const { foodTaxPct, alcoholTaxPct } = inferBillTaxRates(items);
     const inferredTax =
       foodTaxPct > 0 || alcoholTaxPct > 0
-        ? isLikelyAlcoholItem(name)
+        ? isAlc
           ? alcoholTaxPct
           : foodTaxPct
         : 0;
 
     setItems((prev) => [
       ...prev,
-      { id: uid('i'), name, price, taxPct: inferredTax, shares },
+      { id: uid('i'), name, price, taxPct: inferredTax, isAlcohol: isAlc, shares },
     ]);
     setNewItemName('');
     setNewItemPrice('');
@@ -1609,7 +1611,11 @@ export default function BillSplitter() {
               }}
               onEditItemTax={(itemId, taxPct) => {
                 setItems((prev) =>
-                  prev.map((it) => (it.id === itemId ? { ...it, taxPct } : it))
+                  prev.map((it) =>
+                    it.id === itemId
+                      ? { ...it, taxPct, isAlcohol: taxPct > 5 ? true : false }
+                      : it
+                  )
                 );
               }}
               onDeleteItem={(itemId) => {
@@ -1619,16 +1625,24 @@ export default function BillSplitter() {
               onAddItem={(name, price) => {
                 const formatted = capitalizeFirst(name);
                 if (!formatted) return;
+                const isAlc = isLikelyAlcoholItem(formatted);
                 const { foodTaxPct, alcoholTaxPct } = inferBillTaxRates(items);
                 const inferredTax =
                   foodTaxPct > 0 || alcoholTaxPct > 0
-                    ? isLikelyAlcoholItem(formatted)
+                    ? isAlc
                       ? alcoholTaxPct
                       : foodTaxPct
                     : 0;
                 setItems((prev) => [
                   ...prev,
-                  { id: uid('i'), name: formatted, price, taxPct: inferredTax, shares: {} },
+                  {
+                    id: uid('i'),
+                    name: formatted,
+                    price,
+                    taxPct: inferredTax,
+                    isAlcohol: isAlc,
+                    shares: {},
+                  },
                 ]);
                 markBillInteraction();
               }}
@@ -2640,8 +2654,25 @@ export default function BillSplitter() {
                                         : Number(it.totalWeight.toFixed(2))
                                     })`
                                   : ''}
-                                {it.taxPct > 5 && (
-                                  <span className="ps-tax-tag">{it.taxPct}% VAT</span>
+                                {(it.taxPct > 5 || it.isAlcohol) && (
+                                  <span className="ps-tax-tag">
+                                    <svg
+                                      width="10"
+                                      height="10"
+                                      viewBox="0 0 24 24"
+                                      fill="none"
+                                      stroke="currentColor"
+                                      strokeWidth="2.3"
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      aria-hidden="true"
+                                    >
+                                      <path d="M8 22h8" />
+                                      <path d="M12 11v11" />
+                                      <path d="M19 3 12 11 5 3h14Z" />
+                                    </svg>
+                                    <span>{it.taxPct > 0 ? `${it.taxPct}% VAT` : 'Alcohol'}</span>
+                                  </span>
                                 )}
                               </span>
                               <span className="mono">{formatINR(it.rawAmount, 0)}</span>

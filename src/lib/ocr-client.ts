@@ -5,6 +5,7 @@ export interface ScannedItem {
   price: number;
   qty?: number;
   taxPct?: number;
+  isAlcohol?: boolean;
 }
 
 export interface ScanResult {
@@ -133,13 +134,13 @@ function parseReceiptText(rawText: string): ScanResult {
   }
 
   const foodTaxPct = cgstPct + sgstPct;
-  if (foodTaxPct > 0 || vatPct > 0) {
-    for (const item of extracted) {
-      if (vatPct > 0 && isLikelyAlcoholItem(item.name)) {
-        item.taxPct = vatPct;
-      } else if (foodTaxPct > 0) {
-        item.taxPct = foodTaxPct;
-      }
+  for (const item of extracted) {
+    const alc = isLikelyAlcoholItem(item.name);
+    if (alc) item.isAlcohol = true;
+    if (vatPct > 0 && alc) {
+      item.taxPct = vatPct;
+    } else if (foodTaxPct > 0) {
+      item.taxPct = foodTaxPct;
     }
   }
 

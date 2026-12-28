@@ -9,6 +9,7 @@ export interface BillItem {
   name: string;
   price: number;
   taxPct?: number;
+  isAlcohol?: boolean;
   shares: Record<string, number>;
 }
 
@@ -49,6 +50,7 @@ export interface PersonItemBreakdown {
   rawAmount: number;
   taxPct: number;
   taxAmount: number;
+  isAlcohol?: boolean;
 }
 
 export interface PersonResult {
@@ -312,6 +314,7 @@ export function computeSplit(
         rawAmount: portion,
         taxPct,
         taxAmount: portionTax,
+        isAlcohol: Boolean(item.isAlcohol) || taxPct > 5 || isLikelyAlcoholItem(item.name),
       });
     }
   }

@@ -30,6 +30,10 @@
   --stamp-red-bg: #FDF0EE;
   --stamp-red-border: #F0C4BE;
 
+  --stamp-amber: #B45309;
+  --stamp-amber-bg: #FFFBEB;
+  --stamp-amber-border: #FDE68A;
+
   /* Active Highlighter Pen (dynamically set via inline CSS vars) */
   --brush-color: #2563EB;
   --brush-tint: #EFF6FF;
@@ -71,6 +75,10 @@
   --stamp-red: #F87171;
   --stamp-red-bg: rgba(248, 113, 113, 0.14);
   --stamp-red-border: rgba(248, 113, 113, 0.3);
+
+  --stamp-amber: #FBBF24;
+  --stamp-amber-bg: rgba(251, 191, 36, 0.15);
+  --stamp-amber-border: rgba(251, 191, 36, 0.32);
 
   --shadow-paper: 0 2px 6px rgba(0, 0, 0, 0.45), 0 14px 34px rgba(0, 0, 0, 0.38);
   --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.55);
@@ -4081,15 +4089,18 @@ dialog.lightbox {
 
 /* Per-person tax/VAT mini-ledger inside WHO OWES WHAT */
 .ps-tax-tag {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   margin-left: 6px;
-  padding: 1px 5px;
+  padding: 1px 6px;
   border-radius: 999px;
   font-family: var(--font-mono), monospace;
   font-size: 10px;
   font-weight: 600;
   color: var(--stamp-amber);
   background: var(--stamp-amber-bg);
+  border: 1px solid var(--stamp-amber-border);
   vertical-align: middle;
 }
 
