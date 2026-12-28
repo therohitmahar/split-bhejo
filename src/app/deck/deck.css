@@ -1507,6 +1507,27 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  .app-mobile-deck-lock .slip-list-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
+  }
+
+  .app-mobile-deck-lock .slip-bottom-dock {
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    margin-top: auto;
+    margin-left: -14px;
+    margin-right: -14px;
+    padding: 10px 14px 12px;
+    background: var(--paper-glass);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-top: 1px solid var(--paper-border);
+  }
+
   .app-mobile-deck-lock .deck-embedded {
     flex: 1;
     min-height: 0;
