@@ -1102,9 +1102,12 @@ export default function BillSplitter() {
       : '';
 
   const isLanding = forceLanding || (items.length === 0 && !manualMode && !scanError);
+  const isMobileDeckLocked =
+    !isLanding && items.length > 0 && mobileView === 'bill' && billMode === 'deck';
 
   return (
     <div
+      className={isMobileDeckLocked ? 'app-mobile-deck-lock' : undefined}
       style={
         {
           '--brush-color': brushColor,
