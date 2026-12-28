@@ -1063,7 +1063,7 @@ export default function DeckView({
           );
         })}
 
-        {people.length < 30 && (
+        {isEditingPeople && people.length < 30 && (
           <button
             type="button"
             className="deck-add-person-tile"
