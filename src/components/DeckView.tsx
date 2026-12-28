@@ -612,44 +612,49 @@ export default function DeckView({
       <div className="deck-progress-bar-wrap">
         <div className="deck-progress-meta">
           <span>
-            Dish <span className="deck-progress-count">{safeIdx + 1}</span> of{' '}
-            {items.length} · {assignedCount} assigned
+            <span className="deck-progress-count">
+              {safeIdx + 1} / {items.length}
+            </span>{' '}
+            · {assignedCount} assigned
           </span>
           <div className="deck-meta-actions">
-            <button
-              type="button"
-              className="deck-add-toggle-btn"
-              onClick={() => setAddingDish((v) => !v)}
-            >
-              {addingDish ? 'Cancel' : '+ Add'}
-            </button>
-            <button
-              type="button"
-              className={`deck-items-drawer-btn${showAllItems ? ' active' : ''}`}
-              aria-label="View all scanned items"
-              title="View all items"
-              onClick={() => setShowAllItems(true)}
-            >
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+            {addingDish ? (
+              <button
+                type="button"
+                className="deck-add-toggle-btn"
+                onClick={() => setAddingDish(false)}
               >
-                <line x1="8" y1="6" x2="21" y2="6" />
-                <line x1="8" y1="12" x2="21" y2="12" />
-                <line x1="8" y1="18" x2="21" y2="18" />
-                <circle cx="4" cy="6" r="1" fill="currentColor" stroke="none" />
-                <circle cx="4" cy="12" r="1" fill="currentColor" stroke="none" />
-                <circle cx="4" cy="18" r="1" fill="currentColor" stroke="none" />
-              </svg>
-              <span>All</span>
-            </button>
+                Cancel
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={`deck-items-drawer-btn${showAllItems ? ' active' : ''}`}
+                aria-label="View all scanned items"
+                title="View all items"
+                onClick={() => setShowAllItems(true)}
+              >
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <line x1="8" y1="6" x2="21" y2="6" />
+                  <line x1="8" y1="12" x2="21" y2="12" />
+                  <line x1="8" y1="18" x2="21" y2="18" />
+                  <circle cx="4" cy="6" r="1" fill="currentColor" stroke="none" />
+                  <circle cx="4" cy="12" r="1" fill="currentColor" stroke="none" />
+                  <circle cx="4" cy="18" r="1" fill="currentColor" stroke="none" />
+                </svg>
+                <span>All</span>
+              </button>
+            )}
           </div>
         </div>
         <div className="deck-progress-track">
@@ -752,10 +757,9 @@ export default function DeckView({
               })()}
             </div>
             <div className="deck-card-top">
-              <span className="deck-card-index">
-                {safeIdx + 2} of {items.length}
-              </span>
-              {nextAllSelected && <span className="deck-shared-stamp">Shared</span>}
+              <div className="deck-card-tags">
+                {nextAllSelected && <span className="deck-shared-stamp">Shared</span>}
+              </div>
             </div>
             <div className="deck-card-center">
               <div className="deck-card-name">{nextItem.name}</div>
@@ -877,11 +881,7 @@ export default function DeckView({
             )}
 
           <div className="deck-card-top">
-            <span className="deck-card-index">
-              {safeIdx + 1} of {items.length}
-            </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              {allSelected && <span className="deck-shared-stamp">Shared</span>}
+            <div className="deck-card-tags">
               {((currentItem.taxPct || 0) > 5 || currentItem.isAlcohol) && (
                 <span className="deck-vat-pill">
                   <AlcoholGlassIcon size={11} />
@@ -892,71 +892,35 @@ export default function DeckView({
                   </span>
                 </span>
               )}
-              {expectedUnits > 1 && (
-                <span
-                  className={`deck-unit-pill${
-                    Math.abs(assignedUnits - expectedUnits) < 0.02 ? ' matched' : ''
-                  }`}
-                >
-                  {formatQtyNum(assignedUnits)}/{expectedUnits} qty
-                </span>
-              )}
-              <button
-                type="button"
-                className={`deck-card-action-btn${isEditingDish ? ' active' : ''}`}
-                aria-label={isEditingDish ? 'Done editing dish' : 'Edit dish name and price'}
-                title={isEditingDish ? 'Done' : 'Edit dish'}
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (isEditingDish) commitDishEdit();
-                  else openDishEdit();
-                }}
-              >
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M12 20h9" />
-                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                className={`deck-card-action-btn${isEditingPeople ? ' active' : ''}`}
-                aria-label="Edit people names"
-                title="Edit people names"
-                onPointerDown={(e) => e.stopPropagation()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsEditingPeople((v) => !v);
-                }}
-              >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-              </button>
+              {allSelected && <span className="deck-shared-stamp">Shared</span>}
             </div>
+            <button
+              type="button"
+              className={`deck-card-action-btn${isEditingDish ? ' active' : ''}`}
+              aria-label={isEditingDish ? 'Done editing dish' : 'Edit dish name and price'}
+              title={isEditingDish ? 'Done' : 'Edit dish'}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (isEditingDish) commitDishEdit();
+                else openDishEdit();
+              }}
+            >
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+            </button>
           </div>
 
           <div className="deck-card-center">
@@ -1044,8 +1008,21 @@ export default function DeckView({
             ) : (
               <>
                 <div className="deck-card-name">{currentItem.name}</div>
-                <div className="deck-card-price">
-                  {formatINR(currentItem.price, 0)}
+                <div className="deck-card-price-row">
+                  <div className="deck-card-price">
+                    {formatINR(currentItem.price, 0)}
+                  </div>
+                  {expectedUnits > 1 && (() => {
+                    const qtyMatched = Math.abs(assignedUnits - expectedUnits) < 0.02;
+                    return (
+                      <span
+                        className={`deck-unit-pill${qtyMatched ? ' matched' : ''}`}
+                      >
+                        {formatQtyNum(assignedUnits)}/{expectedUnits}{' '}
+                        {qtyMatched ? '✓' : 'qty'}
+                      </span>
+                    );
+                  })()}
                 </div>
               </>
             )}
@@ -1139,10 +1116,9 @@ export default function DeckView({
               })}
             </div>
             <div className="deck-card-top">
-              <span className="deck-card-index">
-                {safeIdx} of {items.length}
-              </span>
-              {prevAllSelected && <span className="deck-shared-stamp">Shared</span>}
+              <div className="deck-card-tags">
+                {prevAllSelected && <span className="deck-shared-stamp">Shared</span>}
+              </div>
             </div>
             <div className="deck-card-center">
               <div className="deck-card-name">{prevItem.name}</div>
@@ -1156,9 +1132,37 @@ export default function DeckView({
 
       {/* Person Picker Pad */}
       <div className="deck-pad-head">
-        <span className="deck-pad-label">
-          {isEditingPeople ? 'Edit names' : 'Who ate this?'}
-        </span>
+        <div className="deck-pad-title-group">
+          <span className="deck-pad-label">
+            {isEditingPeople ? 'Edit people' : 'Who ate this?'}
+          </span>
+          {!isEditingPeople && (
+            <button
+              type="button"
+              className="deck-people-edit-btn"
+              aria-label="Edit people names"
+              title="Edit people"
+              onClick={() => setIsEditingPeople(true)}
+            >
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </button>
+          )}
+        </div>
         {isEditingPeople ? (
           <button
             type="button"
@@ -1167,12 +1171,15 @@ export default function DeckView({
           >
             Done
           </button>
-        ) : (
-          <div className="deck-pad-actions">
-            {expectedUnits > 1 &&
-              assignedUnits > 0 &&
-              expectedUnits - assignedUnits > 0.01 &&
-              activePeopleOnCurrent.length < people.length && (
+        ) : (() => {
+          const showShareRest =
+            expectedUnits > 1 &&
+            assignedUnits > 0 &&
+            expectedUnits - assignedUnits > 0.01 &&
+            activePeopleOnCurrent.length < people.length;
+          return (
+            <div className="deck-pad-actions">
+              {showShareRest && (
                 <button
                   type="button"
                   className="deck-share-rest-btn"
@@ -1181,20 +1188,23 @@ export default function DeckView({
                   Share rest ({formatQtyNum(expectedUnits - assignedUnits)})
                 </button>
               )}
-            <button
-              type="button"
-              className={`deck-everyone-btn${allSelected ? ' active' : ''}`}
-              onClick={handleEveryone}
-            >
-              {allSelected && (
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-              )}
-              <span>{allSelected ? 'Everyone' : 'Everyone shared'}</span>
-            </button>
-          </div>
-        )}
+              <button
+                type="button"
+                className={`deck-everyone-btn${allSelected ? ' active' : ''}`}
+                onClick={handleEveryone}
+              >
+                {allSelected && (
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                )}
+                <span>
+                  {allSelected || showShareRest ? 'Everyone' : 'Everyone shared'}
+                </span>
+              </button>
+            </div>
+          );
+        })()}
       </div>
 
       <div

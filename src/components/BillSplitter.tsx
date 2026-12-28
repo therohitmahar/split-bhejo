@@ -153,6 +153,7 @@ export default function BillSplitter() {
   // Photos & scanning modal
   const [uploadedPhotos, setUploadedPhotos] = useState<UploadedPhoto[]>([]);
   const uploadedFilesRef = useRef<File[]>([]);
+  const scanRunIdRef = useRef<number>(0);
   const [lightboxPhoto, setLightboxPhoto] = useState<UploadedPhoto | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [printedSubtotalCheck, setPrintedSubtotalCheck] = useState<number | null>(null);
@@ -199,34 +200,6 @@ export default function BillSplitter() {
       modalAutoCloseTimerRef.current = null;
     }
     setModalAutoAdvancing(false);
-  };
-
-  const isModalInputActive = () => {
-    const dlg = scanDialogRef.current;
-    const active = document.activeElement;
-    if (!dlg || !active) return false;
-    return (
-      dlg.contains(active) &&
-      (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA')
-    );
-  };
-
-  const scheduleModalAutoAdvance = () => {
-    cancelModalAutoAdvance();
-    if (isModalInputActive()) return;
-    setModalAutoAdvancing(true);
-    modalAutoCloseTimerRef.current = setTimeout(() => {
-      modalAutoCloseTimerRef.current = null;
-      if (isModalInputActive()) {
-        setModalAutoAdvancing(false);
-        return;
-      }
-      setModalAutoAdvancing(false);
-      setScanModalState((s) => {
-        if (s.foundCount > 0) triggerBillTear(s.foundCount);
-        return { ...s, open: false };
-      });
-    }, 900);
   };
 
   // Drag & Drop state
@@ -758,6 +731,7 @@ export default function BillSplitter() {
       ? [...uploadedFilesRef.current, ...incoming].slice(0, 4)
       : incoming.slice(0, 4);
     uploadedFilesRef.current = files;
+    const runId = ++scanRunIdRef.current;
 
     markBillInteraction();
     setScanError(null);
@@ -784,8 +758,10 @@ export default function BillSplitter() {
 
     try {
       const scanRes = await scanReceiptPhotos(files, (msg, pct) => {
+        if (runId !== scanRunIdRef.current) return;
         setScanModalState((prev) => ({ ...prev, message: msg, progress: pct }));
       });
+      if (runId !== scanRunIdRef.current) return;
 
       if (scanRes.items.length > 0) {
         const newItems: BillItem[] = scanRes.items.map((e) => ({
@@ -826,10 +802,6 @@ export default function BillSplitter() {
           foundCount: newItems.length,
         });
         navigateToPage('deck');
-        // UX rule: if user already picked people count and is NOT typing in an input, auto-advance smoothly
-        if (modalCountPickedRef.current && !isModalInputActive()) {
-          scheduleModalAutoAdvance();
-        }
       } else {
         setScanModalState((prev) => ({ ...prev, open: false, scanning: false }));
         setScanError(
@@ -837,6 +809,7 @@ export default function BillSplitter() {
         );
       }
     } catch {
+      if (runId !== scanRunIdRef.current) return;
       setScanModalState((prev) => ({ ...prev, open: false, scanning: false }));
       setScanError(
         'Something went wrong reading that photo. Try again, or add items below one by one.'
@@ -2825,7 +2798,6 @@ export default function BillSplitter() {
                 <button
                   type="button"
                   className="modal-add-photo-btn"
-                  disabled={scanModalState.scanning}
                   onClick={() => fileInputRef.current?.click()}
                 >
                   + Add another photo
@@ -2833,7 +2805,6 @@ export default function BillSplitter() {
                 <button
                   type="button"
                   className="modal-add-photo-btn modal-camera-btn"
-                  disabled={scanModalState.scanning}
                   aria-label="Snap another photo with camera"
                   title="Open camera"
                   onClick={() => cameraInputRef.current?.click()}
@@ -2872,9 +2843,7 @@ export default function BillSplitter() {
                 onClick={() => {
                   setPeopleCount(n);
                   modalCountPickedRef.current = true;
-                  if (!scanModalState.scanning && scanModalState.foundCount > 0) {
-                    scheduleModalAutoAdvance();
-                  }
+                  cancelModalAutoAdvance();
                 }}
               >
                 {n}

@@ -236,18 +236,6 @@
   background: var(--ink-dark-wash, color-mix(in srgb, var(--ink-color, #2563eb) 32%, var(--card-surface)));
 }
 
-[data-theme='dark'] .deck-unit-pill {
-  background: rgba(245, 158, 11, 0.16);
-  border-color: rgba(251, 191, 36, 0.36);
-  color: #fcd34d;
-}
-
-[data-theme='dark'] .deck-unit-pill.matched {
-  background: var(--stamp-green-bg);
-  border-color: var(--stamp-green-border);
-  color: var(--stamp-green);
-}
-
 .deck-ink-drop.active {
   opacity: 1;
   transition: clip-path 520ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -979,9 +967,9 @@
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #fdf3e7;
-  border: 1px solid #ecc99b;
-  color: #9a5708;
+  background: var(--stamp-amber-bg);
+  border: 1px solid var(--stamp-amber-border);
+  color: var(--stamp-amber);
 }
 
 .deck-unit-pill.matched {
@@ -1470,13 +1458,52 @@
   gap: 4px;
   font-family: var(--font-mono), monospace;
   font-size: 10.5px;
-  font-weight: 700;
-  color: var(--stamp-amber);
-  background: var(--stamp-amber-bg);
-  border: 1px solid var(--stamp-amber-border);
+  font-weight: 600;
+  color: var(--ink-secondary);
+  background: var(--paper-slip);
+  border: 1px solid var(--paper-border);
   padding: 2px 7px;
   border-radius: 999px;
   letter-spacing: 0.01em;
+}
+
+.deck-card-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  flex-wrap: wrap;
+}
+
+.deck-card-price-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+
+.deck-pad-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.deck-people-edit-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: var(--paper-slip);
+  border: 1px solid var(--paper-border);
+  color: var(--ink-secondary);
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.deck-people-edit-btn:hover,
+.deck-people-edit-btn:active {
+  color: var(--ink);
+  border-color: var(--ink-tertiary);
 }
 
 .deck-tax-pills {
