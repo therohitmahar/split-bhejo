@@ -468,9 +468,9 @@ input:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 4px 11px 4px 4px;
+  padding: 3px 9px 3px 4px;
   min-height: 36px;
-  border-radius: 999px;
+  border-radius: 6px;
   border: 1px solid var(--paper-border);
   background: var(--paper);
   font-size: 12.5px;
@@ -480,10 +480,10 @@ input:focus-visible {
 }
 
 .photo-thumb-btn img {
-  width: 26px;
+  width: 20px;
   height: 26px;
   object-fit: cover;
-  border-radius: 50%;
+  border-radius: 3px;
 }
 
 .scan-error-banner {
@@ -523,7 +523,7 @@ input:focus-visible {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--paper-glass);
   backdrop-filter: blur(8px);
   padding: 11px 14px 12px;
   border-bottom: 1px solid var(--paper-divider);
@@ -1185,8 +1185,8 @@ input:focus-visible {
   font-family: var(--font-mono), monospace;
   font-size: 12px;
   font-weight: 600;
-  padding: 5px 9px;
-  border-radius: 999px;
+  padding: 4px 8px;
+  border-radius: 5px;
   white-space: nowrap;
   background: var(--stamp-green-bg);
   border: 1px solid var(--stamp-green-border);
@@ -2772,10 +2772,10 @@ dialog.app-dialog::backdrop {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 5px 11px;
+  padding: 5px 10px;
   min-height: 34px;
-  border-radius: 999px;
-  border: 1.5px dashed var(--paper-border);
+  border-radius: 6px;
+  border: 1px dashed var(--paper-border);
   background: var(--paper);
   font-size: 12px;
   font-weight: 600;
@@ -3312,8 +3312,11 @@ dialog.app-dialog::backdrop {
 .modal-done-btn.ready {
   background: var(--stamp-green);
   color: #ffffff;
-  box-shadow: 0 6px 18px rgba(21, 122, 75, 0.28);
   animation: modalReadyPop 420ms var(--ease-out);
+}
+
+[data-theme='dark'] .modal-done-btn.ready {
+  color: #0b1f13;
 }
 
 @keyframes modalReadyPop {
@@ -3783,7 +3786,7 @@ dialog.lightbox {
 .bill-tear-paper {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, #ffffff 0%, #f7f5ef 100%);
+  background: linear-gradient(180deg, var(--paper) 0%, var(--paper-slip) 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3959,13 +3962,13 @@ dialog.lightbox {
   color-scheme: dark;
 }
 
-/* Collapsible Bill & Tax Verification Breakdown */
+/* Collapsible Bill & Tax Verification Breakdown — flat thermal receipt ledger */
 .bill-verify-box {
   margin-top: 12px;
-  border: 1px solid var(--paper-border);
-  border-radius: var(--radius-md);
-  background: var(--paper-slip);
-  overflow: hidden;
+  border: none;
+  border-top: 1px dashed var(--paper-border);
+  border-radius: 0;
+  background: transparent;
 }
 
 .bill-verify-toggle {
@@ -3974,7 +3977,7 @@ dialog.lightbox {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 10px 12px;
+  padding: 10px 0 4px;
   background: transparent;
   color: var(--ink);
   font-size: 12.5px;
@@ -3999,7 +4002,7 @@ dialog.lightbox {
   font-size: 11px;
   font-weight: 600;
   padding: 2px 7px;
-  border-radius: 999px;
+  border-radius: 5px;
   background: var(--paper);
   border: 1px solid var(--paper-border);
   color: var(--ink-secondary);
@@ -4007,13 +4010,13 @@ dialog.lightbox {
 
 .bill-verify-badge.verified {
   background: var(--stamp-green-bg);
-  border-color: color-mix(in srgb, var(--stamp-green) 30%, transparent);
+  border-color: var(--stamp-green-border);
   color: var(--stamp-green);
 }
 
 .bill-verify-badge.warn {
   background: var(--stamp-amber-bg);
-  border-color: color-mix(in srgb, var(--stamp-amber) 35%, transparent);
+  border-color: var(--stamp-amber-border);
   color: var(--stamp-amber);
 }
 
@@ -4028,8 +4031,7 @@ dialog.lightbox {
 }
 
 .bill-verify-panel {
-  border-top: 1px dashed var(--paper-divider);
-  padding: 10px 12px 12px;
+  padding: 8px 0 2px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -4063,10 +4065,11 @@ dialog.lightbox {
 
 .bill-verify-subblock {
   margin-top: 4px;
-  padding: 6px 8px;
-  border-radius: var(--radius-sm);
-  background: var(--paper);
-  border: 1px solid var(--paper-border);
+  padding: 4px 0 2px 10px;
+  border: none;
+  border-left: 2px solid var(--paper-border);
+  border-radius: 0;
+  background: transparent;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -4094,7 +4097,7 @@ dialog.lightbox {
   gap: 3px;
   margin-left: 6px;
   padding: 1px 6px;
-  border-radius: 999px;
+  border-radius: 5px;
   font-family: var(--font-mono), monospace;
   font-size: 10px;
   font-weight: 600;

@@ -61,6 +61,58 @@ function AlcoholGlassIcon({ size = 11 }: { size?: number }) {
   );
 }
 
+function MinusIcon({ size = 11 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <line x1="5" y1="12" x2="19" y2="12" />
+    </svg>
+  );
+}
+
+function PlusIcon({ size = 11 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  );
+}
+
+function CheckIcon({ size = 11 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  );
+}
+
 function PointerHandIcon() {
   return (
     <svg
@@ -546,8 +598,7 @@ export default function DeckView({
               How much did you actually pay?
             </h3>
             <p className="deck-paid-step-sub">
-              Include any app discount, GST, or tip — we&apos;ll scale every
-              friend&apos;s share fairly.
+              After discounts, GST, or tip. Shares scale proportionally.
             </p>
 
             <div className="paid-hero-field deck-paid-step-field">
@@ -1018,8 +1069,10 @@ export default function DeckView({
                       <span
                         className={`deck-unit-pill${qtyMatched ? ' matched' : ''}`}
                       >
-                        {formatQtyNum(assignedUnits)}/{expectedUnits}{' '}
-                        {qtyMatched ? '✓' : 'qty'}
+                        <span>
+                          {formatQtyNum(assignedUnits)}/{expectedUnits}
+                        </span>
+                        {qtyMatched ? <CheckIcon size={10} /> : <span>qty</span>}
                       </span>
                     );
                   })()}
@@ -1031,9 +1084,7 @@ export default function DeckView({
           {(activePeopleOnCurrent.length === 0 || (!hasSwipedOnce && safeIdx === 0)) && (
             <div className="deck-card-footer">
               {activePeopleOnCurrent.length === 0 ? (
-                <span className="deck-unassigned-hint">
-                  Tap who had this dish below
-                </span>
+                <span className="deck-unassigned-hint">Unassigned</span>
               ) : (
                 <span />
               )}
@@ -1193,14 +1244,8 @@ export default function DeckView({
                 className={`deck-everyone-btn${allSelected ? ' active' : ''}`}
                 onClick={handleEveryone}
               >
-                {allSelected && (
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
-                )}
-                <span>
-                  {allSelected || showShareRest ? 'Everyone' : 'Everyone shared'}
-                </span>
+                {allSelected && <CheckIcon size={12} />}
+                <span>Everyone</span>
               </button>
             </div>
           );
@@ -1313,7 +1358,7 @@ export default function DeckView({
                       }
                     }}
                   >
-                    −
+                    <MinusIcon size={11} />
                   </span>
                   <span className="deck-qty-val" style={{ color: p.color }}>
                     {formatQtyNum(qty)}×
@@ -1340,7 +1385,7 @@ export default function DeckView({
                       }
                     }}
                   >
-                    +
+                    <PlusIcon size={11} />
                   </span>
                 </span>
               )}
@@ -1354,7 +1399,8 @@ export default function DeckView({
             className="deck-add-person-tile"
             onClick={onAddPerson}
           >
-            + Person
+            <PlusIcon size={12} />
+            <span>Person</span>
           </button>
         )}
       </div>
@@ -1375,7 +1421,7 @@ export default function DeckView({
           onClick={() => goNext()}
         >
           {!hasSelection
-            ? 'Pick a person above'
+            ? 'Select who ate this'
             : safeIdx + 1 >= items.length
             ? 'See final split'
             : 'Next dish'}
@@ -1495,7 +1541,8 @@ export default function DeckView({
                   setAddingDish(true);
                 }}
               >
-                + Add missing item
+                <PlusIcon size={12} />
+                <span>Add missing item</span>
               </button>
             </div>
           </div>

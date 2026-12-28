@@ -1288,7 +1288,7 @@ export default function BillSplitter() {
               <div className="landing-hero">
                 <h1 className="landing-title">Pay for what you ate.</h1>
                 <p className="landing-sub">
-                  Discounts and taxes handled automatically. Free, no sign-up.
+                  Discounts, GST, and shared dishes handled automatically.
                 </p>
 
                 <LandingDemo />
@@ -2800,7 +2800,19 @@ export default function BillSplitter() {
                   className="modal-add-photo-btn"
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  + Add another photo
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 5v14M5 12h14" />
+                  </svg>
+                  <span>Add photo</span>
                 </button>
                 <button
                   type="button"
@@ -2830,9 +2842,6 @@ export default function BillSplitter() {
 
         <div className="scan-modal-body">
           <h2 className="scan-modal-title">How many people are splitting?</h2>
-          <p className="scan-modal-sub">
-            You can add names now or later.
-          </p>
 
           <div className="quick-count-grid">
             {[2, 3, 4, 5, 6].map((n) => (
@@ -2852,11 +2861,12 @@ export default function BillSplitter() {
           </div>
 
           <div className="modal-stepper-row">
-            <span>More or fewer?</span>
+            <span>Exact count</span>
             <div className="people-stepper">
               <button
                 type="button"
                 className="stepper-btn"
+                aria-label="Remove last person"
                 disabled={people.length <= 1}
                 onClick={() => {
                   setPeopleCount(people.length - 1);
@@ -2864,7 +2874,9 @@ export default function BillSplitter() {
                   cancelModalAutoAdvance();
                 }}
               >
-                −
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
               </button>
               <span className="stepper-count">
                 {people.length} {people.length === 1 ? 'person' : 'people'}
@@ -2872,13 +2884,16 @@ export default function BillSplitter() {
               <button
                 type="button"
                 className="stepper-btn"
+                aria-label="Add a person"
                 onClick={() => {
                   setPeopleCount(people.length + 1);
                   modalCountPickedRef.current = true;
                   cancelModalAutoAdvance();
                 }}
               >
-                +
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
               </button>
             </div>
           </div>
