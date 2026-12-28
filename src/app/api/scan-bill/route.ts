@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isLikelyAlcoholItem } from '@/lib/split';
 
 export interface ExtractedItem {
   name: string;
@@ -33,7 +34,7 @@ function checkRateLimit(ip: string): boolean {
   return true;
 }
 
-const EXTRACTION_PROMPT = `You are a precision restaurant bill reader. Extract EVERY food, drink, and add-on line item from the uploaded receipt image(s), plus the printed subtotal and final bill total.
+const EXTRACTION_PROMPT = `You are a precision restaurant bill reader. Extract EVERY food, drink, and add-on line item from the uploaded receipt image(s), plus the printed subtotal, tax rates, and final bill total.
 
 CRITICAL RULES:
 1. Keep EVERY separate line item even when the SAME item appears multiple times on the bill (for example, 3 separate rounds of the same drink on different lines — keep all 3 lines!). Only deduplicate if multiple photos overlap the exact same section of one bill.
@@ -43,18 +44,26 @@ CRITICAL RULES:
    - If Qty is 1, omit "(x1)" from the name.
 3. Keep paid add-on / modifier lines (like "Add Chicken 110", "Add Sprite 45", "Add Soda 40") as their own line items with their exact Amount.
 4. Read item names carefully letter-by-letter — do NOT guess or invent dish names.
-5. Exclude taxes (CGST, SGST, IGST, VAT), service charge, round-off, subtotal, and grand total from the "items" array.
-6. Read the tax section on the bill (e.g., CGST 2.5% + SGST 2.5% = 5% on food/non-alcoholic items; VAT 10% or 20% on alcoholic drinks) and set "taxPct" on EVERY item accordingly (use 0 if prices are tax-inclusive or no taxes are listed).
+5. Exclude taxes (CGST, SGST, IGST, VAT), service charge, round-off, discounts, subtotal, and grand total from the "items" array.
+6. Read the tax summary at the bottom of the bill VERY CAREFULLY and set "taxPct" on EVERY item to its OWN tax rate:
+   - Food, starters, mains, desserts, mocktails, soft drinks, water, and mixers (like Add Soda / Add Sprite / Tonic) get the food GST rate (CGST% + SGST%, typically 5).
+   - Alcoholic drinks (beer, wine, whisky, rum, vodka, gin, tequila, cocktails, shots, pegs, 30ml/60ml, draught, pints, etc.) get ONLY the printed liquor VAT rate (e.g. 10 for VAT @ 10%, 20 for VAT @ 20%). NEVER apply alcohol VAT to food or non-alcoholic items, and NEVER apply food GST to alcohol unless the bill explicitly does.
+   - Do NOT fold Service Charge, Discounts, or Round-Off into "taxPct".
+   - If prices are tax-inclusive and no separate tax lines appear on the bill, set "taxPct": 0.
 7. Extract:
+   - "foodTaxPct": total printed food GST percentage (e.g. 5 for 2.5% CGST + 2.5% SGST, or null if not shown).
+   - "alcoholTaxPct": printed alcohol/liquor VAT percentage (e.g. 10 for 10% VAT, or null if no VAT line is shown).
    - "printedSubtotal": the printed Sub Total before taxes (number or null if not visible).
    - "printedTotal": the final payable Grand Total / Bill Total (rounded if shown, number or null if not visible).
 8. VERIFY BEFORE ANSWERING:
-   - sum(items.price) must equal printedSubtotal.
-   - sum(items.price * (1 + items.taxPct / 100)) must equal printedTotal (within rounding).
+   - sum(items.price) should match printedSubtotal (if visible).
+   - Each alcoholic drink's taxPct should match alcoholTaxPct, and each food/non-alcoholic item's taxPct should match foodTaxPct.
 
 Return ONLY valid JSON in this exact format:
 {
   "items": [{"name": "Item Name", "qty": 1, "price": 320, "taxPct": 5}],
+  "foodTaxPct": 5,
+  "alcoholTaxPct": 10,
   "printedSubtotal": 6605,
   "printedTotal": 7049
 }`;
@@ -73,6 +82,8 @@ function sanitizeScanResult(raw: unknown): ScanResponse {
     items?: unknown;
     printedSubtotal?: unknown;
     printedTotal?: unknown;
+    foodTaxPct?: unknown;
+    alcoholTaxPct?: unknown;
   };
   const list = Array.isArray(obj.items) ? obj.items : [];
 
@@ -107,6 +118,51 @@ function sanitizeScanResult(raw: unknown): ScanResponse {
     });
   }
 
+  const sub = Number(obj.printedSubtotal);
+  const tot = Number(obj.printedTotal);
+  const printedSubtotal =
+    Number.isFinite(sub) && sub > 0 ? Math.round(sub * 100) / 100 : null;
+  const printedTotal =
+    Number.isFinite(tot) && tot > 0 ? Math.round(tot * 100) / 100 : null;
+
+  const parsedFoodTax = Number(obj.foodTaxPct);
+  const parsedAlcoholTax = Number(obj.alcoholTaxPct);
+  const foodTaxPct =
+    Number.isFinite(parsedFoodTax) && parsedFoodTax > 0 && parsedFoodTax <= 30
+      ? Math.round(parsedFoodTax * 100) / 100
+      : null;
+  const alcoholTaxPct =
+    Number.isFinite(parsedAlcoholTax) && parsedAlcoholTax > 0 && parsedAlcoholTax <= 50
+      ? Math.round(parsedAlcoholTax * 100) / 100
+      : null;
+
+  // Repair per-item taxes when the bill explicitly has alcohol VAT vs food GST:
+  // ensures alcohol items always receive the printed VAT rate (e.g. 10%) and food/mixers
+  // receive the food GST rate (e.g. 5%), even if the vision model mislabeled an item.
+  const inferredRates = Array.from(
+    new Set(rawItems.map((it) => it.taxPct).filter((t) => t > 0))
+  ).sort((a, b) => a - b);
+  const effectiveFoodTax = foodTaxPct ?? (inferredRates.length > 0 ? inferredRates[0] : null);
+  const effectiveAlcoholTax =
+    alcoholTaxPct ??
+    (inferredRates.length > 1 ? inferredRates[inferredRates.length - 1] : null);
+
+  if (effectiveAlcoholTax !== null) {
+    for (const it of rawItems) {
+      if (isLikelyAlcoholItem(it.baseName)) {
+        if (it.taxPct === 0 || (effectiveFoodTax !== null && Math.abs(it.taxPct - effectiveFoodTax) < 0.1)) {
+          it.taxPct = effectiveAlcoholTax;
+        }
+      } else if (effectiveFoodTax !== null && it.taxPct === 0) {
+        it.taxPct = effectiveFoodTax;
+      }
+    }
+  } else if (effectiveFoodTax !== null) {
+    for (const it of rawItems) {
+      if (it.taxPct === 0) it.taxPct = effectiveFoodTax;
+    }
+  }
+
   // Club repeated orders of the exact same item (same name + same unit rate + same tax rate)
   const merged: { baseName: string; qty: number; price: number; taxPct: number }[] = [];
   for (const it of rawItems) {
@@ -125,24 +181,30 @@ function sanitizeScanResult(raw: unknown): ScanResponse {
     }
   }
 
-  const sub = Number(obj.printedSubtotal);
-  const tot = Number(obj.printedTotal);
-  const printedSubtotal =
-    Number.isFinite(sub) && sub > 0 ? Math.round(sub * 100) / 100 : null;
-  const printedTotal =
-    Number.isFinite(tot) && tot > 0 ? Math.round(tot * 100) / 100 : null;
-
-  // Verify extracted per-item taxes reconcile with printedTotal before trusting them
+  // Keep per-item taxes whenever the bill has separate taxes (even when Service Charge,
+  // discounts, or missing Grand Total mean taxedSum != printedTotal).
+  // Only drop taxes if the bill is clearly tax-inclusive (printedSubtotal == printedTotal
+  // and no separate food/alcohol tax rates were printed).
+  const rawSum = merged.reduce((acc, m) => acc + m.price, 0);
   const taxedSum = merged.reduce((acc, m) => acc + m.price * (1 + m.taxPct / 100), 0);
   const hasAnyTax = merged.some((m) => m.taxPct > 0);
+  const clearlyTaxInclusive =
+    foodTaxPct === null &&
+    alcoholTaxPct === null &&
+    printedSubtotal !== null &&
+    printedTotal !== null &&
+    Math.abs(printedSubtotal - printedTotal) <= 2 &&
+    Math.abs(rawSum - printedTotal) <= 2;
+
+  const keepTaxes = hasAnyTax && !clearlyTaxInclusive;
   const taxVerified =
-    hasAnyTax && printedTotal !== null && Math.abs(taxedSum - printedTotal) <= 3;
+    keepTaxes && printedTotal !== null && Math.abs(taxedSum - printedTotal) <= 3;
 
   const items: ExtractedItem[] = merged.map((m) => ({
     name: m.qty > 1 ? `${m.baseName} (x${m.qty})` : m.baseName,
     price: m.price,
     qty: m.qty,
-    taxPct: taxVerified ? m.taxPct : 0,
+    taxPct: keepTaxes ? m.taxPct : 0,
   }));
 
   return {

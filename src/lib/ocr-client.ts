@@ -1,3 +1,5 @@
+import { isLikelyAlcoholItem } from '@/lib/split';
+
 export interface ScannedItem {
   name: string;
   price: number;
@@ -67,8 +69,27 @@ function parseReceiptText(rawText: string): ScanResult {
   const extracted: ScannedItem[] = [];
   let printedSubtotal: number | null = null;
   let printedTotal: number | null = null;
+  let cgstPct = 0;
+  let sgstPct = 0;
+  let vatPct = 0;
 
   for (const line of lines) {
+    const cgstMatch = line.match(/cgst\s*[@:]?\s*(\d+(?:\.\d+)?)\s*%/i);
+    if (cgstMatch) {
+      const val = parseFloat(cgstMatch[1]);
+      if (Number.isFinite(val) && val > 0 && val <= 25) cgstPct = Math.max(cgstPct, val);
+    }
+    const sgstMatch = line.match(/sgst\s*[@:]?\s*(\d+(?:\.\d+)?)\s*%/i);
+    if (sgstMatch) {
+      const val = parseFloat(sgstMatch[1]);
+      if (Number.isFinite(val) && val > 0 && val <= 25) sgstPct = Math.max(sgstPct, val);
+    }
+    const vatMatch = line.match(/\bvat\s*[@:]?\s*(\d+(?:\.\d+)?)\s*%/i);
+    if (vatMatch) {
+      const val = parseFloat(vatMatch[1]);
+      if (Number.isFinite(val) && val > 0 && val <= 50) vatPct = Math.max(vatPct, val);
+    }
+
     const totalMatch = line.match(
       /(?:grand\s*total|bill\s*total(?:\s*\(rounded\))?|net\s*total)\s*[:\-]?\s*(?:₹|Rs\.?|INR)?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d+(?:\.\d{1,2})?)/i
     );
@@ -107,6 +128,18 @@ function parseReceiptText(rawText: string): ScanResult {
 
     extracted.push({ name, price });
   }
+
+  const foodTaxPct = cgstPct + sgstPct;
+  if (foodTaxPct > 0 || vatPct > 0) {
+    for (const item of extracted) {
+      if (vatPct > 0 && isLikelyAlcoholItem(item.name)) {
+        item.taxPct = vatPct;
+      } else if (foodTaxPct > 0) {
+        item.taxPct = foodTaxPct;
+      }
+    }
+  }
+
   return { items: extracted, printedSubtotal, printedTotal };
 }
 

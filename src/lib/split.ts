@@ -153,6 +153,33 @@ export function formatINR(n: number, decimals = 0): string {
   );
 }
 
+const NON_ALCOHOL_OVERRIDE_RE =
+  /\b(virgin|non[-\s]?alcoholic|zero\s*%|0%|mocktail|add\s+(?:soda|sprite|coke|cola|tonic|ginger|water|ice|lime)|mineral\s*water|packaged\s*water)\b/i;
+
+const ALCOHOL_ITEM_RE =
+  /\b(30\s*ml|45\s*ml|60\s*ml|90\s*ml|180\s*ml|330\s*ml|500\s*ml|650\s*ml|750\s*ml|pint|pitcher|tower|draught|draft|peg|shot|shots|liquor|alcohol|beer|lager|pale\s*ale|wheat\s*ale|craft\s*ale|ipa|stout|cider|whisky|whiskey|scotch|bourbon|single\s*malt|rum|vodka|gin|tequila|mezcal|brandy|cognac|wine|sangria|champagne|prosecco|cocktail|mojito|margarita|martini|negroni|old\s*fashioned|whiskey\s*sour|whisky\s*sour|daiquiri|cosmopolitan|aperol|spritz|liit|long\s*island|gin\s*&\s*tonic|g&t|mimosa|bellini|paloma|caipirinha|michelada|jagerbomb|kamikaze|b-?52|kingfisher|bira|hoegaarden|budweiser|corona|heineken|carlsberg|tuborg|simba|white\s*owl|amstel|stella\s*artois|asahi|peroni|guinness|absolut|smirnoff|grey\s*goose|belvedere|ketel\s*one|ciroc|sky+y|havana\s*club|bacardi|old\s*monk|captain\s*morgan|malibu|jameson|jack\s*daniel'?s?|jim\s*beam|johnnie\s*walker|black\s*label|red\s*label|double\s*black|chivas|ballantine'?s?|glenfiddich|glenlivet|glenn?morangie|macallan|monkey\s*shoulder|talisker|lagavulin|laphroaig|teacher'?s?|100\s*pipers|black\s*dog|vat\s*69|blenders\s*pride|antiquity|signature|royal\s*stag|indri|amrut|paul\s*john|tanqueray|bombay\s*sapphire|hendrick'?s?|beefeater|gordon'?s?|greater\s*than|hapusa|jaisalmer|stranger\s*&\s*sons|malfy|roku|jose\s*cuervo|patron|don\s*julio|camino|sauza|olmeca|jagermeister|baileys|kahlua|cointreau|campari|sula|fratelli|jacob'?s?\s*creek|york|grover|krsma|chandon|moet)\b/i;
+
+export function isLikelyAlcoholItem(name: string): boolean {
+  const cleaned = name.replace(/\s*\(x\d+\)\s*$/i, '').trim();
+  if (!cleaned) return false;
+  if (NON_ALCOHOL_OVERRIDE_RE.test(cleaned)) return false;
+  return ALCOHOL_ITEM_RE.test(cleaned);
+}
+
+export function inferBillTaxRates(items: BillItem[]): {
+  foodTaxPct: number;
+  alcoholTaxPct: number;
+} {
+  const rates = items
+    .map((it) => Number(it.taxPct) || 0)
+    .filter((t) => t > 0);
+  if (rates.length === 0) return { foodTaxPct: 0, alcoholTaxPct: 0 };
+  const unique = Array.from(new Set(rates)).sort((a, b) => a - b);
+  const foodTaxPct = unique[0] ?? 5;
+  const alcoholTaxPct = unique.length > 1 ? unique[unique.length - 1] : Math.max(10, foodTaxPct);
+  return { foodTaxPct, alcoholTaxPct };
+}
+
 export function computeSplit(
   people: Person[],
   items: BillItem[],

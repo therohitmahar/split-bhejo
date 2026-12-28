@@ -26,6 +26,7 @@ interface DeckViewProps {
   onShareRest: (itemId: string, personIds: string[], remainingUnits: number) => void;
   onEditItemName: (itemId: string, name: string) => void;
   onEditItemPrice: (itemId: string, price: number) => void;
+  onEditItemTax: (itemId: string, taxPct: number) => void;
   onDeleteItem: (itemId: string) => void;
   onAddItem: (name: string, price: number) => void;
   onAddPerson: () => void;
@@ -110,6 +111,7 @@ export default function DeckView({
   onShareRest,
   onEditItemName,
   onEditItemPrice,
+  onEditItemTax,
   onDeleteItem,
   onAddItem,
   onAddPerson,
@@ -777,6 +779,11 @@ export default function DeckView({
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               {allSelected && <span className="deck-shared-stamp">Shared</span>}
+              {(currentItem.taxPct || 0) > 5 && (
+                <span className="deck-vat-pill">
+                  {currentItem.taxPct}% VAT
+                </span>
+              )}
               {expectedUnits > 1 && (
                 <span
                   className={`deck-unit-pill${
@@ -894,6 +901,35 @@ export default function DeckView({
                   >
                     Done
                   </button>
+                </div>
+                <div className="deck-tax-pills" role="group" aria-label="Dish tax rate">
+                  {(() => {
+                    const curTax = Number(currentItem.taxPct) || 0;
+                    const presets: Array<{ pct: number; label: string }> = [
+                      { pct: 0, label: 'No tax' },
+                      { pct: 5, label: '5% GST' },
+                      { pct: 10, label: '10% VAT' },
+                    ];
+                    if (
+                      curTax > 0 &&
+                      !presets.some((p) => Math.abs(p.pct - curTax) < 0.05)
+                    ) {
+                      presets.push({ pct: curTax, label: `${curTax}%` });
+                    }
+                    return presets.map((opt) => {
+                      const active = Math.abs(curTax - opt.pct) < 0.05;
+                      return (
+                        <button
+                          key={opt.pct}
+                          type="button"
+                          className={`deck-tax-pill${active ? ' active' : ''}`}
+                          onClick={() => onEditItemTax(currentItem.id, opt.pct)}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    });
+                  })()}
                 </div>
               </div>
             ) : (

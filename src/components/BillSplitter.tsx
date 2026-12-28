@@ -7,6 +7,8 @@ import {
   computeSplit,
   formatINR,
   formatWhatsAppSplit,
+  inferBillTaxRates,
+  isLikelyAlcoholItem,
   Person,
   PERSON_COLORS,
   tintForColor,
@@ -898,7 +900,18 @@ export default function BillSplitter() {
     if (activeBrush === 'ALL') people.forEach((p) => (shares[p.id] = 1));
     else if (activeBrush) shares[activeBrush] = 1;
 
-    setItems((prev) => [...prev, { id: uid('i'), name, price, shares }]);
+    const { foodTaxPct, alcoholTaxPct } = inferBillTaxRates(items);
+    const inferredTax =
+      foodTaxPct > 0 || alcoholTaxPct > 0
+        ? isLikelyAlcoholItem(name)
+          ? alcoholTaxPct
+          : foodTaxPct
+        : 0;
+
+    setItems((prev) => [
+      ...prev,
+      { id: uid('i'), name, price, taxPct: inferredTax, shares },
+    ]);
     setNewItemName('');
     setNewItemPrice('');
     newItemNameRef.current?.focus();
@@ -1546,6 +1559,11 @@ export default function BillSplitter() {
                   prev.map((it) => (it.id === itemId ? { ...it, price } : it))
                 );
               }}
+              onEditItemTax={(itemId, taxPct) => {
+                setItems((prev) =>
+                  prev.map((it) => (it.id === itemId ? { ...it, taxPct } : it))
+                );
+              }}
               onDeleteItem={(itemId) => {
                 setItems((prev) => prev.filter((it) => it.id !== itemId));
                 showToast('Dish removed');
@@ -1553,9 +1571,16 @@ export default function BillSplitter() {
               onAddItem={(name, price) => {
                 const formatted = capitalizeFirst(name);
                 if (!formatted) return;
+                const { foodTaxPct, alcoholTaxPct } = inferBillTaxRates(items);
+                const inferredTax =
+                  foodTaxPct > 0 || alcoholTaxPct > 0
+                    ? isLikelyAlcoholItem(formatted)
+                      ? alcoholTaxPct
+                      : foodTaxPct
+                    : 0;
                 setItems((prev) => [
                   ...prev,
-                  { id: uid('i'), name: formatted, price, shares: {} },
+                  { id: uid('i'), name: formatted, price, taxPct: inferredTax, shares: {} },
                 ]);
                 markBillInteraction();
               }}
