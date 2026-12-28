@@ -244,7 +244,14 @@ export default function DeckView({
   const [layerZByItem, setLayerZByItem] = useState<Record<string, Record<string, number>>>({});
   const zCounterRef = useRef<number>(1);
 
-  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
+  const dragStartRef = useRef<{
+    x: number;
+    y: number;
+    pointerId: number;
+    fromButton: boolean;
+    locked: boolean;
+  } | null>(null);
+  const suppressClickRef = useRef<boolean>(false);
   const renameInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const activeCardRef = useRef<HTMLDivElement | null>(null);
 
@@ -412,7 +419,7 @@ export default function DeckView({
     const el = activeCardRef.current;
     if (!el) return;
     const preventScrollWhileSwiping = (e: TouchEvent) => {
-      if (!isEditingDish && dragStartRef.current) {
+      if (!isEditingDish && dragStartRef.current?.locked) {
         e.preventDefault();
       }
     };
@@ -424,21 +431,59 @@ export default function DeckView({
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (isEditingDish || isEditingPeople) return;
-    if ((e.target as HTMLElement).closest('button, input, [role="button"]')) {
+    const target = e.target as HTMLElement;
+    if (
+      target.closest(
+        'input, textarea, select, .deck-card-action-btn, .deck-people-edit-btn, .deck-everyone-btn, .deck-share-rest-btn, .deck-qty-step-btn'
+      )
+    ) {
       return;
     }
-    dragStartRef.current = { x: e.clientX, y: e.clientY };
-    setIsDragging(true);
-    try {
-      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    } catch {
-      // Ignore synthetic/unsupported pointer capture
+    const fromButton = Boolean(target.closest('button, [role="button"]'));
+    dragStartRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      pointerId: e.pointerId,
+      fromButton,
+      locked: !fromButton,
+    };
+    if (!fromButton) {
+      setIsDragging(true);
+      try {
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore synthetic/unsupported pointer capture
+      }
     }
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
-    if (!isDragging || !dragStartRef.current) return;
-    const rawDx = e.clientX - dragStartRef.current.x;
+    const start = dragStartRef.current;
+    if (!start) return;
+    const rawDx = e.clientX - start.x;
+    const rawDy = e.clientY - start.y;
+
+    if (!start.locked) {
+      // Allow vertical scroll inside the people grid when dragging vertically
+      if (Math.abs(rawDy) > 10 && Math.abs(rawDy) > Math.abs(rawDx)) {
+        dragStartRef.current = null;
+        return;
+      }
+      // Lock into horizontal card swipe once clearly dragging sideways
+      if (Math.abs(rawDx) > 10 && Math.abs(rawDx) > Math.abs(rawDy)) {
+        start.locked = true;
+        suppressClickRef.current = true;
+        setIsDragging(true);
+        try {
+          (e.currentTarget as HTMLElement).setPointerCapture(start.pointerId);
+        } catch {
+          // Ignore synthetic/unsupported pointer capture
+        }
+      } else {
+        return;
+      }
+    }
+
     if (rawDx > 0 && !hasSelection) {
       setDragX(Math.min(28, rawDx * 0.22));
     } else if (rawDx < 0 && safeIdx === 0) {
@@ -449,9 +494,16 @@ export default function DeckView({
   };
 
   const onPointerUp = () => {
-    if (!isDragging) return;
-    setIsDragging(false);
+    const start = dragStartRef.current;
     dragStartRef.current = null;
+    if (!start?.locked) {
+      setIsDragging(false);
+      return;
+    }
+    setIsDragging(false);
+    setTimeout(() => {
+      suppressClickRef.current = false;
+    }, 60);
     if (dragX > 70 && hasSelection) {
       setHasSwipedOnce(true);
       goNext();
@@ -974,6 +1026,12 @@ export default function DeckView({
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
+          onClickCapture={(e) => {
+            if (suppressClickRef.current) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }}
         >
           <div className="deck-ticket-dish">
             <div className="deck-ink-canvas" aria-hidden="true">
