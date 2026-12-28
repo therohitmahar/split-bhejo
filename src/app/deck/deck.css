@@ -1747,6 +1747,29 @@
   border-top: 1px solid var(--paper-border);
   background: var(--paper-slip);
   display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.deck-drawer-breakup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--paper-divider);
+}
+
+.deck-drawer-breakup-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.deck-drawer-foot-bar {
+  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;

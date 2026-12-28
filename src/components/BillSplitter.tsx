@@ -1511,6 +1511,8 @@ export default function BillSplitter() {
               people={people}
               items={items}
               billTotal={Math.round(billBasis)}
+              taxBreakdown={calc.taxBreakdown}
+              billVerification={billVerification}
               paidAmount={paidAmount}
               paidConfigured={paidConfigured}
               onConfirmPaidAmount={(val) => {

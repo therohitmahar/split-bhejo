@@ -3,11 +3,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BillItem,
+  BillVerification,
   darkColorForColor,
   darkTintForColor,
   darkWashForColor,
   formatINR,
   Person,
+  TaxRateBucket,
   tintForColor,
   washForColor,
 } from '@/lib/split';
@@ -17,6 +19,8 @@ interface DeckViewProps {
   people: Person[];
   items: BillItem[];
   billTotal: number;
+  taxBreakdown: TaxRateBucket[];
+  billVerification?: BillVerification | null;
   paidAmount: number;
   paidConfigured: boolean;
   onConfirmPaidAmount: (amount: number) => void;
@@ -174,6 +178,8 @@ export default function DeckView({
   people,
   items,
   billTotal,
+  taxBreakdown,
+  billVerification,
   paidAmount,
   paidConfigured,
   onConfirmPaidAmount,
@@ -1522,21 +1528,65 @@ export default function DeckView({
             </div>
 
             <div className="deck-drawer-foot">
-              <div className="deck-drawer-foot-total">
-                <span>Bill total</span>
-                <strong className="mono">{formatINR(billTotal, 0)}</strong>
-              </div>
-              <button
-                type="button"
-                className="deck-drawer-add-btn"
-                onClick={() => {
-                  setShowAllItems(false);
-                  setAddingDish(true);
-                }}
-              >
-                <PlusIcon size={12} />
-                <span>Add missing item</span>
-              </button>
+              {(() => {
+                const menuSubtotal = items.reduce(
+                  (s, i) => s + (Number(i.price) || 0),
+                  0
+                );
+                const receiptLines = billVerification?.taxLines ?? [];
+                const showBreakup =
+                  taxBreakdown.length > 0 || receiptLines.length > 0;
+                return (
+                  <>
+                    {showBreakup && (
+                      <div className="deck-drawer-breakup">
+                        <div className="deck-drawer-breakup-row">
+                          <span>Sub Total</span>
+                          <span className="mono">{formatINR(menuSubtotal, 0)}</span>
+                        </div>
+                        {receiptLines.length > 0
+                          ? receiptLines.map((tl, idx) => (
+                              <div key={idx} className="deck-drawer-breakup-row">
+                                <span>{tl.label}</span>
+                                <span className="mono">
+                                  {tl.amount < 0
+                                    ? `−${formatINR(Math.abs(tl.amount), 2)}`
+                                    : `+${formatINR(tl.amount, 2)}`}
+                                </span>
+                              </div>
+                            ))
+                          : taxBreakdown.map((b) => (
+                              <div key={b.rate} className="deck-drawer-breakup-row">
+                                <span>
+                                  {b.label} · on {formatINR(b.taxableAmount, 0)}
+                                </span>
+                                <span className="mono">
+                                  +{formatINR(b.taxAmount, 2)}
+                                </span>
+                              </div>
+                            ))}
+                      </div>
+                    )}
+                    <div className="deck-drawer-foot-bar">
+                      <div className="deck-drawer-foot-total">
+                        <span>Bill total</span>
+                        <strong className="mono">{formatINR(billTotal, 0)}</strong>
+                      </div>
+                      <button
+                        type="button"
+                        className="deck-drawer-add-btn"
+                        onClick={() => {
+                          setShowAllItems(false);
+                          setAddingDish(true);
+                        }}
+                      >
+                        <PlusIcon size={12} />
+                        <span>Add missing item</span>
+                      </button>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>
