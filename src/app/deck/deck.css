@@ -1331,10 +1331,15 @@
   padding: 6px 10px;
   border-radius: var(--radius-sm);
   border: 1.5px solid var(--paper-border);
-  background: #ffffff;
+  background: var(--paper);
   font-size: 14px;
   color: var(--ink);
   outline: none;
+}
+
+.deck-add-name::placeholder,
+.deck-add-price::placeholder {
+  color: var(--ink-tertiary);
 }
 
 .deck-add-name:focus,

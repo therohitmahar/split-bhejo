@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
   BillItem,
+  BillVerification,
   computeSplit,
   formatINR,
   formatWhatsAppSplit,
@@ -64,6 +65,7 @@ interface SavedSplit {
   people: Person[];
   items: BillItem[];
   paidAmount: number;
+  billVerification?: BillVerification | null;
 }
 
 interface UploadedPhoto {
@@ -134,6 +136,8 @@ export default function BillSplitter() {
   const [savedSplits, setSavedSplits] = useState<SavedSplit[]>([]);
   const [currentSplitId, setCurrentSplitId] = useState<string>(() => createSplitId());
   const [paidConfigured, setPaidConfigured] = useState<boolean>(false);
+  const [billVerification, setBillVerification] = useState<BillVerification | null>(null);
+  const [showTaxBreakdown, setShowTaxBreakdown] = useState<boolean>(false);
   const [historyOpen, setHistoryOpen] = useState<boolean>(false);
   const [hydrated, setHydrated] = useState<boolean>(false);
   const [manualMode, setManualMode] = useState<boolean>(false);
@@ -476,6 +480,9 @@ export default function BillSplitter() {
         }
         if (typeof d.paidAmount === 'number') setPaidAmount(d.paidAmount);
         if (typeof d.paidConfigured === 'boolean') setPaidConfigured(d.paidConfigured);
+        if (d.billVerification && typeof d.billVerification === 'object') {
+          setBillVerification(d.billVerification);
+        }
       }
     } catch {
       // Ignore corrupt storage
@@ -531,12 +538,19 @@ export default function BillSplitter() {
     try {
       localStorage.setItem(
         DRAFT_KEY,
-        JSON.stringify({ id: currentSplitId, people, items, paidAmount, paidConfigured })
+        JSON.stringify({
+          id: currentSplitId,
+          people,
+          items,
+          paidAmount,
+          paidConfigured,
+          billVerification,
+        })
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [hydrated, currentSplitId, people, items, paidAmount, paidConfigured]);
+  }, [hydrated, currentSplitId, people, items, paidAmount, paidConfigured, billVerification]);
 
   // Keep the paid-amount text field synced when paidAmount updates externally (scan, demo, reset, history)
   useEffect(() => {
@@ -793,6 +807,14 @@ export default function BillSplitter() {
           setModalPaidDraft(String(autoPaid));
         }
         setPrintedSubtotalCheck(scanRes.printedSubtotal ?? null);
+        setBillVerification({
+          printedSubtotal: scanRes.printedSubtotal ?? null,
+          printedTotal: scanRes.printedTotal ?? null,
+          foodTaxPct: scanRes.foodTaxPct ?? null,
+          alcoholTaxPct: scanRes.alcoholTaxPct ?? null,
+          taxLines: Array.isArray(scanRes.taxLines) ? scanRes.taxLines : [],
+        });
+        setShowTaxBreakdown(false);
         setItemFilter('all');
         setItemSearch('');
         setScanModalState({
@@ -946,6 +968,7 @@ export default function BillSplitter() {
       people: people.map((p) => ({ ...p })),
       items: items.map((it) => ({ ...it, shares: { ...it.shares } })),
       paidAmount,
+      billVerification,
     };
 
     const alreadyExists = savedSplits.some((s) => s.id === currentSplitId);
@@ -976,7 +999,9 @@ export default function BillSplitter() {
     setUploadedPhotos([]);
     uploadedFilesRef.current = [];
     setScanError(null);
-    setPrintedSubtotalCheck(null);
+    setPrintedSubtotalCheck(split.billVerification?.printedSubtotal ?? null);
+    setBillVerification(split.billVerification ?? null);
+    setShowTaxBreakdown(false);
     setExpandedPeople(new Set());
     setItemFilter('all');
     setItemSearch('');
@@ -1037,6 +1062,8 @@ export default function BillSplitter() {
     uploadedFilesRef.current = [];
     setScanError(null);
     setPrintedSubtotalCheck(null);
+    setBillVerification(null);
+    setShowTaxBreakdown(false);
     setItemFilter('all');
     setItemSearch('');
     setManualMode(false);
@@ -1061,6 +1088,8 @@ export default function BillSplitter() {
     uploadedFilesRef.current = [];
     setScanError(null);
     setPrintedSubtotalCheck(null);
+    setBillVerification(null);
+    setShowTaxBreakdown(false);
     setItemFilter('all');
     setItemSearch('');
     setExpandedPeople(new Set());
@@ -2363,6 +2392,153 @@ export default function BillSplitter() {
                 </button>
               </div>
             )}
+
+            {(calc.hasItemTaxes || billVerification) && items.length > 0 && (() => {
+              const printedSub = billVerification?.printedSubtotal ?? null;
+              const printedTot = billVerification?.printedTotal ?? null;
+              const subMatches =
+                printedSub === null || Math.abs(calc.subtotalAll - printedSub) <= 3;
+              const totMatches =
+                printedTot === null || Math.abs(calc.taxedSubtotalAll - printedTot) <= 3;
+              const hasReceiptRef = printedSub !== null || printedTot !== null;
+              const isVerified = hasReceiptRef && subMatches && totMatches;
+              const hasAlcoholVat = calc.taxBreakdown.some((b) => b.rate > 5);
+              const extraLines = (billVerification?.taxLines ?? []).filter(
+                (l) => l.kind === 'service' || l.kind === 'discount' || l.kind === 'other'
+              );
+              const printedTaxLines = (billVerification?.taxLines ?? []).filter(
+                (l) => l.kind === 'gst' || l.kind === 'vat'
+              );
+
+              return (
+                <div className={`bill-verify-box${showTaxBreakdown ? ' open' : ''}`}>
+                  <button
+                    type="button"
+                    className="bill-verify-toggle"
+                    aria-expanded={showTaxBreakdown}
+                    onClick={() => setShowTaxBreakdown((v) => !v)}
+                  >
+                    <span className="bill-verify-left">
+                      <span className="bill-verify-label">Bill &amp; tax breakdown</span>
+                      {hasReceiptRef ? (
+                        <span
+                          className={`bill-verify-badge${
+                            isVerified ? ' verified' : ' warn'
+                          }`}
+                        >
+                          {isVerified ? 'Verified' : 'Check bill'}
+                        </span>
+                      ) : calc.taxBreakdown.length > 0 ? (
+                        <span className="bill-verify-badge">
+                          {calc.taxBreakdown.map((b) => b.label).join(' · ')}
+                        </span>
+                      ) : null}
+                    </span>
+                    <svg
+                      className="bill-verify-chevron"
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </button>
+
+                  {showTaxBreakdown && (
+                    <div className="bill-verify-panel">
+                      <div className="bill-verify-row">
+                        <span>Items subtotal ({items.length})</span>
+                        <span className="mono">{formatINR(calc.subtotalAll, 0)}</span>
+                      </div>
+
+                      {printedSub !== null && !subMatches && (
+                        <div className="bill-verify-row warn">
+                          <span>Receipt Sub Total</span>
+                          <span className="mono">{formatINR(printedSub, 0)}</span>
+                        </div>
+                      )}
+
+                      {calc.taxBreakdown.map((bucket) => (
+                        <div key={bucket.rate} className="bill-verify-row">
+                          <span>
+                            {bucket.label} · on {formatINR(bucket.taxableAmount, 0)}
+                          </span>
+                          <span className="mono">
+                            +{formatINR(bucket.taxAmount, 2)}
+                          </span>
+                        </div>
+                      ))}
+
+                      {printedTaxLines.length > 0 && (
+                        <div className="bill-verify-subblock">
+                          <span className="bill-verify-subhead">Printed on receipt</span>
+                          {printedTaxLines.map((tl, idx) => (
+                            <div key={idx} className="bill-verify-row muted">
+                              <span>{tl.label}</span>
+                              <span className="mono">{formatINR(tl.amount, 2)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {extraLines.map((tl, idx) => (
+                        <div key={idx} className="bill-verify-row muted">
+                          <span>{tl.label} (receipt)</span>
+                          <span className="mono">
+                            {tl.amount < 0
+                              ? `−${formatINR(Math.abs(tl.amount), 2)}`
+                              : `+${formatINR(tl.amount, 2)}`}
+                          </span>
+                        </div>
+                      ))}
+
+                      <div className="bill-verify-row total">
+                        <span>
+                          {printedTot !== null && totMatches
+                            ? 'Bill total (matches receipt)'
+                            : 'Calculated bill total'}
+                        </span>
+                        <span className="mono">
+                          {formatINR(Math.round(calc.taxedSubtotalAll), 0)}
+                        </span>
+                      </div>
+
+                      {printedTot !== null && !totMatches && (
+                        <div className="bill-verify-row warn">
+                          <span>Receipt Grand Total</span>
+                          <span className="mono">{formatINR(printedTot, 0)}</span>
+                        </div>
+                      )}
+
+                      {Math.abs(calc.paid - Math.round(billBasis)) >= 1 && (
+                        <div className="bill-verify-row">
+                          <span>
+                            {calc.paid < billBasis ? 'Discount / Savings' : 'Extra / Service'}
+                          </span>
+                          <span className="mono">
+                            {calc.paid < billBasis
+                              ? `−${formatINR(absDiff, decimals)}`
+                              : `+${formatINR(absDiff, decimals)}`}
+                          </span>
+                        </div>
+                      )}
+
+                      {hasAlcoholVat && (
+                        <p className="bill-verify-note">
+                          Alcohol VAT is applied only to people who had those drinks.
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           <div className="slip-list-wrap">
@@ -2448,6 +2624,9 @@ export default function BillSplitter() {
                                         : Number(it.totalWeight.toFixed(2))
                                     })`
                                   : ''}
+                                {it.taxPct > 5 && (
+                                  <span className="ps-tax-tag">{it.taxPct}% VAT</span>
+                                )}
                               </span>
                               <span className="mono">{formatINR(it.rawAmount, 0)}</span>
                             </div>
@@ -2458,11 +2637,37 @@ export default function BillSplitter() {
                             <span className="mono">₹0</span>
                           </div>
                         )}
+
+                        {r.raw > 0 && (
+                          <div className="ps-detail-calc">
+                            <div className="ps-detail-sub">
+                              <span>Items subtotal</span>
+                              <span className="mono">{formatINR(r.raw, 0)}</span>
+                            </div>
+                            {r.taxDetails.map((td) => (
+                              <div key={td.rate} className="ps-detail-sub">
+                                <span>{td.label}</span>
+                                <span className="mono">+{formatINR(td.taxAmount, 2)}</span>
+                              </div>
+                            ))}
+                            {Math.abs(r.diff) >= 0.5 && (
+                              <div className="ps-detail-sub">
+                                <span>
+                                  {r.diff < 0 ? 'Discount share' : 'Extra / Service share'}
+                                </span>
+                                <span className="mono">
+                                  {r.diff < 0
+                                    ? `−${formatINR(Math.abs(r.diff), decimals)}`
+                                    : `+${formatINR(r.diff, decimals)}`}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
                         <div className="ps-detail-total">
-                          <span>
-                            {formatINR(r.raw, 0)} × {calc.factor.toFixed(3)}
-                          </span>
-                          <strong>= {formatINR(r.final, decimals)}</strong>
+                          <span>Final share</span>
+                          <strong>{formatINR(r.final, decimals)}</strong>
                         </div>
                       </div>
                     )}

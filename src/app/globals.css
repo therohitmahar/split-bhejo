@@ -284,7 +284,7 @@ input:focus-visible {
   inset: 8px;
   border-radius: var(--radius-md);
   border: 2px dashed var(--ink);
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--paper-glass);
   z-index: 40;
   display: flex;
   flex-direction: column;
@@ -676,8 +676,8 @@ input:focus-visible {
   padding: 5px 9px;
   margin: 3px 6px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--paper-border);
+  background: var(--paper);
   color: var(--ink);
   font-size: 14px;
   font-weight: 600;
@@ -1031,9 +1031,11 @@ input:focus-visible {
   border-radius: var(--radius-sm);
   border: 1px solid var(--paper-border);
   background: var(--paper);
+  color: var(--ink);
 }
 
-.add-item-name::placeholder {
+.add-item-name::placeholder,
+.add-item-price::placeholder {
   font-size: 14px;
   color: var(--ink-tertiary);
 }
@@ -1048,6 +1050,7 @@ input:focus-visible {
   border-radius: var(--radius-sm);
   border: 1px solid var(--paper-border);
   background: var(--paper);
+  color: var(--ink);
 }
 
 .btn-add-subtle {
@@ -1088,7 +1091,7 @@ input:focus-visible {
   justify-content: space-between;
   gap: 10px;
   padding: 14px 14px 12px;
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--paper-glass);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   border-bottom: 1px dashed var(--paper-border);
@@ -2356,6 +2359,7 @@ input:focus-visible {
   border: 1px solid var(--paper-border);
 }
 
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -3236,6 +3240,7 @@ dialog.app-dialog::backdrop {
   border: 1px solid var(--paper-border);
 }
 
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -3939,6 +3944,171 @@ dialog.lightbox {
 
 [data-theme='dark'] .brand-mark {
   border: 1px solid var(--paper-border);
+}
+
+[data-theme='dark'] input,
+[data-theme='dark'] textarea {
+  color-scheme: dark;
+}
+
+/* Collapsible Bill & Tax Verification Breakdown */
+.bill-verify-box {
+  margin-top: 12px;
+  border: 1px solid var(--paper-border);
+  border-radius: var(--radius-md);
+  background: var(--paper-slip);
+  overflow: hidden;
+}
+
+.bill-verify-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.bill-verify-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.bill-verify-label {
+  color: var(--ink-secondary);
+}
+
+.bill-verify-badge {
+  font-family: var(--font-mono), monospace;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--paper);
+  border: 1px solid var(--paper-border);
+  color: var(--ink-secondary);
+}
+
+.bill-verify-badge.verified {
+  background: var(--stamp-green-bg);
+  border-color: color-mix(in srgb, var(--stamp-green) 30%, transparent);
+  color: var(--stamp-green);
+}
+
+.bill-verify-badge.warn {
+  background: var(--stamp-amber-bg);
+  border-color: color-mix(in srgb, var(--stamp-amber) 35%, transparent);
+  color: var(--stamp-amber);
+}
+
+.bill-verify-chevron {
+  color: var(--ink-tertiary);
+  flex-shrink: 0;
+  transition: transform 180ms var(--ease-out);
+}
+
+.bill-verify-box.open .bill-verify-chevron {
+  transform: rotate(180deg);
+}
+
+.bill-verify-panel {
+  border-top: 1px dashed var(--paper-divider);
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bill-verify-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--ink);
+}
+
+.bill-verify-row.muted {
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+
+.bill-verify-row.warn {
+  color: var(--stamp-amber);
+  font-weight: 600;
+}
+
+.bill-verify-row.total {
+  margin-top: 4px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--paper-divider);
+  font-weight: 700;
+}
+
+.bill-verify-subblock {
+  margin-top: 4px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  border: 1px solid var(--paper-border);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bill-verify-subhead {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-tertiary);
+}
+
+.bill-verify-note {
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+}
+
+/* Per-person tax/VAT mini-ledger inside WHO OWES WHAT */
+.ps-tax-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--stamp-amber);
+  background: var(--stamp-amber-bg);
+  vertical-align: middle;
+}
+
+.ps-detail-calc {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--paper-divider);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ps-detail-sub {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink-secondary);
 }
 
 ::view-transition-old(root),

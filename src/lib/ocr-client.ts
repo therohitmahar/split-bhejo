@@ -1,4 +1,4 @@
-import { isLikelyAlcoholItem } from '@/lib/split';
+import { BillTaxLine, isLikelyAlcoholItem } from '@/lib/split';
 
 export interface ScannedItem {
   name: string;
@@ -11,6 +11,9 @@ export interface ScanResult {
   items: ScannedItem[];
   printedSubtotal?: number | null;
   printedTotal?: number | null;
+  foodTaxPct?: number | null;
+  alcoholTaxPct?: number | null;
+  taxLines?: BillTaxLine[];
   taxVerified?: boolean;
 }
 
@@ -140,7 +143,14 @@ function parseReceiptText(rawText: string): ScanResult {
     }
   }
 
-  return { items: extracted, printedSubtotal, printedTotal };
+  return {
+    items: extracted,
+    printedSubtotal,
+    printedTotal,
+    foodTaxPct: foodTaxPct > 0 ? foodTaxPct : null,
+    alcoholTaxPct: vatPct > 0 ? vatPct : null,
+    taxLines: [],
+  };
 }
 
 export async function scanReceiptPhotos(
@@ -174,6 +184,9 @@ export async function scanReceiptPhotos(
           items: data.items,
           printedSubtotal: data.printedSubtotal ?? null,
           printedTotal: data.printedTotal ?? null,
+          foodTaxPct: data.foodTaxPct ?? null,
+          alcoholTaxPct: data.alcoholTaxPct ?? null,
+          taxLines: Array.isArray(data.taxLines) ? data.taxLines : [],
           taxVerified: Boolean(data.taxVerified),
         };
       }

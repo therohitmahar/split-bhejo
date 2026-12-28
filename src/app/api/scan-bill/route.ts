@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { isLikelyAlcoholItem } from '@/lib/split';
+import { BillTaxLine, isLikelyAlcoholItem } from '@/lib/split';
 
 export interface ExtractedItem {
   name: string;
@@ -12,6 +12,9 @@ export interface ScanResponse {
   items: ExtractedItem[];
   printedSubtotal?: number | null;
   printedTotal?: number | null;
+  foodTaxPct?: number | null;
+  alcoholTaxPct?: number | null;
+  taxLines?: BillTaxLine[];
   taxVerified?: boolean;
   fallback?: string;
 }
@@ -53,6 +56,7 @@ CRITICAL RULES:
 7. Extract:
    - "foodTaxPct": total printed food GST percentage (e.g. 5 for 2.5% CGST + 2.5% SGST, or null if not shown).
    - "alcoholTaxPct": printed alcohol/liquor VAT percentage (e.g. 10 for 10% VAT, or null if no VAT line is shown).
+   - "taxLines": array of EVERY printed tax/charge/discount line from the bottom summary of the receipt, e.g. [{"label": "CGST 2.5%", "rate": 2.5, "amount": 113.13, "kind": "gst"}, {"label": "SGST 2.5%", "rate": 2.5, "amount": 113.13, "kind": "gst"}, {"label": "VAT 10%", "rate": 10, "amount": 208, "kind": "vat"}]. Use kind: "gst" | "vat" | "service" | "discount" | "other". Use negative amount for discounts.
    - "printedSubtotal": the printed Sub Total before taxes (number or null if not visible).
    - "printedTotal": the final payable Grand Total / Bill Total (rounded if shown, number or null if not visible).
 8. VERIFY BEFORE ANSWERING:
@@ -65,6 +69,11 @@ Return ONLY valid JSON in this exact format:
   "items": [{"name": "Item Name", "qty": 1, "price": 320, "taxPct": 5}],
   "foodTaxPct": 5,
   "alcoholTaxPct": 10,
+  "taxLines": [
+    {"label": "CGST 2.5%", "rate": 2.5, "amount": 113.13, "kind": "gst"},
+    {"label": "SGST 2.5%", "rate": 2.5, "amount": 113.13, "kind": "gst"},
+    {"label": "VAT 10%", "rate": 10, "amount": 208.00, "kind": "vat"}
+  ],
   "printedSubtotal": 6605,
   "printedTotal": 7049
 }`;
@@ -85,6 +94,7 @@ function sanitizeScanResult(raw: unknown): ScanResponse {
     printedTotal?: unknown;
     foodTaxPct?: unknown;
     alcoholTaxPct?: unknown;
+    taxLines?: unknown;
   };
   const list = Array.isArray(obj.items) ? obj.items : [];
 
@@ -201,6 +211,43 @@ function sanitizeScanResult(raw: unknown): ScanResponse {
   const taxVerified =
     keepTaxes && printedTotal !== null && Math.abs(taxedSum - printedTotal) <= 3;
 
+  const rawTaxLines = Array.isArray(obj.taxLines) ? obj.taxLines : [];
+  const taxLines: BillTaxLine[] = [];
+  for (const entry of rawTaxLines) {
+    if (!entry || typeof entry !== 'object') continue;
+    const rec = entry as {
+      label?: unknown;
+      rate?: unknown;
+      amount?: unknown;
+      kind?: unknown;
+    };
+    const label = String(rec.label ?? '').trim();
+    const amount = Number(rec.amount);
+    if (!label || !Number.isFinite(amount) || Math.abs(amount) < 0.01) continue;
+    const parsedRate = Number(rec.rate);
+    const rate =
+      Number.isFinite(parsedRate) && parsedRate > 0 && parsedRate <= 50
+        ? Math.round(parsedRate * 100) / 100
+        : null;
+    const rawKind = String(rec.kind ?? '').toLowerCase();
+    const kind: BillTaxLine['kind'] =
+      rawKind === 'gst' || /gst/i.test(label)
+        ? 'gst'
+        : rawKind === 'vat' || /vat/i.test(label)
+        ? 'vat'
+        : rawKind === 'service' || /service/i.test(label)
+        ? 'service'
+        : rawKind === 'discount' || /discount|off/i.test(label) || amount < 0
+        ? 'discount'
+        : 'other';
+    taxLines.push({
+      label,
+      rate,
+      amount: Math.round(amount * 100) / 100,
+      kind,
+    });
+  }
+
   const items: ExtractedItem[] = merged.map((m) => ({
     name: m.qty > 1 ? `${m.baseName} (x${m.qty})` : m.baseName,
     price: m.price,
@@ -212,6 +259,9 @@ function sanitizeScanResult(raw: unknown): ScanResponse {
     items,
     printedSubtotal,
     printedTotal,
+    foodTaxPct: effectiveFoodTax,
+    alcoholTaxPct: effectiveAlcoholTax,
+    taxLines,
     taxVerified,
   };
 }
