@@ -170,6 +170,7 @@ export default function DeckView({
   const [isEditingPeople, setIsEditingPeople] = useState<boolean>(false);
   const [showPaidStep, setShowPaidStep] = useState<boolean>(false);
   const [paidStepDraft, setPaidStepDraft] = useState<string>('');
+  const [showAllItems, setShowAllItems] = useState<boolean>(false);
   // Track per-dish selection order and persistent z-index so removing a color
   // shrinks smoothly on top instead of snapping behind other layers
   const [pickOrderByItem, setPickOrderByItem] = useState<Record<string, string[]>>({});
@@ -193,6 +194,15 @@ export default function DeckView({
       setShowPaidStep(false);
     }
   }, [paidConfigured, showPaidStep]);
+
+  useEffect(() => {
+    if (!showAllItems) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowAllItems(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showAllItems]);
 
   const assignedCount = useMemo(
     () => items.filter((it) => Object.values(it.shares).some((v) => v > 0)).length,
@@ -585,13 +595,42 @@ export default function DeckView({
             Dish <span className="deck-progress-count">{safeIdx + 1}</span> of{' '}
             {items.length} · {assignedCount} assigned
           </span>
-          <button
-            type="button"
-            className="deck-add-toggle-btn"
-            onClick={() => setAddingDish((v) => !v)}
-          >
-            {addingDish ? 'Cancel' : '+ Add dish'}
-          </button>
+          <div className="deck-meta-actions">
+            <button
+              type="button"
+              className="deck-add-toggle-btn"
+              onClick={() => setAddingDish((v) => !v)}
+            >
+              {addingDish ? 'Cancel' : '+ Add'}
+            </button>
+            <button
+              type="button"
+              className={`deck-items-drawer-btn${showAllItems ? ' active' : ''}`}
+              aria-label="View all scanned items"
+              title="View all items"
+              onClick={() => setShowAllItems(true)}
+            >
+              <svg
+                width="13"
+                height="13"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="8" y1="6" x2="21" y2="6" />
+                <line x1="8" y1="12" x2="21" y2="12" />
+                <line x1="8" y1="18" x2="21" y2="18" />
+                <circle cx="4" cy="6" r="1" fill="currentColor" stroke="none" />
+                <circle cx="4" cy="12" r="1" fill="currentColor" stroke="none" />
+                <circle cx="4" cy="18" r="1" fill="currentColor" stroke="none" />
+              </svg>
+              <span>All</span>
+            </button>
+          </div>
         </div>
         <div className="deck-progress-track">
           <div
@@ -1306,6 +1345,121 @@ export default function DeckView({
             : 'Next dish'}
         </button>
       </div>
+
+      {showAllItems && (
+        <div
+          className="deck-drawer-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label="All bill items"
+          onClick={() => setShowAllItems(false)}
+        >
+          <div
+            className="deck-items-drawer"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="deck-drawer-head">
+              <div>
+                <h3 className="deck-drawer-title">All items ({items.length})</h3>
+                <p className="deck-drawer-sub">
+                  Menu {formatINR(items.reduce((s, i) => s + (Number(i.price) || 0), 0), 0)} ·{' '}
+                  {assignedCount}/{items.length} assigned
+                </p>
+              </div>
+              <button
+                type="button"
+                className="deck-drawer-close"
+                aria-label="Close items list"
+                onClick={() => setShowAllItems(false)}
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="deck-drawer-list">
+              {items.map((it, idx) => {
+                const assigned = people.filter((p) => (it.shares[p.id] || 0) > 0);
+                const isCurrent = idx === safeIdx;
+                return (
+                  <button
+                    key={it.id}
+                    type="button"
+                    className={`deck-drawer-row${isCurrent ? ' current' : ''}`}
+                    onClick={() => {
+                      setCurrentIdx(idx);
+                      setShowAllItems(false);
+                    }}
+                  >
+                    <span className="deck-drawer-idx">{idx + 1}</span>
+                    <div className="deck-drawer-main">
+                      <div className="deck-drawer-name-line">
+                        <span className="deck-drawer-name">{it.name}</span>
+                        {(it.taxPct || 0) > 5 && (
+                          <span className="deck-drawer-vat">{it.taxPct}% VAT</span>
+                        )}
+                      </div>
+                      <div className="deck-drawer-meta">
+                        {assigned.length > 0 ? (
+                          <span className="deck-drawer-people">
+                            {assigned.map((p) => (
+                              <span
+                                key={p.id}
+                                className="deck-drawer-dot"
+                                style={{ background: p.color }}
+                                title={p.name}
+                              />
+                            ))}
+                            <span>
+                              {assigned.length === people.length
+                                ? 'Everyone'
+                                : assigned.map((p) => p.name).join(', ')}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="deck-drawer-unassigned">Unassigned</span>
+                        )}
+                      </div>
+                    </div>
+                    <span className="deck-drawer-price">
+                      {formatINR(it.price, 0)}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="deck-drawer-foot">
+              <div className="deck-drawer-foot-total">
+                <span>Bill total</span>
+                <strong className="mono">{formatINR(billTotal, 0)}</strong>
+              </div>
+              <button
+                type="button"
+                className="deck-drawer-add-btn"
+                onClick={() => {
+                  setShowAllItems(false);
+                  setAddingDish(true);
+                }}
+              >
+                + Add missing item
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
