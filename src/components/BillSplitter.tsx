@@ -55,6 +55,21 @@ function createSplitId(): string {
   return `split_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
+function formatRelativeTime(iso?: string): string {
+  if (!iso) return 'Recently';
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return 'Recently';
+  const diffMin = Math.max(0, Math.round((Date.now() - ts) / 60000));
+  if (diffMin < 1) return 'Just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.round(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.round(diffHr / 24);
+  if (diffDay === 1) return 'Yesterday';
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
+
 interface SavedSplit {
   id: string;
   savedAt: string;
@@ -131,6 +146,7 @@ export default function BillSplitter() {
   const [expandedPeople, setExpandedPeople] = useState<Set<string>>(new Set());
   const [savedSplits, setSavedSplits] = useState<SavedSplit[]>([]);
   const [currentSplitId, setCurrentSplitId] = useState<string>(() => createSplitId());
+  const [draftUpdatedAt, setDraftUpdatedAt] = useState<string | undefined>(undefined);
   const [historyOpen, setHistoryOpen] = useState<boolean>(false);
   const [hydrated, setHydrated] = useState<boolean>(false);
   const [manualMode, setManualMode] = useState<boolean>(false);
@@ -472,6 +488,7 @@ export default function BillSplitter() {
           loadedItemsCount = d.items.length;
         }
         if (typeof d.paidAmount === 'number') setPaidAmount(d.paidAmount);
+        if (typeof d.updatedAt === 'string') setDraftUpdatedAt(d.updatedAt);
       }
     } catch {
       // Ignore corrupt storage
@@ -489,8 +506,10 @@ export default function BillSplitter() {
         setMobileView('split');
         setForceLanding(false);
       } else if (loadedItemsCount > 0 && !qp) {
+        // Fresh visit to "/" with an existing bill: show Landing so user can choose
+        // "Continue last bill" (with paper-tear transition) or start a new one.
         setBillMode('deck');
-        pushPageQuery('deck', true);
+        setForceLanding(true);
       } else {
         setBillMode('deck');
       }
@@ -523,9 +542,11 @@ export default function BillSplitter() {
   useEffect(() => {
     if (!hydrated) return;
     try {
+      const nowIso = new Date().toISOString();
+      setDraftUpdatedAt(nowIso);
       localStorage.setItem(
         DRAFT_KEY,
-        JSON.stringify({ id: currentSplitId, people, items, paidAmount })
+        JSON.stringify({ id: currentSplitId, people, items, paidAmount, updatedAt: nowIso })
       );
     } catch {
       // Ignore storage quota errors
@@ -725,6 +746,7 @@ export default function BillSplitter() {
       f.type.startsWith('image/')
     );
     if (!append && incoming.length > 0) {
+      if (items.length > 0) saveCurrentSplit(true);
       setCurrentSplitId(createSplitId());
     }
     if (!incoming.length) {
@@ -963,6 +985,7 @@ export default function BillSplitter() {
     setManualMode(false);
     setHistoryOpen(false);
     navigateToPage('deck');
+    triggerBillTear(split.items.length);
     showToast('Loaded past split');
   };
 
@@ -1004,6 +1027,7 @@ export default function BillSplitter() {
   };
 
   const loadFriendsDemo = () => {
+    if (items.length > 0) saveCurrentSplit(true);
     track('demo_loaded', { demo: 'friends' });
     setCurrentSplitId(createSplitId());
     setPeople(FRIENDS_DEMO_PEOPLE.map((p) => ({ ...p })));
@@ -1265,6 +1289,100 @@ export default function BillSplitter() {
 
                 <LandingDemo />
 
+                {/* Returning-user tile: resume previous bill with paper-tear transition or start fresh below */}
+                {(() => {
+                  const resumeSource =
+                    items.length > 0
+                      ? {
+                          kind: 'draft' as const,
+                          items,
+                          people,
+                          paidAmount,
+                          updatedAt: draftUpdatedAt,
+                        }
+                      : savedSplits.length > 0
+                      ? {
+                          kind: 'history' as const,
+                          split: savedSplits[0],
+                          items: savedSplits[0].items,
+                          people: savedSplits[0].people,
+                          paidAmount: savedSplits[0].paidAmount,
+                          updatedAt: savedSplits[0].savedAt,
+                        }
+                      : null;
+
+                  if (!resumeSource) return null;
+
+                  const rItems = resumeSource.items;
+                  const rPeople = resumeSource.people;
+                  const rAssigned = rItems.filter((it) =>
+                    Object.values(it.shares).some((v) => v > 0)
+                  ).length;
+                  const rTotal =
+                    resumeSource.paidAmount > 0
+                      ? resumeSource.paidAmount
+                      : Math.round(
+                          rItems.reduce(
+                            (sum, it) =>
+                              sum +
+                              (Number(it.price) || 0) *
+                                (1 + (Number(it.taxPct) || 0) / 100),
+                            0
+                          )
+                        );
+                  const firstTwo = rItems
+                    .slice(0, 2)
+                    .map((i) => i.name)
+                    .join(', ');
+                  const rTitle =
+                    rItems.length > 2
+                      ? `${firstTwo} +${rItems.length - 2} more`
+                      : firstTwo;
+                  const rPct =
+                    rItems.length > 0
+                      ? Math.round((rAssigned / rItems.length) * 100)
+                      : 0;
+
+                  return (
+                    <button
+                      type="button"
+                      className="resume-bill-tile"
+                      onClick={() => {
+                        if (resumeSource.kind === 'draft') {
+                          navigateToPage('deck');
+                          triggerBillTear(rItems.length);
+                        } else {
+                          loadSavedSplit(resumeSource.split);
+                        }
+                      }}
+                    >
+                      <div className="resume-bill-top">
+                        <span className="resume-bill-eyebrow">
+                          Continue last bill · {formatRelativeTime(resumeSource.updatedAt)}
+                        </span>
+                        <span className="resume-bill-amount mono">
+                          {formatINR(rTotal, 0)}
+                        </span>
+                      </div>
+                      <div className="resume-bill-title">{rTitle}</div>
+                      <div className="resume-bill-bottom">
+                        <span className="resume-bill-meta mono">
+                          {rItems.length} {rItems.length === 1 ? 'item' : 'items'} · {rPeople.length} people ·{' '}
+                          {rAssigned === rItems.length
+                            ? 'All assigned'
+                            : `${rAssigned}/${rItems.length} assigned`}
+                        </span>
+                        <span className="resume-bill-go">
+                          Continue →
+                        </span>
+                      </div>
+                      <div className="resume-bill-bar" aria-hidden="true">
+                        <span style={{ width: `${rPct}%` }} />
+                      </div>
+                    </button>
+                  );
+                })()}
+
                 <div className="landing-cta-row">
                   <button
                     type="button"
@@ -1322,6 +1440,11 @@ export default function BillSplitter() {
                     type="button"
                     className="landing-manual-pill"
                     onClick={() => {
+                      if (items.length > 0) saveCurrentSplit(true);
+                      setCurrentSplitId(createSplitId());
+                      setPeople(DEFAULT_PEOPLE.map((p) => ({ ...p })));
+                      setItems([]);
+                      setPaidAmount(0);
                       setManualMode(true);
                       navigateToPage('deck');
                     }}
