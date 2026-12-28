@@ -62,6 +62,36 @@ function PointerHandIcon() {
   );
 }
 
+function ThumbSwipeIcon() {
+  return (
+    <svg
+      width="34"
+      height="36"
+      viewBox="0 0 34 36"
+      fill="none"
+      aria-hidden="true"
+    >
+      {/* Natural curved right-hand thumb tilted for a phone swipe gesture */}
+      <path
+        d="M11.2 4.5C13.6 3.7 16.5 5.0 17.5 7.5L20.1 14.2C20.9 16.3 22.8 18.2 24.6 19.6C26.2 20.9 26.8 23.1 25.9 25.0L24.5 28.1C23.5 30.3 21.1 31.6 18.7 31.3L13.1 30.6C10.5 30.3 8.4 28.4 7.7 25.8L6.1 19.4C5.4 16.6 6.0 13.7 7.1 11.1L7.8 9.2C8.4 6.8 9.2 5.2 11.2 4.5Z"
+        fill="#FFFFFF"
+        stroke="#141413"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      {/* Subtle thumbnail contour at the tip */}
+      <path
+        d="M10.4 7.6C11.4 6.9 13.2 7.2 13.9 8.4L14.8 10.6C14.1 11.3 12.1 11.7 10.7 11.3L10.0 9.2C9.8 8.5 10.0 7.9 10.4 7.6Z"
+        fill="#F4F2EC"
+        stroke="#141413"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function getTileOrigin(idx: number, totalPeople: number): { x: string; y: string } {
   const cols = totalPeople >= 6 ? 3 : 2;
   const rows = Math.max(1, Math.ceil(totalPeople / cols));
@@ -772,6 +802,20 @@ export default function DeckView({
           {(flyDir === 'next' || (dragX > 35 && hasSelection)) && (
             <div className="deck-swipe-stamp">Next</div>
           )}
+
+          {!hasSwipedOnce &&
+            safeIdx === 0 &&
+            hasSelection &&
+            !isDragging &&
+            !flyDir &&
+            !isEditingDish && (
+              <div className="deck-thumb-swipe-hint" aria-hidden="true">
+                <span className="deck-thumb-swipe-trail" />
+                <span className="deck-thumb-swipe-hand">
+                  <ThumbSwipeIcon />
+                </span>
+              </div>
+            )}
 
           <div className="deck-card-top">
             <span className="deck-card-index">
