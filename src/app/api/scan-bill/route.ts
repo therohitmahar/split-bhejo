@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { BillTaxLine, isLikelyAlcoholItem } from '@/lib/split';
 
+export const maxDuration = 60;
+
 export interface ExtractedItem {
   name: string;
   price: number;
@@ -270,18 +272,65 @@ function buildCorrectionPrompt(prev: ScanResponse): string {
   const prevSum = Math.round(prev.items.reduce((s, i) => s + i.price, 0) * 100) / 100;
   const target = prev.printedSubtotal!;
   const diff = Math.round((target - prevSum) * 100) / 100;
-  const direction = diff > 0 ? `SHORT by ${diff}` : `OVER by ${Math.abs(diff)}`;
+  const direction = diff > 0 ? `SHORT by ₹${diff}` : `OVER by ₹${Math.abs(diff)}`;
+
+  // Derive exact food vs alcohol taxable bases from printed taxLines when available
+  const taxLines = prev.taxLines ?? [];
+  const printedGstAmt = taxLines
+    .filter((l) => l.kind === 'gst')
+    .reduce((s, l) => s + l.amount, 0);
+  const printedVatAmt = taxLines
+    .filter((l) => l.kind === 'vat')
+    .reduce((s, l) => s + l.amount, 0);
+
+  const hints: string[] = [];
+  if (printedGstAmt > 0 && prev.foodTaxPct && prev.foodTaxPct > 0) {
+    const expectedFood = Math.round(printedGstAmt / (prev.foodTaxPct / 100));
+    const gotFood = Math.round(
+      prev.items
+        .filter((i) => Math.abs((i.taxPct ?? 0) - prev.foodTaxPct!) < 0.5)
+        .reduce((s, i) => s + i.price, 0)
+    );
+    const foodGap = expectedFood - gotFood;
+    if (Math.abs(foodGap) > 3) {
+      hints.push(
+        `- FOOD / NON-ALCOHOLIC items (${prev.foodTaxPct}% GST) MUST sum to ₹${expectedFood}, but you only extracted ₹${gotFood} (missing ₹${foodGap}). Check EVERY food/mocktail line for Qty × Rate = Amount and check the last lines right above Sub Total!`
+      );
+    } else {
+      hints.push(
+        `- FOOD / NON-ALCOHOLIC items (${prev.foodTaxPct}% GST) ALREADY match ₹${expectedFood}. Keep them intact.`
+      );
+    }
+  }
+  if (printedVatAmt > 0 && prev.alcoholTaxPct && prev.alcoholTaxPct > 0) {
+    const expectedAlc = Math.round(printedVatAmt / (prev.alcoholTaxPct / 100));
+    const gotAlc = Math.round(
+      prev.items
+        .filter((i) => Math.abs((i.taxPct ?? 0) - prev.alcoholTaxPct!) < 0.5)
+        .reduce((s, i) => s + i.price, 0)
+    );
+    const alcGap = expectedAlc - gotAlc;
+    if (Math.abs(alcGap) > 3) {
+      hints.push(
+        `- ALCOHOL items (${prev.alcoholTaxPct}% VAT) MUST sum to ₹${expectedAlc}, but you extracted ₹${gotAlc} (gap ₹${alcGap}).`
+      );
+    } else {
+      hints.push(
+        `- ALCOHOL items (${prev.alcoholTaxPct}% VAT) ALREADY match ₹${expectedAlc}. Keep them intact.`
+      );
+    }
+  }
 
   return `${EXTRACTION_PROMPT}
 
 CRITICAL SELF-CHECK CORRECTION:
-Your previous extraction summed to ${prevSum}, which is ${direction} compared to the printed Sub Total ${target}.
-Re-read EVERY line of the receipt from top to bottom and fix the discrepancy:
-- Check if any multi-quantity line used single-unit Rate instead of the rightmost Amount (Qty × Rate = Amount).
+Your previous extraction summed to ₹${prevSum}, which is ${direction} compared to the printed Sub Total ₹${target}.
+${hints.length > 0 ? hints.join('\n') + '\n' : ''}Re-read EVERY line of the receipt from top to bottom and fix the discrepancy:
+- Check if any multi-quantity line used single-unit Rate instead of the rightmost Amount (Qty × Rate = Amount, e.g. Qty 3 × Rate 325 = Amount 975).
 - Check if any line near the bottom (just above Sub Total) or any repeated round was skipped.
-- Keep foodTaxPct and alcoholTaxPct accurate (never apply alcohol VAT to food/mixers).
+- Keep foodTaxPct, alcoholTaxPct, and taxLines accurate (never apply alcohol VAT to food/mixers).
 
-Previous incomplete extraction (for reference only — output the FULL corrected list):
+Previous incomplete extraction (for reference only — output the FULL corrected JSON):
 ${JSON.stringify({ items: prev.items, printedSubtotal: prev.printedSubtotal, printedTotal: prev.printedTotal })}`;
 }
 
@@ -454,11 +503,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ items: [], fallback: 'client_ocr' });
     }
 
+    let bestResult: ScanResponse | null = null;
+
     if (geminiKey) {
       try {
         const result = await scanWithGemini(encoded, geminiKey);
         if (result.items.length > 0) {
-          return NextResponse.json(result);
+          bestResult = result;
+          // If subtotal already reconciles (or no printedSubtotal), return immediately
+          if (!result.printedSubtotal || subtotalGap(result) <= 3) {
+            return NextResponse.json(result);
+          }
         }
       } catch {
         // Fall through to Groq
@@ -469,11 +524,17 @@ export async function POST(req: NextRequest) {
       try {
         const result = await scanWithGroq(encoded, groqKey);
         if (result.items.length > 0) {
-          return NextResponse.json(result);
+          if (!bestResult || subtotalGap(result) < subtotalGap(bestResult)) {
+            bestResult = result;
+          }
         }
       } catch {
-        // Fall through to client OCR
+        // Keep bestResult if available, else fall through to client OCR
       }
+    }
+
+    if (bestResult && bestResult.items.length > 0) {
+      return NextResponse.json(bestResult);
     }
 
     return NextResponse.json({ items: [], fallback: 'client_ocr' });

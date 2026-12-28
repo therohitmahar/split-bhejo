@@ -24,7 +24,7 @@ async function preprocessImage(file: File, forOcr: boolean): Promise<Blob> {
     const url = URL.createObjectURL(file);
     img.onload = () => {
       URL.revokeObjectURL(url);
-      const maxDim = forOcr ? 1800 : 2048;
+      const maxDim = forOcr ? 1800 : 3072;
       const ratio = Math.min(1, maxDim / Math.max(img.width, img.height));
       const scale = forOcr && img.width < 1100 ? Math.min(2, 1300 / img.width) : ratio;
 

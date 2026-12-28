@@ -2458,10 +2458,22 @@ export default function BillSplitter() {
                       </div>
 
                       {printedSub !== null && !subMatches && (
-                        <div className="bill-verify-row warn">
-                          <span>Receipt Sub Total</span>
-                          <span className="mono">{formatINR(printedSub, 0)}</span>
-                        </div>
+                        <>
+                          <div className="bill-verify-row warn">
+                            <span>Receipt Sub Total</span>
+                            <span className="mono">{formatINR(printedSub, 0)}</span>
+                          </div>
+                          <div className="bill-verify-row warn">
+                            <span>
+                              {calc.subtotalAll < printedSub
+                                ? 'Missing from scan'
+                                : 'Extra in items'}
+                            </span>
+                            <span className="mono">
+                              {formatINR(Math.abs(printedSub - calc.subtotalAll), 0)}
+                            </span>
+                          </div>
+                        </>
                       )}
 
                       {calc.taxBreakdown.map((bucket) => (
@@ -2519,7 +2531,11 @@ export default function BillSplitter() {
                       {Math.abs(calc.paid - Math.round(billBasis)) >= 1 && (
                         <div className="bill-verify-row">
                           <span>
-                            {calc.paid < billBasis ? 'Discount / Savings' : 'Extra / Service'}
+                            {!subMatches && printedTot !== null && Math.abs(calc.paid - printedTot) <= 2
+                              ? 'Scan gap (add missing item)'
+                              : calc.paid < billBasis
+                              ? 'Discount / Savings'
+                              : 'Extra / Service'}
                           </span>
                           <span className="mono">
                             {calc.paid < billBasis
