@@ -1162,32 +1162,31 @@ export default function DeckView({
       <div className="deck-pad-head">
         <div className="deck-pad-title-group">
           <span className="deck-pad-label">
-            {isEditingPeople ? 'Edit people' : 'Who ate this?'}
+            {isEditingPeople ? 'Edit names' : 'Who ate this?'}
           </span>
           {!isEditingPeople && (
             <button
               type="button"
               className="deck-people-edit-btn"
               aria-label="Edit people names"
-              title="Edit people"
+              title="Edit people names"
               onClick={() => setIsEditingPeople(true)}
             >
               <svg
-                width="13"
-                height="13"
+                width="11"
+                height="11"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2"
+                strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
               >
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
               </svg>
+              <span>Edit</span>
             </button>
           )}
         </div>
