@@ -227,6 +227,7 @@ export default function DeckView({
 
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const renameInputRefs = useRef<Array<HTMLInputElement | null>>([]);
+  const activeCardRef = useRef<HTMLDivElement | null>(null);
 
   // Clamp index if items shrink
   const safeIdx = Math.min(currentIdx, Math.max(0, items.length - 1));
@@ -388,11 +389,29 @@ export default function DeckView({
     onShareRest(currentItem.id, ids, remaining);
   };
 
+  useEffect(() => {
+    const el = activeCardRef.current;
+    if (!el) return;
+    const preventScrollWhileSwiping = (e: TouchEvent) => {
+      if (!isEditingDish && dragStartRef.current) {
+        e.preventDefault();
+      }
+    };
+    el.addEventListener('touchmove', preventScrollWhileSwiping, { passive: false });
+    return () => {
+      el.removeEventListener('touchmove', preventScrollWhileSwiping);
+    };
+  }, [isEditingDish, currentItem?.id]);
+
   const onPointerDown = (e: React.PointerEvent) => {
     if (isEditingDish) return;
     dragStartRef.current = { x: e.clientX, y: e.clientY };
     setIsDragging(true);
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore synthetic/unsupported pointer capture
+    }
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -806,6 +825,7 @@ export default function DeckView({
         )}
 
         <div
+          ref={activeCardRef}
           key={currentItem.id}
           className={`deck-card${isDragging ? ' dragging' : ''}${
             flyDir === 'next' ? ' fly-next-right' : ''
