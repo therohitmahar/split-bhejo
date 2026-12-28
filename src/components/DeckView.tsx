@@ -45,6 +45,25 @@ function formatQtyNum(n: number): string {
   return String(Number(n.toFixed(2)));
 }
 
+function PlateIcon({ size = 11 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5" />
+    </svg>
+  );
+}
+
 function AlcoholGlassIcon({ size = 11 }: { size?: number }) {
   return (
     <svg
@@ -404,7 +423,10 @@ export default function DeckView({
   }, [isEditingDish, currentItem?.id]);
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (isEditingDish) return;
+    if (isEditingDish || isEditingPeople) return;
+    if ((e.target as HTMLElement).closest('button, input, [role="button"]')) {
+      return;
+    }
     dragStartRef.current = { x: e.clientX, y: e.clientY };
     setIsDragging(true);
     try {
@@ -782,77 +804,129 @@ export default function DeckView({
         {nextItem && (
           <div
             key={`peek-${nextItem.id}`}
-            className={`deck-card deck-card-peek${isDragging ? ' dragging' : ''}`}
+            className={`deck-card deck-ticket-card deck-card-peek${isDragging ? ' dragging' : ''}`}
             aria-hidden="true"
             style={{
               ...nextCardStyle,
-              transform: `translateY(${14 - swipePeekProgress * 14}px) scale(${
-                0.955 + swipePeekProgress * 0.045
+              transform: `translateY(${12 - swipePeekProgress * 12}px) scale(${
+                0.96 + swipePeekProgress * 0.04
               })`,
-              opacity: 0.88 + swipePeekProgress * 0.12,
+              opacity: 1,
             }}
           >
-            <div className="deck-ink-canvas" aria-hidden="true">
-              {(() => {
-                const rawOrder = pickOrderByItem[nextItem.id] ?? [];
-                const activeIds = nextActivePeople.map((p) => p.id);
-                const orderedNext = [
-                  ...rawOrder.filter((id) => activeIds.includes(id)),
-                  ...activeIds.filter((id) => !rawOrder.includes(id)),
-                ];
-                const totalNext = orderedNext.length;
-                return orderedNext.map((pid, orderIdx) => {
-                  const idx = people.findIndex((x) => x.id === pid);
-                  const p = people[idx];
-                  if (!p) return null;
-                  const origin = getTileOrigin(idx, people.length);
-                  const radius =
-                    orderIdx === 0
-                      ? '145%'
-                      : totalNext === 2
-                      ? '56%'
-                      : totalNext === 3
-                      ? '46%'
-                      : totalNext === 4
-                      ? '40%'
-                      : '34%';
+            <div className="deck-ticket-dish">
+              <div className="deck-ink-canvas" aria-hidden="true">
+                {(() => {
+                  const rawOrder = pickOrderByItem[nextItem.id] ?? [];
+                  const activeIds = nextActivePeople.map((p) => p.id);
+                  const orderedNext = [
+                    ...rawOrder.filter((id) => activeIds.includes(id)),
+                    ...activeIds.filter((id) => !rawOrder.includes(id)),
+                  ];
+                  const totalNext = orderedNext.length;
+                  return orderedNext.map((pid, orderIdx) => {
+                    const idx = people.findIndex((x) => x.id === pid);
+                    const p = people[idx];
+                    if (!p) return null;
+                    const origin = getTileOrigin(idx, people.length);
+                    const radius =
+                      orderIdx === 0
+                        ? '145%'
+                        : totalNext === 2
+                        ? '56%'
+                        : totalNext === 3
+                        ? '46%'
+                        : totalNext === 4
+                        ? '40%'
+                        : '34%';
+                    return (
+                      <span
+                        key={p.id}
+                        className="deck-ink-drop active static"
+                        style={
+                          {
+                            '--ink-color': p.color,
+                            '--ink-wash': washForColor(p.color),
+                            '--ink-dark-wash': darkWashForColor(p.color),
+                            '--ink-ox': origin.x,
+                            '--ink-oy': origin.y,
+                            '--ink-radius': radius,
+                            zIndex: orderIdx + 1,
+                          } as React.CSSProperties
+                        }
+                      />
+                    );
+                  });
+                })()}
+              </div>
+              <div className="deck-card-top">
+                <div className="deck-card-tags">
+                  {(nextItem.taxPct || 0) > 5 || nextItem.isAlcohol ? (
+                    <span className="deck-vat-pill alcohol">
+                      <AlcoholGlassIcon size={11} />
+                      <span>
+                        {(nextItem.taxPct || 0) > 0
+                          ? `${nextItem.taxPct}% VAT`
+                          : 'Alcohol'}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="deck-vat-pill">
+                      <PlateIcon size={11} />
+                      <span>
+                        {(nextItem.taxPct || 0) > 0
+                          ? `${nextItem.taxPct}% GST`
+                          : 'Food'}
+                      </span>
+                    </span>
+                  )}
+                  {nextAllSelected && <span className="deck-shared-stamp">Shared</span>}
+                </div>
+              </div>
+              <div className="deck-card-center">
+                <div className="deck-card-name">{nextItem.name}</div>
+                <div className="deck-card-price">
+                  {formatINR(nextItem.price, 0)}
+                </div>
+              </div>
+            </div>
+            <div className="deck-ticket-pad">
+              <div className="deck-pad-head">
+                <span className="deck-pad-label">Who ate this?</span>
+                <span className={`deck-everyone-btn${nextAllSelected ? ' active' : ''}`}>
+                  {nextAllSelected && <CheckIcon size={12} />}
+                  <span>Everyone</span>
+                </span>
+              </div>
+              <div className={`deck-people-grid${people.length >= 6 ? ' compact' : ''}`}>
+                {people.map((p) => {
+                  const qty = nextItem.shares[p.id] || 0;
+                  const isSel = qty > 0;
                   return (
-                    <span
+                    <div
                       key={p.id}
-                      className="deck-ink-drop active static"
+                      className={`deck-person-tile${isSel ? ' selected' : ''}`}
                       style={
                         {
-                          '--ink-color': p.color,
-                          '--ink-wash': washForColor(p.color),
-                          '--ink-dark-wash': darkWashForColor(p.color),
-                          '--ink-ox': origin.x,
-                          '--ink-oy': origin.y,
-                          '--ink-radius': radius,
-                          zIndex: orderIdx + 1,
+                          '--tile-color': p.color,
+                          '--tile-dark-color': darkColorForColor(p.color),
+                          '--tile-tint': tintForColor(p.color),
+                          '--tile-dark-tint': darkTintForColor(p.color),
                         } as React.CSSProperties
                       }
-                    />
+                    >
+                      <span className="deck-person-left">
+                        <span className="deck-person-name">{p.name}</span>
+                      </span>
+                      {isSel && (
+                        <span className="deck-qty-val" style={{ color: p.color }}>
+                          {formatQtyNum(qty)}×
+                        </span>
+                      )}
+                    </div>
                   );
-                });
-              })()}
-            </div>
-            <div className="deck-card-top">
-              <div className="deck-card-tags">
-                {nextAllSelected && <span className="deck-shared-stamp">Shared</span>}
+                })}
               </div>
-            </div>
-            <div className="deck-card-center">
-              <div className="deck-card-name">{nextItem.name}</div>
-              <div className="deck-card-price">
-                {formatINR(nextItem.price, 0)}
-              </div>
-            </div>
-            <div className="deck-card-footer">
-              <span className="deck-unassigned-hint">
-                {nextActivePeople.length > 0
-                  ? `${nextActivePeople.length} ${nextActivePeople.length === 1 ? 'person' : 'people'} selected`
-                  : 'Tap who had this dish below'}
-              </span>
             </div>
           </div>
         )}
@@ -860,7 +934,18 @@ export default function DeckView({
         <div
           ref={activeCardRef}
           key={currentItem.id}
-          className={`deck-card${isDragging ? ' dragging' : ''}${
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.target !== e.currentTarget) return;
+            if (e.key === 'ArrowRight') {
+              e.preventDefault();
+              goNext();
+            } else if (e.key === 'ArrowLeft') {
+              e.preventDefault();
+              goPrev();
+            }
+          }}
+          className={`deck-card deck-ticket-card${isDragging ? ' dragging' : ''}${
             flyDir === 'next' ? ' fly-next-right' : ''
           }${cardShake ? ' shake' : ''}${
             !hasSwipedOnce &&
@@ -878,131 +963,141 @@ export default function DeckView({
                 ? undefined
                 : backPullProgress > 0
                 ? `translateY(${backPullProgress * 10}px) scale(${
-                    1 - backPullProgress * 0.05
+                    1 - backPullProgress * 0.04
                   })`
                 : dragX > 0
                 ? `translateX(${dragX}px) rotate(${dragX * 0.045}deg)`
                 : undefined,
-            opacity: backPullProgress > 0 ? 1 - backPullProgress * 0.22 : 1,
+            opacity: 1,
           }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
         >
-          <div className="deck-ink-canvas" aria-hidden="true">
-            {(() => {
-              const rawOrder = pickOrderByItem[currentItem.id] ?? [];
-              const activeIds = activePeopleOnCurrent.map((p) => p.id);
-              const orderedActive = [
-                ...rawOrder.filter((id) => activeIds.includes(id)),
-                ...activeIds.filter((id) => !rawOrder.includes(id)),
-              ];
-              const totalActive = orderedActive.length;
-              const zMap = layerZByItem[currentItem.id] ?? {};
-              return people.map((p, idx) => {
-                const orderIdx = orderedActive.indexOf(p.id);
-                const isSelected = orderIdx !== -1;
-                const origin = getTileOrigin(idx, people.length);
-                // Proportional territory: 1st color forms the full-card base,
-                // each additional color claims a fair slice based on total active colors
-                const radius = !isSelected
-                  ? '0%'
-                  : orderIdx === 0
-                  ? '145%'
-                  : totalActive === 2
-                  ? '56%'
-                  : totalActive === 3
-                  ? '46%'
-                  : totalActive === 4
-                  ? '40%'
-                  : '34%';
-                return (
-                  <span
-                    key={p.id}
-                    className={`deck-ink-drop${isSelected ? ' active' : ''}`}
-                    style={
-                      {
-                        '--ink-color': p.color,
-                        '--ink-wash': washForColor(p.color),
-                        '--ink-dark-wash': darkWashForColor(p.color),
-                        '--ink-ox': origin.x,
-                        '--ink-oy': origin.y,
-                        '--ink-radius': radius,
-                        // Base layer stays at zIndex 1; newer drops keep their high zIndex
-                        // even while shrinking out so removal is as smooth as addition
-                        zIndex:
-                          isSelected && orderIdx === 0
-                            ? 1
-                            : zMap[p.id] ?? (isSelected ? orderIdx + 2 : 0),
-                      } as React.CSSProperties
-                    }
-                  />
-                );
-              });
-            })()}
-          </div>
+          <div className="deck-ticket-dish">
+            <div className="deck-ink-canvas" aria-hidden="true">
+              {(() => {
+                const rawOrder = pickOrderByItem[currentItem.id] ?? [];
+                const activeIds = activePeopleOnCurrent.map((p) => p.id);
+                const orderedActive = [
+                  ...rawOrder.filter((id) => activeIds.includes(id)),
+                  ...activeIds.filter((id) => !rawOrder.includes(id)),
+                ];
+                const totalActive = orderedActive.length;
+                const zMap = layerZByItem[currentItem.id] ?? {};
+                return people.map((p, idx) => {
+                  const orderIdx = orderedActive.indexOf(p.id);
+                  const isSelected = orderIdx !== -1;
+                  const origin = getTileOrigin(idx, people.length);
+                  // Proportional territory: 1st color forms the full-card base,
+                  // each additional color claims a fair slice based on total active colors
+                  const radius = !isSelected
+                    ? '0%'
+                    : orderIdx === 0
+                    ? '145%'
+                    : totalActive === 2
+                    ? '56%'
+                    : totalActive === 3
+                    ? '46%'
+                    : totalActive === 4
+                    ? '40%'
+                    : '34%';
+                  return (
+                    <span
+                      key={p.id}
+                      className={`deck-ink-drop${isSelected ? ' active' : ''}`}
+                      style={
+                        {
+                          '--ink-color': p.color,
+                          '--ink-wash': washForColor(p.color),
+                          '--ink-dark-wash': darkWashForColor(p.color),
+                          '--ink-ox': origin.x,
+                          '--ink-oy': origin.y,
+                          '--ink-radius': radius,
+                          // Base layer stays at zIndex 1; newer drops keep their high zIndex
+                          // even while shrinking out so removal is as smooth as addition
+                          zIndex:
+                            isSelected && orderIdx === 0
+                              ? 1
+                              : zMap[p.id] ?? (isSelected ? orderIdx + 2 : 0),
+                        } as React.CSSProperties
+                      }
+                    />
+                  );
+                });
+              })()}
+            </div>
 
-          {(flyDir === 'next' || (dragX > 35 && hasSelection)) && (
-            <div className="deck-swipe-stamp">Next</div>
-          )}
-
-          {!hasSwipedOnce &&
-            safeIdx === 0 &&
-            hasSelection &&
-            !isDragging &&
-            !flyDir &&
-            !isEditingDish && (
-              <div className="deck-thumb-swipe-hint" aria-hidden="true">
-                <span className="deck-thumb-swipe-trail" />
-                <span className="deck-thumb-swipe-hand">
-                  <PointerHandIcon />
-                </span>
-              </div>
+            {(flyDir === 'next' || (dragX > 35 && hasSelection)) && (
+              <div className="deck-swipe-stamp">Next</div>
             )}
 
-          <div className="deck-card-top">
-            <div className="deck-card-tags">
-              {((currentItem.taxPct || 0) > 5 || currentItem.isAlcohol) && (
-                <span className="deck-vat-pill">
-                  <AlcoholGlassIcon size={11} />
-                  <span>
-                    {(currentItem.taxPct || 0) > 0
-                      ? `${currentItem.taxPct}% VAT`
-                      : 'Alcohol'}
+            {!hasSwipedOnce &&
+              safeIdx === 0 &&
+              hasSelection &&
+              !isDragging &&
+              !flyDir &&
+              !isEditingDish && (
+                <div className="deck-thumb-swipe-hint" aria-hidden="true">
+                  <span className="deck-thumb-swipe-trail" />
+                  <span className="deck-thumb-swipe-hand">
+                    <PointerHandIcon />
                   </span>
-                </span>
+                </div>
               )}
-              {allSelected && <span className="deck-shared-stamp">Shared</span>}
-            </div>
-            <button
-              type="button"
-              className={`deck-card-action-btn${isEditingDish ? ' active' : ''}`}
-              aria-label={isEditingDish ? 'Done editing dish' : 'Edit dish name and price'}
-              title={isEditingDish ? 'Done' : 'Edit dish'}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={(e) => {
-                e.stopPropagation();
-                if (isEditingDish) commitDishEdit();
-                else openDishEdit();
-              }}
-            >
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.1"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+
+            <div className="deck-card-top">
+              <div className="deck-card-tags">
+                {(currentItem.taxPct || 0) > 5 || currentItem.isAlcohol ? (
+                  <span className="deck-vat-pill alcohol">
+                    <AlcoholGlassIcon size={11} />
+                    <span>
+                      {(currentItem.taxPct || 0) > 0
+                        ? `${currentItem.taxPct}% VAT`
+                        : 'Alcohol'}
+                    </span>
+                  </span>
+                ) : (
+                  <span className="deck-vat-pill">
+                    <PlateIcon size={11} />
+                    <span>
+                      {(currentItem.taxPct || 0) > 0
+                        ? `${currentItem.taxPct}% GST`
+                        : 'Food'}
+                    </span>
+                  </span>
+                )}
+                {allSelected && <span className="deck-shared-stamp">Shared</span>}
+              </div>
+              <button
+                type="button"
+                className={`deck-card-action-btn${isEditingDish ? ' active' : ''}`}
+                aria-label={isEditingDish ? 'Done editing dish' : 'Edit dish name and price'}
+                title={isEditingDish ? 'Done' : 'Edit dish'}
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (isEditingDish) commitDishEdit();
+                  else openDishEdit();
+                }}
               >
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-              </svg>
-            </button>
-          </div>
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.1"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+              </button>
+            </div>
 
           <div className="deck-card-center">
             {isEditingDish ? (
@@ -1111,348 +1206,398 @@ export default function DeckView({
             )}
           </div>
 
-          {(activePeopleOnCurrent.length === 0 || (!hasSwipedOnce && safeIdx === 0)) && (
+          {!hasSwipedOnce && safeIdx === 0 && hasSelection && (
             <div className="deck-card-footer">
-              {activePeopleOnCurrent.length === 0 ? (
-                <span className="deck-unassigned-hint">Unassigned</span>
-              ) : (
-                <span />
-              )}
-              {!hasSwipedOnce && safeIdx === 0 && (
-                <span
-                  className={`deck-swipe-cue${hasSelection ? ' active' : ''}`}
-                  aria-hidden="true"
+              <span />
+              <span className="deck-swipe-cue active" aria-hidden="true">
+                <span>Swipe right</span>
+                <svg
+                  className="deck-swipe-cue-arrow"
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 >
-                  <span>
-                    {hasSelection ? 'Swipe right' : 'Pick a name to swipe'}
-                  </span>
-                  <svg
-                    className="deck-swipe-cue-arrow"
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M5 12h14" />
-                    <path d="m12 5 7 7-7 7" />
-                  </svg>
-                </span>
-              )}
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
+              </span>
             </div>
           )}
+          </div>
+
+          {/* Person Picker Pad inside the unified swipeable ticket card */}
+          <div className="deck-ticket-pad">
+            <div className="deck-pad-head">
+              <div className="deck-pad-title-group">
+                <span className="deck-pad-label">
+                  {isEditingPeople ? 'Edit names' : 'Who ate this?'}
+                </span>
+                {!isEditingPeople && (
+                  <button
+                    type="button"
+                    className="deck-people-edit-btn"
+                    aria-label="Edit people names"
+                    title="Edit people names"
+                    onClick={() => setIsEditingPeople(true)}
+                  >
+                    <svg
+                      width="11"
+                      height="11"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 20h9" />
+                      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                    </svg>
+                    <span>Edit</span>
+                  </button>
+                )}
+              </div>
+              {isEditingPeople ? (
+                <button
+                  type="button"
+                  className="deck-dish-edit-done"
+                  onClick={() => setIsEditingPeople(false)}
+                >
+                  Done
+                </button>
+              ) : (() => {
+                const showShareRest =
+                  expectedUnits > 1 &&
+                  assignedUnits > 0 &&
+                  expectedUnits - assignedUnits > 0.01 &&
+                  activePeopleOnCurrent.length < people.length;
+                return (
+                  <div className="deck-pad-actions">
+                    {showShareRest && (
+                      <button
+                        type="button"
+                        className="deck-share-rest-btn"
+                        onClick={handleShareRest}
+                      >
+                        Share rest ({formatQtyNum(expectedUnits - assignedUnits)})
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={`deck-everyone-btn${allSelected ? ' active' : ''}`}
+                      onClick={handleEveryone}
+                    >
+                      {allSelected && <CheckIcon size={12} />}
+                      <span>Everyone</span>
+                    </button>
+                  </div>
+                );
+              })()}
+            </div>
+
+            <div
+              className={`deck-people-grid${people.length >= 6 ? ' compact' : ''}`}
+            >
+              {people.map((p, idx) => {
+                const qty = currentItem.shares[p.id] || 0;
+                const isSelected = qty > 0;
+                const softTint = tintForColor(p.color);
+                const showNameFinger =
+                  idx === 0 &&
+                  !hasSelection &&
+                  !isEditingPeople &&
+                  (forceNameFinger || (!hasPickedOnce && safeIdx === 0));
+
+                if (isEditingPeople) {
+                  return (
+                    <div
+                      key={p.id}
+                      className="deck-person-tile deck-person-editing"
+                      style={
+                        {
+                          '--tile-color': p.color,
+                          '--tile-dark-color': darkColorForColor(p.color),
+                          '--tile-tint': softTint,
+                          '--tile-dark-tint': darkTintForColor(p.color),
+                        } as React.CSSProperties
+                      }
+                    >
+                      <input
+                        ref={(el) => {
+                          renameInputRefs.current[idx] = el;
+                        }}
+                        type="text"
+                        enterKeyHint={idx < people.length - 1 ? 'next' : 'done'}
+                        className="deck-person-rename-input"
+                        defaultValue={p.name}
+                        placeholder={`Person ${idx + 1}`}
+                        aria-label={`Rename ${p.name}`}
+                        autoFocus={idx === 0}
+                        onFocus={(e) => {
+                          if (/^person\s*\d+$/i.test(e.currentTarget.value.trim())) {
+                            e.currentTarget.value = '';
+                          }
+                        }}
+                        onBlur={(e) => {
+                          const trimmed = e.target.value.trim();
+                          if (trimmed && trimmed !== p.name) {
+                            onRenamePerson(p.id, trimmed);
+                          } else if (!trimmed) {
+                            e.target.value = p.name;
+                          }
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            const trimmed = e.currentTarget.value.trim();
+                            if (trimmed && trimmed !== p.name) {
+                              onRenamePerson(p.id, trimmed);
+                            } else if (!trimmed) {
+                              e.currentTarget.value = p.name;
+                            }
+                            const nextInput = renameInputRefs.current[idx + 1];
+                            if (nextInput) {
+                              nextInput.focus();
+                            } else {
+                              setIsEditingPeople(false);
+                            }
+                          }
+                          if (e.key === 'Escape') setIsEditingPeople(false);
+                        }}
+                      />
+                    </div>
+                  );
+                }
+
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`deck-person-tile${isSelected ? ' selected' : ''}${
+                      showNameFinger ? ' finger-target' : ''
+                    }`}
+                    style={
+                      {
+                        '--tile-color': p.color,
+                        '--tile-dark-color': darkColorForColor(p.color),
+                        '--tile-tint': softTint,
+                        '--tile-dark-tint': darkTintForColor(p.color),
+                      } as React.CSSProperties
+                    }
+                    onClick={() => handleTogglePerson(p.id)}
+                  >
+                    <span className="deck-person-left">
+                      <span className="deck-person-name">{p.name}</span>
+                    </span>
+
+                    {showNameFinger && (
+                      <>
+                        <span className="deck-name-ripple" aria-hidden="true" />
+                        <span className="deck-name-finger" aria-hidden="true">
+                          <PointerHandIcon />
+                        </span>
+                      </>
+                    )}
+
+                    {isSelected && (
+                      <span
+                        className="deck-qty-stepper"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          className="deck-qty-step-btn"
+                          aria-label={`Decrease quantity for ${p.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onAdjustQty(currentItem.id, p.id, -1);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              onAdjustQty(currentItem.id, p.id, -1);
+                            }
+                          }}
+                        >
+                          <MinusIcon size={11} />
+                        </span>
+                        <span className="deck-qty-val" style={{ color: p.color }}>
+                          {formatQtyNum(qty)}×
+                        </span>
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          className="deck-qty-step-btn"
+                          style={{
+                            background: p.color,
+                            color: '#ffffff',
+                            borderColor: p.color,
+                          }}
+                          aria-label={`Increase quantity for ${p.name}`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onAdjustQty(currentItem.id, p.id, 1);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              onAdjustQty(currentItem.id, p.id, 1);
+                            }
+                          }}
+                        >
+                          <PlusIcon size={11} />
+                        </span>
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+
+              {isEditingPeople && people.length < 30 && (
+                <button
+                  type="button"
+                  className="deck-add-person-tile"
+                  onClick={onAddPerson}
+                >
+                  <PlusIcon size={12} />
+                  <span>Person</span>
+                </button>
+              )}
+            </div>
+          </div>
         </div>
 
         {/* Previous card gliding smoothly back in from the right when swiping left / tapping Back */}
         {prevItem && (
           <div
             key={`ret-${prevItem.id}`}
-            className={`deck-card deck-card-returning${
+            className={`deck-card deck-ticket-card deck-card-returning${
               isDragging ? ' dragging' : ''
             }`}
             aria-hidden="true"
             style={{
               ...prevCardStyle,
               transform: `translateX(${(1 - backPullProgress) * 115}%) rotate(${
-                (1 - backPullProgress) * 9
+                (1 - backPullProgress) * 7
               }deg)`,
-              opacity: backPullProgress > 0 ? 0.25 + backPullProgress * 0.75 : 0,
+              opacity: backPullProgress > 0 ? 1 : 0,
+              visibility: backPullProgress > 0 ? 'visible' : 'hidden',
             }}
           >
-            <div className="deck-ink-canvas" aria-hidden="true">
-              {prevActivePeople.map((p, orderIdx) => {
-                const idx = people.findIndex((x) => x.id === p.id);
-                const origin = getTileOrigin(Math.max(0, idx), people.length);
-                const totalActive = prevActivePeople.length;
-                const radius =
-                  orderIdx === 0
-                    ? '145%'
-                    : totalActive === 2
-                    ? '56%'
-                    : totalActive === 3
-                    ? '46%'
-                    : totalActive === 4
-                    ? '40%'
-                    : '34%';
-                return (
-                  <span
-                    key={p.id}
-                    className="deck-ink-drop active static"
-                    style={
-                      {
-                        '--ink-color': p.color,
-                        '--ink-wash': washForColor(p.color),
-                        '--ink-dark-wash': darkWashForColor(p.color),
-                        '--ink-ox': origin.x,
-                        '--ink-oy': origin.y,
-                        '--ink-radius': radius,
-                        zIndex: orderIdx + 1,
-                      } as React.CSSProperties
-                    }
-                  />
-                );
-              })}
-            </div>
-            <div className="deck-card-top">
-              <div className="deck-card-tags">
-                {prevAllSelected && <span className="deck-shared-stamp">Shared</span>}
+            <div className="deck-ticket-dish">
+              <div className="deck-ink-canvas" aria-hidden="true">
+                {prevActivePeople.map((p, orderIdx) => {
+                  const idx = people.findIndex((x) => x.id === p.id);
+                  const origin = getTileOrigin(Math.max(0, idx), people.length);
+                  const totalActive = prevActivePeople.length;
+                  const radius =
+                    orderIdx === 0
+                      ? '145%'
+                      : totalActive === 2
+                      ? '56%'
+                      : totalActive === 3
+                      ? '46%'
+                      : totalActive === 4
+                      ? '40%'
+                      : '34%';
+                  return (
+                    <span
+                      key={p.id}
+                      className="deck-ink-drop active static"
+                      style={
+                        {
+                          '--ink-color': p.color,
+                          '--ink-wash': washForColor(p.color),
+                          '--ink-dark-wash': darkWashForColor(p.color),
+                          '--ink-ox': origin.x,
+                          '--ink-oy': origin.y,
+                          '--ink-radius': radius,
+                          zIndex: orderIdx + 1,
+                        } as React.CSSProperties
+                      }
+                    />
+                  );
+                })}
+              </div>
+              <div className="deck-card-top">
+                <div className="deck-card-tags">
+                  {(prevItem.taxPct || 0) > 5 || prevItem.isAlcohol ? (
+                    <span className="deck-vat-pill alcohol">
+                      <AlcoholGlassIcon size={11} />
+                      <span>
+                        {(prevItem.taxPct || 0) > 0
+                          ? `${prevItem.taxPct}% VAT`
+                          : 'Alcohol'}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="deck-vat-pill">
+                      <PlateIcon size={11} />
+                      <span>
+                        {(prevItem.taxPct || 0) > 0
+                          ? `${prevItem.taxPct}% GST`
+                          : 'Food'}
+                      </span>
+                    </span>
+                  )}
+                  {prevAllSelected && <span className="deck-shared-stamp">Shared</span>}
+                </div>
+              </div>
+              <div className="deck-card-center">
+                <div className="deck-card-name">{prevItem.name}</div>
+                <div className="deck-card-price">
+                  {formatINR(prevItem.price, 0)}
+                </div>
               </div>
             </div>
-            <div className="deck-card-center">
-              <div className="deck-card-name">{prevItem.name}</div>
-              <div className="deck-card-price">
-                {formatINR(prevItem.price, 0)}
+            <div className="deck-ticket-pad">
+              <div className="deck-pad-head">
+                <span className="deck-pad-label">Who ate this?</span>
+                <span className={`deck-everyone-btn${prevAllSelected ? ' active' : ''}`}>
+                  {prevAllSelected && <CheckIcon size={12} />}
+                  <span>Everyone</span>
+                </span>
+              </div>
+              <div className={`deck-people-grid${people.length >= 6 ? ' compact' : ''}`}>
+                {people.map((p) => {
+                  const qty = prevItem.shares[p.id] || 0;
+                  const isSel = qty > 0;
+                  return (
+                    <div
+                      key={p.id}
+                      className={`deck-person-tile${isSel ? ' selected' : ''}`}
+                      style={
+                        {
+                          '--tile-color': p.color,
+                          '--tile-dark-color': darkColorForColor(p.color),
+                          '--tile-tint': tintForColor(p.color),
+                          '--tile-dark-tint': darkTintForColor(p.color),
+                        } as React.CSSProperties
+                      }
+                    >
+                      <span className="deck-person-left">
+                        <span className="deck-person-name">{p.name}</span>
+                      </span>
+                      {isSel && (
+                        <span className="deck-qty-val" style={{ color: p.color }}>
+                          {formatQtyNum(qty)}×
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
-        )}
-      </div>
-
-      {/* Person Picker Pad */}
-      <div className="deck-pad-head">
-        <div className="deck-pad-title-group">
-          <span className="deck-pad-label">
-            {isEditingPeople ? 'Edit names' : 'Who ate this?'}
-          </span>
-          {!isEditingPeople && (
-            <button
-              type="button"
-              className="deck-people-edit-btn"
-              aria-label="Edit people names"
-              title="Edit people names"
-              onClick={() => setIsEditingPeople(true)}
-            >
-              <svg
-                width="11"
-                height="11"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 20h9" />
-                <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-              </svg>
-              <span>Edit</span>
-            </button>
-          )}
-        </div>
-        {isEditingPeople ? (
-          <button
-            type="button"
-            className="deck-dish-edit-done"
-            onClick={() => setIsEditingPeople(false)}
-          >
-            Done
-          </button>
-        ) : (() => {
-          const showShareRest =
-            expectedUnits > 1 &&
-            assignedUnits > 0 &&
-            expectedUnits - assignedUnits > 0.01 &&
-            activePeopleOnCurrent.length < people.length;
-          return (
-            <div className="deck-pad-actions">
-              {showShareRest && (
-                <button
-                  type="button"
-                  className="deck-share-rest-btn"
-                  onClick={handleShareRest}
-                >
-                  Share rest ({formatQtyNum(expectedUnits - assignedUnits)})
-                </button>
-              )}
-              <button
-                type="button"
-                className={`deck-everyone-btn${allSelected ? ' active' : ''}`}
-                onClick={handleEveryone}
-              >
-                {allSelected && <CheckIcon size={12} />}
-                <span>Everyone</span>
-              </button>
-            </div>
-          );
-        })()}
-      </div>
-
-      <div
-        className={`deck-people-grid${people.length >= 6 ? ' compact' : ''}`}
-      >
-        {people.map((p, idx) => {
-          const qty = currentItem.shares[p.id] || 0;
-          const isSelected = qty > 0;
-          const softTint = tintForColor(p.color);
-          const showNameFinger =
-            idx === 0 &&
-            !hasSelection &&
-            !isEditingPeople &&
-            (forceNameFinger || (!hasPickedOnce && safeIdx === 0));
-
-          if (isEditingPeople) {
-            return (
-              <div
-                key={p.id}
-                className="deck-person-tile deck-person-editing"
-                style={
-                  {
-                    '--tile-color': p.color,
-                    '--tile-dark-color': darkColorForColor(p.color),
-                    '--tile-tint': softTint,
-                    '--tile-dark-tint': darkTintForColor(p.color),
-                  } as React.CSSProperties
-                }
-              >
-                <input
-                  ref={(el) => {
-                    renameInputRefs.current[idx] = el;
-                  }}
-                  type="text"
-                  enterKeyHint={idx < people.length - 1 ? 'next' : 'done'}
-                  className="deck-person-rename-input"
-                  defaultValue={p.name}
-                  placeholder={`Person ${idx + 1}`}
-                  aria-label={`Rename ${p.name}`}
-                  autoFocus={idx === 0}
-                  onFocus={(e) => {
-                    if (/^person\s*\d+$/i.test(e.currentTarget.value.trim())) {
-                      e.currentTarget.value = '';
-                    }
-                  }}
-                  onBlur={(e) => {
-                    const trimmed = e.target.value.trim();
-                    if (trimmed && trimmed !== p.name) {
-                      onRenamePerson(p.id, trimmed);
-                    } else if (!trimmed) {
-                      e.target.value = p.name;
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      const trimmed = e.currentTarget.value.trim();
-                      if (trimmed && trimmed !== p.name) {
-                        onRenamePerson(p.id, trimmed);
-                      } else if (!trimmed) {
-                        e.currentTarget.value = p.name;
-                      }
-                      const nextInput = renameInputRefs.current[idx + 1];
-                      if (nextInput) {
-                        nextInput.focus();
-                      } else {
-                        setIsEditingPeople(false);
-                      }
-                    }
-                    if (e.key === 'Escape') setIsEditingPeople(false);
-                  }}
-                />
-              </div>
-            );
-          }
-
-          return (
-            <button
-              key={p.id}
-              type="button"
-              className={`deck-person-tile${isSelected ? ' selected' : ''}${
-                showNameFinger ? ' finger-target' : ''
-              }`}
-              style={
-                {
-                  '--tile-color': p.color,
-                  '--tile-dark-color': darkColorForColor(p.color),
-                  '--tile-tint': softTint,
-                  '--tile-dark-tint': darkTintForColor(p.color),
-                } as React.CSSProperties
-              }
-              onClick={() => handleTogglePerson(p.id)}
-            >
-              <span className="deck-person-left">
-                <span className="deck-person-name">
-                  {p.name}
-                </span>
-              </span>
-
-              {showNameFinger && (
-                <>
-                  <span className="deck-name-ripple" aria-hidden="true" />
-                  <span className="deck-name-finger" aria-hidden="true">
-                    <PointerHandIcon />
-                  </span>
-                </>
-              )}
-
-              {isSelected && (
-                <span
-                  className="deck-qty-stepper"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    className="deck-qty-step-btn"
-                    aria-label={`Decrease quantity for ${p.name}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onAdjustQty(currentItem.id, p.id, -1);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        onAdjustQty(currentItem.id, p.id, -1);
-                      }
-                    }}
-                  >
-                    <MinusIcon size={11} />
-                  </span>
-                  <span className="deck-qty-val" style={{ color: p.color }}>
-                    {formatQtyNum(qty)}×
-                  </span>
-                  <span
-                    role="button"
-                    tabIndex={0}
-                    className="deck-qty-step-btn"
-                    style={{
-                      background: p.color,
-                      color: '#ffffff',
-                      borderColor: p.color,
-                    }}
-                    aria-label={`Increase quantity for ${p.name}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onAdjustQty(currentItem.id, p.id, 1);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        onAdjustQty(currentItem.id, p.id, 1);
-                      }
-                    }}
-                  >
-                    <PlusIcon size={11} />
-                  </span>
-                </span>
-              )}
-            </button>
-          );
-        })}
-
-        {isEditingPeople && people.length < 30 && (
-          <button
-            type="button"
-            className="deck-add-person-tile"
-            onClick={onAddPerson}
-          >
-            <PlusIcon size={12} />
-            <span>Person</span>
-          </button>
         )}
       </div>
 

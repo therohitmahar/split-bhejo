@@ -213,6 +213,37 @@
     border-color 360ms ease;
 }
 
+.deck-card.deck-ticket-card {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.deck-ticket-dish {
+  position: relative;
+  flex: 1;
+  min-height: 150px;
+  padding: 18px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.deck-ticket-pad {
+  position: relative;
+  z-index: 2;
+  background: var(--paper);
+  border-top: 1px dashed var(--paper-divider);
+  padding: 12px 14px 12px;
+  flex-shrink: 0;
+}
+
+.deck-ticket-pad .deck-people-grid {
+  margin-bottom: 0;
+}
+
 /* Full-card directional ink drops — opaque pastel washes feathered inside a blurred canvas so colors never turn muddy */
 .deck-ink-canvas {
   position: absolute;

@@ -1,30 +1,40 @@
 :root {
-  /* Authentic Thermal Paper & Desk Palette */
-  --desk: #EBE9E3;
-  --desk-glass: rgba(235, 233, 227, 0.92);
-  --paper: #FFFFFF;
-  --paper-glass: rgba(255, 255, 255, 0.96);
-  --paper-slip: #F8F7F4;
-  --paper-hover: #F5F4F0;
-  --paper-border: #DCD9D0;
-  --paper-divider: #E6E3DB;
-  --card-surface: #FDFCFA;
-  --card-border: rgba(20, 20, 19, 0.14);
-  --card-border-active: rgba(20, 20, 19, 0.24);
-  --card-price: #3F3B34;
-  --scrollbar-track: rgba(20, 20, 19, 0.05);
-  --scrollbar-thumb: rgba(20, 20, 19, 0.26);
-  --scrollbar-thumb-hover: rgba(20, 20, 19, 0.42);
+  /* Forest, Petal & Warm Cream Hospitality Palette */
+  --desk: #F8F7F0;
+  --desk-glass: rgba(248, 247, 240, 0.92);
+  --paper: #FFFEF9;
+  --paper-glass: rgba(255, 254, 249, 0.95);
+  --paper-slip: #F1F4EC;
+  --paper-hover: #EAF0E4;
+  --paper-border: #DCDED3;
+  --paper-divider: #E4E6DC;
+  --card-surface: #FFFEF9;
+  --card-border: rgba(23, 62, 48, 0.14);
+  --card-border-active: rgba(23, 62, 48, 0.28);
+  --card-price: #244637;
+  --scrollbar-track: rgba(23, 62, 48, 0.05);
+  --scrollbar-thumb: rgba(23, 62, 48, 0.26);
+  --scrollbar-thumb-hover: rgba(23, 62, 48, 0.42);
 
-  /* Thermal Carbon Ink */
-  --ink: #141413;
-  --ink-secondary: #58554F;
-  --ink-tertiary: #87837A;
+  /* Brand Forest & Petal Tokens */
+  --brand-forest: #173E30;
+  --brand-forest-soft: #244F3E;
+  --brand-petal: #FAC4D7;
+  --brand-petal-hover: #F7B1CA;
+  --brand-petal-border: #E4A7BF;
+  --brand-petal-ink: #202D24;
+  --brand-butter: #E5EDAF;
+  --brand-dot: #A53860;
 
-  /* Real Receipt Stamp Accents */
-  --stamp-green: #157A4B;
-  --stamp-green-bg: #EAF6F0;
-  --stamp-green-border: #B9DFC9;
+  /* Deep Forest Ink */
+  --ink: #172D24;
+  --ink-secondary: #4D6257;
+  --ink-tertiary: #7A8D83;
+
+  /* Receipt Stamp Accents */
+  --stamp-green: #176B45;
+  --stamp-green-bg: #E7F4EC;
+  --stamp-green-border: #B6DCC4;
 
   --stamp-red: #C63D2F;
   --stamp-red-bg: #FDF0EE;
@@ -38,43 +48,52 @@
   --brush-color: #2563EB;
   --brush-tint: #EFF6FF;
 
-  --shadow-paper: 0 1px 2px rgba(20, 20, 19, 0.06), 0 10px 26px rgba(20, 20, 19, 0.06);
-  --shadow-float: 0 10px 28px rgba(20, 20, 19, 0.18);
+  --shadow-paper: 0 1px 2px rgba(23, 62, 48, 0.06), 0 10px 26px rgba(23, 62, 48, 0.07);
+  --shadow-float: 0 10px 28px rgba(23, 62, 48, 0.2);
   --radius-sm: 6px;
   --radius-md: 10px;
-  --radius-lg: 14px;
+  --radius-lg: 16px;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --desk: #121210;
-  --desk-glass: rgba(18, 18, 16, 0.92);
-  --paper: #1B1A18;
-  --paper-glass: rgba(27, 26, 24, 0.96);
-  --paper-slip: #22211E;
-  --paper-hover: #282723;
-  --paper-border: #33312C;
-  --paper-divider: #2A2824;
-  --card-surface: #21201D;
-  --card-border: rgba(255, 255, 255, 0.12);
-  --card-border-active: rgba(255, 255, 255, 0.24);
-  --card-price: #CFCBC2;
+  --desk: #111D18;
+  --desk-glass: rgba(17, 29, 24, 0.92);
+  --paper: #1A2A23;
+  --paper-glass: rgba(26, 42, 35, 0.96);
+  --paper-slip: #21342C;
+  --paper-hover: #283D32;
+  --paper-border: #334A3F;
+  --paper-divider: #2A3F35;
+  --card-surface: #1A2A23;
+  --card-border: rgba(241, 243, 233, 0.14);
+  --card-border-active: rgba(241, 243, 233, 0.28);
+  --card-price: #D5E2D8;
   --scrollbar-track: rgba(255, 255, 255, 0.06);
   --scrollbar-thumb: rgba(255, 255, 255, 0.24);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.38);
 
-  --ink: #F3F1EC;
-  --ink-secondary: #ABA79E;
-  --ink-tertiary: #7C7870;
+  --brand-forest: #173E30;
+  --brand-forest-soft: #235341;
+  --brand-petal: #FAC4D7;
+  --brand-petal-hover: #F7B1CA;
+  --brand-petal-border: #E4A7BF;
+  --brand-petal-ink: #172D24;
+  --brand-butter: #E5EDAF;
+  --brand-dot: #FAC4D7;
+
+  --ink: #F1F3E9;
+  --ink-secondary: #B6C8BA;
+  --ink-tertiary: #849B8C;
 
   --stamp-green: #4ADE80;
-  --stamp-green-bg: rgba(34, 197, 94, 0.14);
-  --stamp-green-border: rgba(74, 222, 128, 0.3);
+  --stamp-green-bg: rgba(34, 197, 94, 0.15);
+  --stamp-green-border: rgba(74, 222, 128, 0.32);
 
   --stamp-red: #F87171;
-  --stamp-red-bg: rgba(248, 113, 113, 0.14);
-  --stamp-red-border: rgba(248, 113, 113, 0.3);
+  --stamp-red-bg: rgba(248, 113, 113, 0.15);
+  --stamp-red-border: rgba(248, 113, 113, 0.32);
 
   --stamp-amber: #FBBF24;
   --stamp-amber-bg: rgba(251, 191, 36, 0.15);
@@ -1465,8 +1484,8 @@ input:focus-visible {
 
 .slip-cta-row {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 10px;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
 }
 
 .slip-cta {
@@ -4148,4 +4167,382 @@ dialog.lightbox {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* ============================================================
+   FRESH FOREST & PETAL LANDING LAYOUT
+============================================================ */
+.landing-fresh {
+  position: relative;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 6px 12px calc(32px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.landing-forest-hero {
+  background: var(--brand-forest);
+  color: #fff9ed;
+  border-radius: 22px;
+  padding: 20px 18px 18px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  align-items: center;
+  box-shadow: 0 12px 32px rgba(23, 62, 48, 0.16);
+}
+
+[data-theme='dark'] .landing-forest-hero {
+  border: 1px solid rgba(250, 196, 215, 0.16);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.landing-forest-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(229, 237, 175, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--brand-butter);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.landing-forest-title {
+  margin-top: 12px;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(2.15rem, 8.5vw, 3.6rem);
+  font-weight: 700;
+  line-height: 0.96;
+  letter-spacing: -0.055em;
+  color: #fff9ed;
+}
+
+.landing-petal-accent {
+  color: var(--brand-petal);
+}
+
+.landing-forest-sub {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #d9e7dc;
+  max-width: 390px;
+}
+
+.landing-forest-demo {
+  width: 100%;
+}
+
+.landing-forest-demo .landing-demo-card {
+  margin: 0;
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 28px rgba(8, 24, 18, 0.32);
+}
+
+.landing-actions-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.landing-primary-pair {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.landing-petal-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 16px;
+  border-radius: 18px;
+  background: var(--brand-petal);
+  border: 1px solid var(--brand-petal-border);
+  color: var(--brand-petal-ink);
+  text-align: left;
+  transition: transform 140ms var(--ease-out), background-color 140ms ease;
+}
+
+.landing-petal-card:hover {
+  background: var(--brand-petal-hover);
+}
+
+.landing-petal-card:active {
+  transform: scale(0.985);
+}
+
+.landing-petal-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #ffe4ed;
+  color: var(--brand-forest);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.landing-petal-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.landing-petal-title {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.landing-petal-sub {
+  font-size: 12.5px;
+  color: #483a43;
+  line-height: 1.3;
+}
+
+.landing-petal-arrow {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--brand-forest);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.landing-camera-tile {
+  min-width: 74px;
+  padding: 10px 12px;
+  border-radius: 18px;
+  background: var(--paper);
+  border: 1px solid var(--paper-border);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 700;
+  transition: transform 140ms var(--ease-out), background-color 140ms ease;
+}
+
+.landing-camera-tile:hover {
+  background: var(--paper-hover);
+}
+
+.landing-camera-tile:active {
+  transform: scale(0.97);
+}
+
+.landing-secondary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.landing-secondary-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: var(--paper);
+  border: 1px solid var(--paper-border);
+  color: var(--ink);
+  text-align: left;
+  transition: transform 140ms var(--ease-out), background-color 140ms ease;
+}
+
+.landing-secondary-card:hover {
+  background: var(--paper-hover);
+}
+
+.landing-secondary-card:active {
+  transform: scale(0.98);
+}
+
+.landing-sec-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--brand-forest);
+}
+
+.landing-sec-icon.demo {
+  background: #f5e8cc;
+}
+
+.landing-sec-icon.manual {
+  background: #e9eed7;
+}
+
+.landing-sec-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.landing-sec-title {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.landing-sec-sub {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  line-height: 1.25;
+}
+
+@media (min-width: 820px) {
+  .landing-fresh {
+    padding: 18px 24px 48px;
+    gap: 18px;
+  }
+
+  .landing-forest-hero {
+    grid-template-columns: 1.05fr 1fr;
+    padding: 32px 34px;
+    gap: 28px;
+  }
+
+  .landing-forest-sub {
+    font-size: 15.5px;
+  }
+}
+
+/* Celebratory Forest Green Split Hero & WhatsApp Quick-Send */
+.slip-hero {
+  background: var(--brand-forest);
+  color: #fff9ed;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.slip-hero .slip-eyebrow label {
+  color: #d7e7dc;
+}
+
+.slip-hero .slip-reset-btn {
+  color: var(--brand-petal);
+}
+
+.slip-hero .paid-hero-field {
+  border-bottom-color: rgba(255, 255, 255, 0.25);
+}
+
+.slip-hero .paid-hero-currency {
+  color: var(--brand-petal);
+}
+
+.slip-hero .paid-hero-input {
+  color: var(--brand-petal);
+}
+
+.slip-hero .paid-hero-input::placeholder {
+  color: rgba(250, 196, 215, 0.45);
+}
+
+.slip-hero .paid-inline-badge {
+  background: rgba(229, 237, 175, 0.16);
+  border-color: rgba(229, 237, 175, 0.4);
+  color: var(--brand-butter);
+}
+
+.slip-hero .paid-inline-badge.surcharge {
+  background: rgba(248, 113, 113, 0.18);
+  border-color: rgba(248, 113, 113, 0.42);
+  color: #fecaca;
+}
+
+.slip-hero .paid-inline-badge.neutral {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #e4eddf;
+}
+
+.slip-hero .bill-verify-box {
+  border-top-color: rgba(255, 255, 255, 0.18);
+}
+
+.slip-hero .bill-verify-label,
+.slip-hero .bill-verify-chevron,
+.slip-hero .bill-verify-row.muted,
+.slip-hero .bill-verify-note {
+  color: #cde0d3;
+}
+
+.slip-hero .bill-verify-row {
+  color: #fff9ed;
+}
+
+.slip-hero .bill-verify-row.total {
+  border-top-color: rgba(255, 255, 255, 0.18);
+}
+
+.slip-hero .bill-verify-subblock {
+  border-left-color: rgba(255, 255, 255, 0.24);
+}
+
+.slip-hero .bill-verify-subhead {
+  color: #a7c4b2;
+}
+
+.slip-hero .bill-verify-badge {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #e4eddf;
+}
+
+.slip-hero .bill-verify-badge.verified {
+  background: rgba(74, 222, 128, 0.16);
+  border-color: rgba(74, 222, 128, 0.36);
+  color: #86efac;
+}
+
+.slip-hero .bill-verify-badge.warn {
+  background: rgba(251, 191, 36, 0.18);
+  border-color: rgba(251, 191, 36, 0.4);
+  color: #fde68a;
+}
+
+.slip-wa-btn {
+  width: 48px;
+  min-height: 48px;
+  border-radius: var(--radius-md);
+  background: var(--brand-petal);
+  border: 1px solid var(--brand-petal-border);
+  color: var(--brand-petal-ink);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  text-decoration: none;
+  transition: transform 140ms var(--ease-out), background-color 140ms ease;
+}
+
+.slip-wa-btn:hover {
+  background: var(--brand-petal-hover);
+}
+
+.slip-wa-btn:active {
+  transform: scale(0.96);
 }

@@ -284,7 +284,7 @@ export default function BillSplitter() {
         // ignore storage quota errors
       }
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', next === 'dark' ? '#121210' : '#EBE9E3');
+      if (meta) meta.setAttribute('content', next === 'dark' ? '#111D18' : '#F8F7F0');
     };
 
     const prefersReduced = window.matchMedia?.(
@@ -1244,134 +1244,174 @@ export default function BillSplitter() {
       </header>
 
       {isLanding ? (
-        <main className="landing-wrap">
-          <div className="landing-receipt-shell">
-            <ReceiptZigZag />
-            <section
-              className="landing-receipt"
-              aria-label="Start splitting a bill"
-              onDragEnter={(e) => {
-                if (e.dataTransfer.types.includes('Files')) {
-                  e.preventDefault();
-                  fileDragDepthRef.current += 1;
-                  setIsFileDragOver(true);
-                }
-              }}
-              onDragOver={(e) => {
-                if (e.dataTransfer.types.includes('Files')) e.preventDefault();
-              }}
-              onDragLeave={() => {
-                fileDragDepthRef.current = Math.max(0, fileDragDepthRef.current - 1);
-                if (fileDragDepthRef.current === 0) setIsFileDragOver(false);
-              }}
-              onDrop={(e) => {
-                fileDragDepthRef.current = 0;
-                setIsFileDragOver(false);
-                if (e.dataTransfer.files?.length) {
-                  e.preventDefault();
-                  handleImageFiles(e.dataTransfer.files);
-                }
-              }}
-            >
-              {isFileDragOver && (
-                <div className="file-drop-overlay" aria-hidden="true">
+        <main
+          className="landing-wrap landing-fresh"
+          onDragEnter={(e) => {
+            if (e.dataTransfer.types.includes('Files')) {
+              e.preventDefault();
+              fileDragDepthRef.current += 1;
+              setIsFileDragOver(true);
+            }
+          }}
+          onDragOver={(e) => {
+            if (e.dataTransfer.types.includes('Files')) e.preventDefault();
+          }}
+          onDragLeave={() => {
+            fileDragDepthRef.current = Math.max(0, fileDragDepthRef.current - 1);
+            if (fileDragDepthRef.current === 0) setIsFileDragOver(false);
+          }}
+          onDrop={(e) => {
+            fileDragDepthRef.current = 0;
+            setIsFileDragOver(false);
+            if (e.dataTransfer.files?.length) {
+              e.preventDefault();
+              handleImageFiles(e.dataTransfer.files);
+            }
+          }}
+        >
+          {isFileDragOver && (
+            <div className="file-drop-overlay" aria-hidden="true">
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+              <span>Drop bill photo(s) here</span>
+            </div>
+          )}
+
+          {/* Forest Green Hero Card + Live Animated Swipe Preview */}
+          <section className="landing-forest-hero" aria-label="Split Bhejo overview">
+            <div className="landing-forest-copy">
+              <div className="landing-forest-eyebrow">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 2c1.4 6 4 8.6 10 10-6 1.4-8.6 4-10 10-1.4-6-4-8.6-10-10C8 10.6 10.6 8 12 2Z" />
+                </svg>
+                <span>THE BILL, MINUS THE DRAMA</span>
+              </div>
+              <h1 className="landing-forest-title">
+                Good food.
+                <br />
+                <span className="landing-petal-accent">Fair splits.</span>
+              </h1>
+              <p className="landing-forest-sub">
+                Swipe dishes to friends, isolate alcohol VAT, factor in District discounts, and bhejo it on WhatsApp.
+              </p>
+            </div>
+            <div className="landing-forest-demo">
+              <LandingDemo />
+            </div>
+          </section>
+
+          {/* Action Hierarchy: Petal Pink Primary + Side-by-Side Secondary */}
+          <section className="landing-actions-section" aria-label="Start a split">
+            <div className="landing-primary-pair">
+              <button
+                type="button"
+                className="landing-petal-card"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <span className="landing-petal-icon" aria-hidden="true">
                   <svg
-                    width="24"
-                    height="24"
+                    width="22"
+                    height="22"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="2"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                   >
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="17 8 12 3 7 8" />
                     <line x1="12" y1="3" x2="12" y2="15" />
                   </svg>
-                  <span>Drop bill photo(s) here</span>
-                </div>
-              )}
+                </span>
+                <span className="landing-petal-text">
+                  <span className="landing-petal-title">Snap or upload a bill</span>
+                  <span className="landing-petal-sub">Reads items, GST &amp; alcohol VAT automatically</span>
+                </span>
+                <span className="landing-petal-arrow" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 12h15m-6-6 6 6-6 6" />
+                  </svg>
+                </span>
+              </button>
 
-              <div className="landing-hero">
-                <h1 className="landing-title">Pay for what you ate.</h1>
-                <p className="landing-sub">
-                  Discounts, GST, and shared dishes handled automatically.
-                </p>
+              <button
+                type="button"
+                className="landing-camera-tile"
+                aria-label="Open camera to snap bill"
+                title="Open camera"
+                onClick={() => cameraInputRef.current?.click()}
+              >
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
+                  <circle cx="12" cy="13" r="3.5" />
+                </svg>
+                <span>Camera</span>
+              </button>
+            </div>
 
-                <LandingDemo />
+            <div className="landing-secondary-grid">
+              <button
+                type="button"
+                className="landing-secondary-card"
+                onClick={loadFriendsDemo}
+              >
+                <span className="landing-sec-icon demo" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 2c1.4 6 4 8.6 10 10-6 1.4-8.6 4-10 10-1.4-6-4-8.6-10-10C8 10.6 10.6 8 12 2Z" />
+                  </svg>
+                </span>
+                <span className="landing-sec-text">
+                  <span className="landing-sec-title">Try demo</span>
+                  <span className="landing-sec-sub">Play with a sample bill</span>
+                </span>
+              </button>
 
-                <div className="landing-cta-row">
-                  <button
-                    type="button"
-                    className="landing-cta"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.1"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                      <polyline points="17 8 12 3 7 8" />
-                      <line x1="12" y1="3" x2="12" y2="15" />
-                    </svg>
-                    Upload bill photo
-                  </button>
-                  <button
-                    type="button"
-                    className="landing-camera-btn"
-                    aria-label="Open camera to snap bill"
-                    title="Open camera"
-                    onClick={() => cameraInputRef.current?.click()}
-                  >
-                    <svg
-                      width="20"
-                      height="20"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
-                      <circle cx="12" cy="13" r="3.5" />
-                    </svg>
-                  </button>
-                </div>
-
-                <div className="landing-secondary-actions">
-                  <button
-                    type="button"
-                    className="landing-demo-btn"
-                    onClick={loadFriendsDemo}
-                  >
-                    Try demo
-                  </button>
-                  <button
-                    type="button"
-                    className="landing-manual-pill"
-                    onClick={() => {
-                      if (items.length > 0) saveCurrentSplit(true);
-                      setCurrentSplitId(createSplitId());
-                      setPeople(DEFAULT_PEOPLE.map((p) => ({ ...p })));
-                      setItems([]);
-                      setPaidAmount(0);
-                      setManualMode(true);
-                      navigateToPage('deck');
-                    }}
-                  >
-                    Type items myself
-                  </button>
-                </div>
-              </div>
-            </section>
-            <ReceiptZigZag flip />
-          </div>
+              <button
+                type="button"
+                className="landing-secondary-card"
+                onClick={() => {
+                  if (items.length > 0) saveCurrentSplit(true);
+                  setCurrentSplitId(createSplitId());
+                  setPeople(DEFAULT_PEOPLE.map((p) => ({ ...p })));
+                  setItems([]);
+                  setPaidAmount(0);
+                  setManualMode(true);
+                  navigateToPage('deck');
+                }}
+              >
+                <span className="landing-sec-icon manual" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="m13 6 5 5M4 20l4-.8L20 7l-4-4L4.8 15Z" />
+                  </svg>
+                </span>
+                <span className="landing-sec-text">
+                  <span className="landing-sec-title">Enter manually</span>
+                  <span className="landing-sec-sub">Type items yourself</span>
+                </span>
+              </button>
+            </div>
+          </section>
         </main>
       ) : (
         <main
@@ -2742,6 +2782,37 @@ export default function BillSplitter() {
                   </svg>
                   Copy split
                 </button>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(
+                    formatWhatsAppSplit(calc)
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="slip-wa-btn"
+                  aria-label="Send split on WhatsApp"
+                  title="Open WhatsApp"
+                  onClick={() => {
+                    saveCurrentSplit(true);
+                    track('whatsapp_opened', {
+                      people_count: people.length,
+                      item_count: items.length,
+                    });
+                  }}
+                >
+                  <svg
+                    width="17"
+                    height="17"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m21 3-7 18-4-7-7-4 18-7ZM10 14 21 3" />
+                  </svg>
+                </a>
               </div>
             </div>
           </div>
