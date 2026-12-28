@@ -1482,6 +1482,25 @@ export default function BillSplitter() {
             )}
           </div>
 
+          {printedSubtotalCheck !== null &&
+            items.length > 0 &&
+            Math.abs(calc.subtotalAll - printedSubtotalCheck) > 2 && (
+              <div className="scan-error-banner" role="status">
+                <span>
+                  Bill subtotal reads {formatINR(printedSubtotalCheck, 0)}, while items
+                  below add up to {formatINR(calc.subtotalAll, 0)} — double-check
+                  quantities or missing lines.
+                </span>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => setPrintedSubtotalCheck(null)}
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
+
           {billMode === 'deck' ? (
             <DeckView
               people={people}
@@ -1618,25 +1637,6 @@ export default function BillSplitter() {
               </div>
             </div>
           )}
-
-          {printedSubtotalCheck !== null &&
-            items.length > 0 &&
-            Math.abs(calc.subtotalAll - printedSubtotalCheck) > 2 && (
-              <div className="scan-error-banner" role="status">
-                <span>
-                  Bill subtotal reads {formatINR(printedSubtotalCheck, 0)}, while items
-                  below add up to {formatINR(calc.subtotalAll, 0)} — double-check
-                  quantities or missing lines.
-                </span>
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  onClick={() => setPrintedSubtotalCheck(null)}
-                >
-                  Dismiss
-                </button>
-              </div>
-            )}
 
           {scanError && (
             <div className="scan-error-banner" role="alert">

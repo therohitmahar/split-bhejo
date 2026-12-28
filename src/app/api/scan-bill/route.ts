@@ -56,8 +56,9 @@ CRITICAL RULES:
    - "printedSubtotal": the printed Sub Total before taxes (number or null if not visible).
    - "printedTotal": the final payable Grand Total / Bill Total (rounded if shown, number or null if not visible).
 8. VERIFY BEFORE ANSWERING:
-   - sum(items.price) should match printedSubtotal (if visible).
-   - Each alcoholic drink's taxPct should match alcoholTaxPct, and each food/non-alcoholic item's taxPct should match foodTaxPct.
+   - Read ALL lines right down to the Sub Total line — do NOT skip the last 1–2 dishes at the bottom of the list!
+   - sum(items.price) MUST equal printedSubtotal (when printedSubtotal is visible). If your sum does not match printedSubtotal, re-check every line for Qty × Rate = Amount (never use single-unit Rate when Qty > 1) and check for missed lines before returning.
+   - Each alcoholic drink's taxPct must match alcoholTaxPct, and each food/non-alcoholic item's taxPct must match foodTaxPct.
 
 Return ONLY valid JSON in this exact format:
 {
@@ -215,13 +216,39 @@ function sanitizeScanResult(raw: unknown): ScanResponse {
   };
 }
 
-async function scanWithGemini(
+function buildCorrectionPrompt(prev: ScanResponse): string {
+  const prevSum = Math.round(prev.items.reduce((s, i) => s + i.price, 0) * 100) / 100;
+  const target = prev.printedSubtotal!;
+  const diff = Math.round((target - prevSum) * 100) / 100;
+  const direction = diff > 0 ? `SHORT by ${diff}` : `OVER by ${Math.abs(diff)}`;
+
+  return `${EXTRACTION_PROMPT}
+
+CRITICAL SELF-CHECK CORRECTION:
+Your previous extraction summed to ${prevSum}, which is ${direction} compared to the printed Sub Total ${target}.
+Re-read EVERY line of the receipt from top to bottom and fix the discrepancy:
+- Check if any multi-quantity line used single-unit Rate instead of the rightmost Amount (Qty × Rate = Amount).
+- Check if any line near the bottom (just above Sub Total) or any repeated round was skipped.
+- Keep foodTaxPct and alcoholTaxPct accurate (never apply alcohol VAT to food/mixers).
+
+Previous incomplete extraction (for reference only — output the FULL corrected list):
+${JSON.stringify({ items: prev.items, printedSubtotal: prev.printedSubtotal, printedTotal: prev.printedTotal })}`;
+}
+
+function subtotalGap(res: ScanResponse): number {
+  if (res.printedSubtotal === null || res.printedSubtotal === undefined) return 0;
+  const sum = res.items.reduce((s, i) => s + i.price, 0);
+  return Math.abs(sum - res.printedSubtotal);
+}
+
+async function callGeminiOnce(
   images: { mimeType: string; base64: string }[],
-  apiKey: string
+  apiKey: string,
+  prompt: string
 ): Promise<ScanResponse> {
   const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const parts = [
-    { text: EXTRACTION_PROMPT },
+    { text: prompt },
     ...images.map((img) => ({
       inline_data: { mime_type: img.mimeType, data: img.base64 },
     })),
@@ -239,7 +266,7 @@ async function scanWithGemini(
           temperature: 0,
         },
       }),
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(25000),
     }
   );
 
@@ -253,14 +280,37 @@ async function scanWithGemini(
   return sanitizeScanResult(parseJsonLoose(text));
 }
 
-async function scanWithGroq(
+async function scanWithGemini(
   images: { mimeType: string; base64: string }[],
   apiKey: string
+): Promise<ScanResponse> {
+  const first = await callGeminiOnce(images, apiKey, EXTRACTION_PROMPT);
+  if (first.items.length > 0 && first.printedSubtotal && subtotalGap(first) > 3) {
+    try {
+      const corrected = await callGeminiOnce(
+        images,
+        apiKey,
+        buildCorrectionPrompt(first)
+      );
+      if (corrected.items.length > 0 && subtotalGap(corrected) < subtotalGap(first)) {
+        return corrected;
+      }
+    } catch {
+      // Keep first extraction if correction pass times out or fails
+    }
+  }
+  return first;
+}
+
+async function callGroqOnce(
+  images: { mimeType: string; base64: string }[],
+  apiKey: string,
+  prompt: string
 ): Promise<ScanResponse> {
   const model = process.env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b';
   const slice = images.slice(0, 3);
   const content = [
-    { type: 'text', text: EXTRACTION_PROMPT },
+    { type: 'text', text: prompt },
     ...slice.map((img) => ({
       type: 'image_url',
       image_url: { url: `data:${img.mimeType};base64,${img.base64}` },
@@ -279,7 +329,7 @@ async function scanWithGroq(
       response_format: { type: 'json_object' },
       messages: [{ role: 'user', content }],
     }),
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(25000),
   });
 
   if (!res.ok) {
@@ -290,6 +340,28 @@ async function scanWithGroq(
   const text = data?.choices?.[0]?.message?.content;
   if (!text) return { items: [] };
   return sanitizeScanResult(parseJsonLoose(text));
+}
+
+async function scanWithGroq(
+  images: { mimeType: string; base64: string }[],
+  apiKey: string
+): Promise<ScanResponse> {
+  const first = await callGroqOnce(images, apiKey, EXTRACTION_PROMPT);
+  if (first.items.length > 0 && first.printedSubtotal && subtotalGap(first) > 3) {
+    try {
+      const corrected = await callGroqOnce(
+        images,
+        apiKey,
+        buildCorrectionPrompt(first)
+      );
+      if (corrected.items.length > 0 && subtotalGap(corrected) < subtotalGap(first)) {
+        return corrected;
+      }
+    } catch {
+      // Keep first extraction if correction pass fails
+    }
+  }
+  return first;
 }
 
 export async function POST(req: NextRequest) {
