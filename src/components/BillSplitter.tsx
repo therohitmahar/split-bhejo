@@ -349,6 +349,7 @@ export default function BillSplitter() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const newItemNameRef = useRef<HTMLInputElement | null>(null);
+  const modalNameInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const scanDialogRef = useRef<HTMLDialogElement | null>(null);
   const lightboxDialogRef = useRef<HTMLDialogElement | null>(null);
   const historyDialogRef = useRef<HTMLDialogElement | null>(null);
@@ -2910,11 +2911,33 @@ export default function BillSplitter() {
                   style={{ background: p.color, width: 8, height: 8 }}
                 />
                 <input
+                  ref={(el) => {
+                    modalNameInputRefs.current[idx] = el;
+                  }}
                   type="text"
+                  enterKeyHint={idx < people.length - 1 ? 'next' : 'done'}
                   value={p.name}
                   placeholder={`Person ${idx + 1}`}
                   aria-label={`Name for person ${idx + 1}`}
-                  onFocus={cancelModalAutoAdvance}
+                  onFocus={() => {
+                    cancelModalAutoAdvance();
+                    if (/^person\s*\d+$/i.test(p.name.trim())) {
+                      setPeople((prev) =>
+                        prev.map((x) => (x.id === p.id ? { ...x, name: '' } : x))
+                      );
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      const nextInput = modalNameInputRefs.current[idx + 1];
+                      if (nextInput) {
+                        nextInput.focus();
+                      } else {
+                        e.currentTarget.blur();
+                      }
+                    }
+                  }}
                   onChange={(e) => {
                     cancelModalAutoAdvance();
                     const val = e.target.value;

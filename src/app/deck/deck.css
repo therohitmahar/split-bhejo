@@ -348,8 +348,8 @@
 
 .deck-thumb-swipe-hand {
   display: inline-flex;
-  transform-origin: 55% 88%;
-  filter: drop-shadow(0 4px 8px rgba(20, 20, 19, 0.26));
+  transform-origin: 40% 18%;
+  filter: drop-shadow(0 3px 6px rgba(20, 20, 19, 0.24));
   opacity: 0;
   animation: deckThumbSwipeArc 1.7s var(--ease-out) 0.25s 2 both;
 }
@@ -357,23 +357,23 @@
 @keyframes deckThumbSwipeArc {
   0% {
     opacity: 0;
-    transform: translate(-18px, 10px) rotate(-20deg) scale(0.96);
+    transform: translate(-14px, 8px) rotate(-6deg) scale(0.96);
   }
   12% {
     opacity: 1;
-    transform: translate(-12px, 2px) rotate(-14deg) scale(0.92);
+    transform: translate(-10px, 1px) rotate(-4deg) scale(0.92);
   }
   38% {
     opacity: 1;
-    transform: translate(38px, -7px) rotate(11deg) scale(0.94);
+    transform: translate(38px, -2px) rotate(6deg) scale(0.95);
   }
   56% {
     opacity: 0;
-    transform: translate(48px, -11px) rotate(15deg) scale(1);
+    transform: translate(48px, -4px) rotate(8deg) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-18px, 10px) rotate(-20deg) scale(0.96);
+    transform: translate(-14px, 8px) rotate(-6deg) scale(0.96);
   }
 }
 
