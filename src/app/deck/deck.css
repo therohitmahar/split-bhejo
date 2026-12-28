@@ -171,7 +171,7 @@
   position: relative;
   flex: 1;
   min-height: 210px;
-  margin-bottom: 18px;
+  margin-bottom: 24px;
   user-select: none;
   touch-action: pan-y;
 }
@@ -186,7 +186,7 @@
 }
 
 .deck-card-back-2 {
-  transform: translateY(18px) scale(0.9);
+  transform: translateY(22px) scale(0.91);
   opacity: 0.5;
 }
 
@@ -285,7 +285,7 @@
 .deck-card.fly-next-right {
   transform: translateX(120%) rotate(11deg) !important;
   opacity: 0;
-  transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1), opacity 190ms ease;
+  transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1), opacity 220ms ease;
 }
 
 .deck-card.shake {

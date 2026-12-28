@@ -193,7 +193,7 @@ export default function DeckView({
       } else {
         setCurrentIdx(safeIdx + 1);
       }
-    }, 220);
+    }, 260);
   };
   goNextRef.current = goNext;
 
@@ -250,11 +250,6 @@ export default function DeckView({
       [currentItem.id]: allOn ? [] : people.map((p) => p.id),
     }));
     onSetEveryone(currentItem.id, !allOn);
-    if (!allOn) {
-      setTimeout(() => {
-        goNextRef.current(true);
-      }, 240);
-    }
   };
 
   const handleShareRest = () => {
@@ -378,6 +373,13 @@ export default function DeckView({
     !!prevItem && people.every((p) => (prevItem.shares[p.id] || 0) > 0);
   const prevCardStyle = getCardBorderStyle(prevActivePeople);
 
+  const nextActivePeople = nextItem
+    ? people.filter((p) => (nextItem.shares[p.id] || 0) > 0)
+    : [];
+  const nextAllSelected =
+    !!nextItem && people.every((p) => (nextItem.shares[p.id] || 0) > 0);
+  const nextCardStyle = getCardBorderStyle(nextActivePeople);
+
   const swipePeekProgress =
     flyDir === 'next'
       ? 1
@@ -473,21 +475,66 @@ export default function DeckView({
 
         {nextItem && (
           <div
+            key={`peek-${nextItem.id}`}
             className={`deck-card deck-card-peek${isDragging ? ' dragging' : ''}`}
             aria-hidden="true"
             style={{
-              background: 'var(--card-surface)',
-              borderColor: 'var(--card-border)',
-              transform: `translateY(${10 - swipePeekProgress * 10}px) scale(${
-                0.95 + swipePeekProgress * 0.05
+              ...nextCardStyle,
+              transform: `translateY(${14 - swipePeekProgress * 14}px) scale(${
+                0.955 + swipePeekProgress * 0.045
               })`,
-              opacity: 0.78 + swipePeekProgress * 0.22,
+              opacity: 0.88 + swipePeekProgress * 0.12,
             }}
           >
+            <div className="deck-ink-canvas" aria-hidden="true">
+              {(() => {
+                const rawOrder = pickOrderByItem[nextItem.id] ?? [];
+                const activeIds = nextActivePeople.map((p) => p.id);
+                const orderedNext = [
+                  ...rawOrder.filter((id) => activeIds.includes(id)),
+                  ...activeIds.filter((id) => !rawOrder.includes(id)),
+                ];
+                const totalNext = orderedNext.length;
+                return orderedNext.map((pid, orderIdx) => {
+                  const idx = people.findIndex((x) => x.id === pid);
+                  const p = people[idx];
+                  if (!p) return null;
+                  const origin = getTileOrigin(idx, people.length);
+                  const radius =
+                    orderIdx === 0
+                      ? '145%'
+                      : totalNext === 2
+                      ? '56%'
+                      : totalNext === 3
+                      ? '46%'
+                      : totalNext === 4
+                      ? '40%'
+                      : '34%';
+                  return (
+                    <span
+                      key={p.id}
+                      className="deck-ink-drop active static"
+                      style={
+                        {
+                          '--ink-color': p.color,
+                          '--ink-wash': washForColor(p.color),
+                          '--ink-dark-wash': darkWashForColor(p.color),
+                          '--ink-ox': origin.x,
+                          '--ink-oy': origin.y,
+                          '--ink-radius': radius,
+                          zIndex: orderIdx + 1,
+                        } as React.CSSProperties
+                      }
+                    />
+                  );
+                });
+              })()}
+            </div>
             <div className="deck-card-top">
               <span className="deck-card-index">
                 {safeIdx + 2} of {items.length}
               </span>
+              {nextAllSelected && <span className="deck-shared-stamp">Shared</span>}
             </div>
             <div className="deck-card-center">
               <div className="deck-card-name">{nextItem.name}</div>
@@ -497,7 +544,9 @@ export default function DeckView({
             </div>
             <div className="deck-card-footer">
               <span className="deck-unassigned-hint">
-                Tap who had this dish below
+                {nextActivePeople.length > 0
+                  ? `${nextActivePeople.length} ${nextActivePeople.length === 1 ? 'person' : 'people'} selected`
+                  : 'Tap who had this dish below'}
               </span>
             </div>
           </div>
@@ -588,7 +637,7 @@ export default function DeckView({
             })()}
           </div>
 
-          {dragX > 35 && hasSelection && (
+          {(flyDir === 'next' || (dragX > 35 && hasSelection)) && (
             <div className="deck-swipe-stamp">Next</div>
           )}
 
