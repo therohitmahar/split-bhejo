@@ -250,6 +250,8 @@ export default function DeckView({
     pointerId: number;
     fromButton: boolean;
     locked: boolean;
+    startTime: number;
+    dx: number;
   } | null>(null);
   const suppressClickRef = useRef<boolean>(false);
   const renameInputRefs = useRef<Array<HTMLInputElement | null>>([]);
@@ -429,8 +431,46 @@ export default function DeckView({
     };
   }, [isEditingDish, currentItem?.id]);
 
+  const finishDrag = (cancelled = false) => {
+    const start = dragStartRef.current;
+    dragStartRef.current = null;
+    if (!start?.locked) {
+      setIsDragging(false);
+      return;
+    }
+    setIsDragging(false);
+    setTimeout(() => {
+      suppressClickRef.current = false;
+    }, 80);
+
+    if (cancelled) {
+      setDragX(0);
+      return;
+    }
+
+    const dx = start.dx;
+    const elapsed = Math.max(16, Date.now() - start.startTime);
+    const velocity = Math.abs(dx) / elapsed; // px per ms
+    const isRightSwipe = dx > 58 || (dx > 30 && velocity > 0.32);
+    const isLeftSwipe = dx < -58 || (dx < -30 && velocity > 0.32);
+
+    if (isRightSwipe && hasSelection) {
+      setHasSwipedOnce(true);
+      goNext();
+    } else if (dx >= 18 && !hasSelection) {
+      setDragX(0);
+      triggerBlockedShake();
+    } else if (isLeftSwipe && safeIdx > 0) {
+      setHasSwipedOnce(true);
+      goPrev();
+    } else {
+      setDragX(0);
+    }
+  };
+
   const onPointerDown = (e: React.PointerEvent) => {
     if (isEditingDish || isEditingPeople) return;
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
     const target = e.target as HTMLElement;
     if (
       target.closest(
@@ -446,6 +486,8 @@ export default function DeckView({
       pointerId: e.pointerId,
       fromButton,
       locked: !fromButton,
+      startTime: Date.now(),
+      dx: 0,
     };
     if (!fromButton) {
       setIsDragging(true);
@@ -459,63 +501,44 @@ export default function DeckView({
 
   const onPointerMove = (e: React.PointerEvent) => {
     const start = dragStartRef.current;
-    if (!start) return;
+    if (!start || start.pointerId !== e.pointerId) return;
     const rawDx = e.clientX - start.x;
     const rawDy = e.clientY - start.y;
 
     if (!start.locked) {
-      // Allow vertical scroll inside the people grid when dragging vertically
-      if (Math.abs(rawDy) > 10 && Math.abs(rawDy) > Math.abs(rawDx)) {
+      // Allow vertical scroll inside the people grid when dragging vertically (7+ people)
+      if (people.length > 6 && Math.abs(rawDy) > 10 && Math.abs(rawDy) > Math.abs(rawDx)) {
         dragStartRef.current = null;
         return;
       }
-      // Lock into horizontal card swipe once clearly dragging sideways
-      if (Math.abs(rawDx) > 10 && Math.abs(rawDx) > Math.abs(rawDy)) {
+      // Lock into horizontal card swipe once moving sideways >= 8px
+      if (Math.abs(rawDx) >= 8 && Math.abs(rawDx) >= Math.abs(rawDy) * 0.9) {
         start.locked = true;
         suppressClickRef.current = true;
         setIsDragging(true);
-        try {
-          (e.currentTarget as HTMLElement).setPointerCapture(start.pointerId);
-        } catch {
-          // Ignore synthetic/unsupported pointer capture
-        }
       } else {
         return;
       }
     }
 
+    let nextDx = rawDx;
     if (rawDx > 0 && !hasSelection) {
-      setDragX(Math.min(28, rawDx * 0.22));
+      nextDx = Math.min(28, rawDx * 0.22);
     } else if (rawDx < 0 && safeIdx === 0) {
-      setDragX(Math.max(-28, rawDx * 0.22));
-    } else {
-      setDragX(rawDx);
+      nextDx = Math.max(-28, rawDx * 0.22);
     }
+    start.dx = nextDx;
+    setDragX(nextDx);
   };
 
-  const onPointerUp = () => {
-    const start = dragStartRef.current;
-    dragStartRef.current = null;
-    if (!start?.locked) {
-      setIsDragging(false);
-      return;
-    }
-    setIsDragging(false);
-    setTimeout(() => {
-      suppressClickRef.current = false;
-    }, 60);
-    if (dragX > 70 && hasSelection) {
-      setHasSwipedOnce(true);
-      goNext();
-    } else if (dragX >= 18 && !hasSelection) {
-      setDragX(0);
-      triggerBlockedShake();
-    } else if (dragX < -70 && safeIdx > 0) {
-      setHasSwipedOnce(true);
-      goPrev();
-    } else {
-      setDragX(0);
-    }
+  const onPointerUp = (e: React.PointerEvent) => {
+    if (dragStartRef.current && dragStartRef.current.pointerId !== e.pointerId) return;
+    finishDrag(false);
+  };
+
+  const onPointerCancel = (e: React.PointerEvent) => {
+    if (dragStartRef.current && dragStartRef.current.pointerId !== e.pointerId) return;
+    finishDrag(true);
   };
 
   const handleAddDishSubmit = (e: React.FormEvent) => {
@@ -1025,7 +1048,7 @@ export default function DeckView({
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
+          onPointerCancel={onPointerCancel}
           onClickCapture={(e) => {
             if (suppressClickRef.current) {
               e.preventDefault();

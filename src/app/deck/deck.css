@@ -238,6 +238,14 @@
   border-top: 1px dashed var(--paper-divider);
   padding: 12px 14px 12px;
   flex-shrink: 0;
+  touch-action: pan-y;
+}
+
+.deck-ticket-pad .deck-person-tile {
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .deck-ticket-pad .deck-people-grid {
