@@ -2512,3 +2512,152 @@
 .deck-tip-input-row {
   grid-template-columns: 1fr auto;
 }
+
+
+/* ── Segmented Story-Style Progress Pips ── */
+.deck-progress-pips {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 2px 0;
+}
+
+.deck-progress-pip {
+  flex: 1 1 0;
+  min-width: 6px;
+  height: 5px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: var(--paper-border);
+  opacity: 0.55;
+  cursor: pointer;
+  transition: background-color 180ms ease, opacity 180ms ease, transform 180ms var(--ease-out);
+}
+
+.deck-progress-pip.assigned {
+  background: var(--brand-forest);
+  opacity: 0.45;
+}
+
+.deck-progress-pip.current {
+  background: var(--brand-forest);
+  opacity: 1;
+  transform: scaleY(1.25);
+}
+
+[data-theme='dark'] .deck-progress-pip {
+  background: rgba(255, 255, 255, 0.14);
+  opacity: 1;
+}
+
+[data-theme='dark'] .deck-progress-pip.assigned {
+  background: var(--brand-petal);
+  opacity: 0.48;
+}
+
+[data-theme='dark'] .deck-progress-pip.current {
+  background: var(--brand-petal);
+  opacity: 1;
+}
+
+
+/* ── Last Extra Tip Card ── */
+.deck-tip-extra-card {
+  cursor: default;
+}
+
+.deck-tip-extra-top {
+  flex: 1 1 auto;
+}
+
+.deck-tip-amount-box {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 8px;
+  border-bottom: 2px solid var(--paper-border);
+  padding-bottom: 2px;
+  width: fit-content;
+  min-width: 120px;
+  transition: border-color 140ms ease;
+}
+
+.deck-tip-amount-box:focus-within {
+  border-color: var(--brand-forest);
+}
+
+[data-theme='dark'] .deck-tip-amount-box:focus-within {
+  border-color: var(--brand-petal);
+}
+
+.deck-tip-rupee {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.deck-tip-amount-input {
+  width: 130px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--ink);
+  padding: 0;
+}
+
+.deck-tip-amount-input::placeholder {
+  color: var(--ink-tertiary);
+}
+
+.deck-tip-sub-note {
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+}
+
+.deck-tip-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.deck-tip-preset-btn {
+  height: 52px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--paper-border);
+  background: var(--paper);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 120ms var(--ease-out);
+}
+
+.deck-tip-preset-btn:active {
+  transform: scale(0.97);
+}
+
+.deck-tip-preset-btn.active {
+  border-color: var(--stamp-green);
+  background: var(--stamp-green-bg);
+  color: var(--stamp-green);
+}
+
+.deck-tip-preset-pct {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.deck-tip-preset-amt {
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.85;
+}

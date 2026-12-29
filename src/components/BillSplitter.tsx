@@ -6,6 +6,7 @@ import {
   BillItem,
   BillVerification,
   computeSplit,
+  darkColorForColor,
   formatINR,
   formatWhatsAppSplit,
   inferBillTaxRates,
@@ -2625,6 +2626,44 @@ export default function BillSplitter() {
           </div>
 
           <div className="slip-list-wrap">
+            {calc.finalSum > 0 && calc.results.some((r) => r.final > 0) && (
+              <div
+                className="slip-share-bar"
+                role="group"
+                aria-label="Share breakdown by person"
+              >
+                {calc.results
+                  .filter((r) => r.final > 0)
+                  .map((r) => {
+                    const isExpanded = expandedPeople.has(r.person.id);
+                    return (
+                      <button
+                        key={r.person.id}
+                        type="button"
+                        className={`slip-share-seg${isExpanded ? ' active' : ''}`}
+                        style={
+                          {
+                            flexGrow: r.final,
+                            '--seg-color': r.person.color,
+                            '--seg-dark-color': darkColorForColor(r.person.color),
+                          } as React.CSSProperties
+                        }
+                        title={`${r.person.name}: ${formatINR(r.final, decimals)} (${Math.round(r.pct)}%)`}
+                        aria-label={`${r.person.name}, ${formatINR(r.final, decimals)}, ${Math.round(r.pct)} percent`}
+                        onClick={() =>
+                          setExpandedPeople((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(r.person.id)) next.delete(r.person.id);
+                            else next.add(r.person.id);
+                            return next;
+                          })
+                        }
+                      />
+                    );
+                  })}
+              </div>
+            )}
+
             <div className="slip-list-head">
               <span>Who owes what</span>
               <span>Tap to see items</span>

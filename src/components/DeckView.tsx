@@ -248,11 +248,11 @@ export default function DeckView({
   const [dishNameDraft, setDishNameDraft] = useState<string>('');
   const [dishPriceDraft, setDishPriceDraft] = useState<string>('');
   const [isEditingPeople, setIsEditingPeople] = useState<boolean>(false);
+  const [showTipStep, setShowTipStep] = useState<boolean>(false);
+  const [tipCardDraft, setTipCardDraft] = useState<string>('');
   const [showPaidStep, setShowPaidStep] = useState<boolean>(false);
   const [paidStepDraft, setPaidStepDraft] = useState<string>('');
   const [showAllItems, setShowAllItems] = useState<boolean>(false);
-  const [addingTip, setAddingTip] = useState<boolean>(false);
-  const [newTipAmount, setNewTipAmount] = useState<string>('');
   // Track per-dish selection order and persistent z-index so removing a color
   // shrinks smoothly on top instead of snapping behind other layers
   const [pickOrderByItem, setPickOrderByItem] = useState<Record<string, string[]>>({});
@@ -340,7 +340,13 @@ export default function DeckView({
     setTimeout(() => {
       setFlyDir(null);
       if (safeIdx + 1 >= items.length) {
-        if (!paidConfigured) {
+        const hasTipCard = items.some(
+          (it) => it.isTip || isLikelyTipItem(it.name)
+        );
+        if (!hasTipCard) {
+          setTipCardDraft('');
+          setShowTipStep(true);
+        } else if (!paidConfigured) {
           const initial = paidAmount > 0 ? paidAmount : billTotal;
           setPaidStepDraft(initial > 0 ? String(initial) : '');
           setShowPaidStep(true);
@@ -655,6 +661,162 @@ export default function DeckView({
     setIsEditingDish(false);
   };
 
+  if (showTipStep) {
+    const parsedTip = parseFloat(tipCardDraft);
+    const validTip =
+      Number.isFinite(parsedTip) && parsedTip > 0
+        ? Math.round(parsedTip * 100) / 100
+        : 0;
+    const perPersonTip =
+      validTip > 0 && people.length > 0 ? validTip / people.length : 0;
+
+    const proceedAfterTip = (tipToAdd: number) => {
+      if (tipToAdd > 0) {
+        onAddItem('Tip', tipToAdd);
+      }
+      setShowTipStep(false);
+      if (!paidConfigured) {
+        const nextTotal =
+          (paidAmount > 0 ? paidAmount : billTotal) + tipToAdd;
+        setPaidStepDraft(nextTotal > 0 ? String(Math.round(nextTotal)) : '');
+        setShowPaidStep(true);
+      } else {
+        onFinishDeck();
+      }
+    };
+
+    return (
+      <form
+        className="deck-embedded"
+        onSubmit={(e) => {
+          e.preventDefault();
+          proceedAfterTip(validTip);
+        }}
+      >
+        <div className="deck-progress-bar-wrap">
+          <div className="deck-progress-meta">
+            <span>
+              <span className="deck-progress-count">Extra</span> · Optional tip
+            </span>
+          </div>
+          {items.length <= 23 ? (
+            <div className="deck-progress-pips" aria-hidden="true">
+              {items.map((it) => (
+                <span key={it.id} className="deck-progress-pip assigned" />
+              ))}
+              <span className="deck-progress-pip current" />
+            </div>
+          ) : (
+            <div className="deck-progress-track">
+              <div className="deck-progress-fill" style={{ width: '100%' }} />
+            </div>
+          )}
+        </div>
+
+        <div className="deck-stage">
+          <div className="deck-card deck-ticket-card deck-tip-extra-card">
+            <div className="deck-ticket-dish deck-tip-extra-top">
+              <div className="deck-card-top">
+                <div className="deck-card-tags">
+                  <span className="deck-vat-pill tip">
+                    <svg
+                      width="11"
+                      height="11"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                    </svg>
+                    <span>TIP · SPLIT EQUALLY</span>
+                  </span>
+                </div>
+              </div>
+
+              <div className="deck-card-center">
+                <h2 className="deck-card-name">Leave a tip?</h2>
+                <label className="deck-tip-amount-box" htmlFor="deckExtraTipInput">
+                  <span className="deck-tip-rupee mono">₹</span>
+                  <input
+                    id="deckExtraTipInput"
+                    type="text"
+                    inputMode="decimal"
+                    className="deck-tip-amount-input mono"
+                    placeholder="0"
+                    value={tipCardDraft}
+                    aria-label="Tip amount in rupees"
+                    onFocus={(e) => e.currentTarget.select()}
+                    onChange={(e) => {
+                      const raw = e.target.value.replace(/[^0-9.]/g, '');
+                      setTipCardDraft(raw);
+                    }}
+                  />
+                </label>
+                <p className="deck-tip-sub-note">
+                  {validTip > 0
+                    ? `Split equally among ${people.length} people · ${formatINR(perPersonTip, 0)} each`
+                    : 'Optional — skip if already included or leaving cash.'}
+                </p>
+              </div>
+            </div>
+
+            <div className="deck-ticket-pad deck-tip-extra-pad">
+              <div className="deck-pad-head">
+                <span className="deck-pad-label">Quick pick</span>
+              </div>
+              <div className="deck-tip-preset-grid">
+                <button
+                  type="button"
+                  className={`deck-tip-preset-btn${validTip === 0 ? ' active' : ''}`}
+                  onClick={() => setTipCardDraft('')}
+                >
+                  <span className="deck-tip-preset-pct">No tip</span>
+                  <span className="deck-tip-preset-amt mono">₹0</span>
+                </button>
+                {[5, 10, 15].map((pct) => {
+                  const suggested = Math.max(10, Math.round((billTotal * pct) / 100));
+                  const isPicked = Math.abs(validTip - suggested) < 1;
+                  return (
+                    <button
+                      key={pct}
+                      type="button"
+                      className={`deck-tip-preset-btn${isPicked ? ' active' : ''}`}
+                      onClick={() => setTipCardDraft(String(suggested))}
+                    >
+                      <span className="deck-tip-preset-pct">{pct}%</span>
+                      <span className="deck-tip-preset-amt mono">
+                        {formatINR(suggested, 0)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="deck-nav-row">
+          <button
+            type="button"
+            className="deck-back-btn"
+            onClick={() => setShowTipStep(false)}
+          >
+            Back
+          </button>
+          <button type="submit" className="deck-next-btn">
+            {validTip > 0
+              ? `Add ${formatINR(validTip, 0)} tip`
+              : 'Skip tip'}
+          </button>
+        </div>
+      </form>
+    );
+  }
+
   if (showPaidStep) {
     return (
       <PaidAmountStep
@@ -711,20 +873,6 @@ export default function DeckView({
     );
   };
 
-  const existingTipIdx = items.findIndex(
-    (it) => it.isTip || isLikelyTipItem(it.name)
-  );
-
-  const handleAddTipSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const amount = parseFloat(newTipAmount);
-    if (!Number.isFinite(amount) || amount <= 0) return;
-    onAddItem('Tip', Math.round(amount * 100) / 100);
-    setNewTipAmount('');
-    setAddingTip(false);
-    setCurrentIdx(items.length);
-  };
-
   return (
     <div className="deck-embedded">
       <div className="deck-progress-bar-wrap">
@@ -736,123 +884,74 @@ export default function DeckView({
             · {assignedCount} assigned
           </span>
           <div className="deck-meta-actions">
-            {addingDish || addingTip ? (
+            {addingDish ? (
               <button
                 type="button"
                 className="deck-add-toggle-btn"
-                onClick={() => {
-                  setAddingDish(false);
-                  setAddingTip(false);
-                }}
+                onClick={() => setAddingDish(false)}
               >
                 Cancel
               </button>
             ) : (
-              <>
-                <button
-                  type="button"
-                  className={`deck-items-drawer-btn${existingTipIdx !== -1 ? ' has-tip' : ''}`}
-                  aria-label={existingTipIdx !== -1 ? 'Jump to tip card' : 'Add tip'}
-                  title={existingTipIdx !== -1 ? 'View tip' : 'Add tip'}
-                  onClick={() => {
-                    if (existingTipIdx !== -1) {
-                      setCurrentIdx(existingTipIdx);
-                    } else {
-                      setAddingTip(true);
-                    }
-                  }}
+              <button
+                type="button"
+                className={`deck-items-drawer-btn${showAllItems ? ' active' : ''}`}
+                aria-label="View all scanned items"
+                title="View all items"
+                onClick={() => setShowAllItems(true)}
+              >
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
                 >
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-                  </svg>
-                  <span>{existingTipIdx !== -1 ? 'Tip' : '+ Tip'}</span>
-                </button>
-                <button
-                  type="button"
-                  className={`deck-items-drawer-btn${showAllItems ? ' active' : ''}`}
-                  aria-label="View all scanned items"
-                  title="View all items"
-                  onClick={() => setShowAllItems(true)}
-                >
-                  <svg
-                    width="13"
-                    height="13"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <line x1="8" y1="6" x2="21" y2="6" />
-                    <line x1="8" y1="12" x2="21" y2="12" />
-                    <line x1="8" y1="18" x2="21" y2="18" />
-                    <circle cx="4" cy="6" r="1" fill="currentColor" stroke="none" />
-                    <circle cx="4" cy="12" r="1" fill="currentColor" stroke="none" />
-                    <circle cx="4" cy="18" r="1" fill="currentColor" stroke="none" />
-                  </svg>
-                  <span>All</span>
-                </button>
-              </>
+                  <line x1="8" y1="6" x2="21" y2="6" />
+                  <line x1="8" y1="12" x2="21" y2="12" />
+                  <line x1="8" y1="18" x2="21" y2="18" />
+                  <circle cx="4" cy="6" r="1" fill="currentColor" stroke="none" />
+                  <circle cx="4" cy="12" r="1" fill="currentColor" stroke="none" />
+                  <circle cx="4" cy="18" r="1" fill="currentColor" stroke="none" />
+                </svg>
+                <span>All</span>
+              </button>
             )}
           </div>
         </div>
-        <div className="deck-progress-track">
-          <div
-            className="deck-progress-fill"
-            style={{ width: `${((safeIdx + 1) / items.length) * 100}%` }}
-          />
-        </div>
-      </div>
-
-      {addingTip && (
-        <form className="deck-add-form" onSubmit={handleAddTipSubmit}>
-          <div className="deck-tip-quick-row">
-            <span className="deck-tip-quick-label">Tip (split equally)</span>
-            <div className="deck-tip-quick-chips">
-              {[5, 10].map((pct) => {
-                const suggested = Math.round((billTotal * pct) / 100);
-                if (suggested <= 0) return null;
-                return (
-                  <button
-                    key={pct}
-                    type="button"
-                    className="deck-tip-chip"
-                    onClick={() => setNewTipAmount(String(suggested))}
-                  >
-                    {pct}% (₹{suggested})
-                  </button>
-                );
-              })}
-            </div>
+        {items.length <= 24 ? (
+          <div className="deck-progress-pips" role="tablist" aria-label="Dish progress">
+            {items.map((it, idx) => {
+              const isCur = idx === safeIdx;
+              const isAssigned = Object.values(it.shares).some((w) => w > 0);
+              return (
+                <button
+                  key={it.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isCur}
+                  aria-label={`Dish ${idx + 1}: ${it.name}`}
+                  className={`deck-progress-pip${isCur ? ' current' : ''}${
+                    isAssigned ? ' assigned' : ''
+                  }`}
+                  onClick={() => setCurrentIdx(idx)}
+                />
+              );
+            })}
           </div>
-          <div className="deck-add-row deck-tip-input-row">
-            <input
-              type="number"
-              inputMode="decimal"
-              className="deck-add-price"
-              placeholder="Tip ₹"
-              value={newTipAmount}
-              onChange={(e) => setNewTipAmount(e.target.value)}
-              autoFocus
+        ) : (
+          <div className="deck-progress-track">
+            <div
+              className="deck-progress-fill"
+              style={{ width: `${((safeIdx + 1) / items.length) * 100}%` }}
             />
-            <button type="submit" className="deck-add-submit">
-              Add tip
-            </button>
           </div>
-        </form>
-      )}
+        )}
+      </div>
 
       {addingDish && (
         <form className="deck-add-form" onSubmit={handleAddDishSubmit}>
