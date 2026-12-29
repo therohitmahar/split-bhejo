@@ -4546,3 +4546,20 @@ dialog.lightbox {
 .slip-wa-btn:active {
   transform: scale(0.96);
 }
+
+/* Prevent iPhone Safari auto-zoom on focus (triggers when any input is < 16px) */
+@media (max-width: 899px) {
+  .modal-name-field input,
+  .modal-paid-field input,
+  .deck-person-rename-input,
+  .deck-add-name,
+  .deck-add-price,
+  .brush-rename-input,
+  .item-name-input,
+  .item-price-input,
+  .add-item-name,
+  .add-item-price,
+  .search-input {
+    font-size: 16px !important;
+  }
+}
