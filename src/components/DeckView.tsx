@@ -928,6 +928,7 @@ export default function DeckView({
             {items.map((it, idx) => {
               const isCur = idx === safeIdx;
               const isAssigned = Object.values(it.shares).some((w) => w > 0);
+              const isPassed = idx < safeIdx;
               return (
                 <button
                   key={it.id}
@@ -936,7 +937,7 @@ export default function DeckView({
                   aria-selected={isCur}
                   aria-label={`Dish ${idx + 1}: ${it.name}`}
                   className={`deck-progress-pip${isCur ? ' current' : ''}${
-                    isAssigned ? ' assigned' : ''
+                    isAssigned ? ' assigned' : isPassed ? ' passed' : ''
                   }`}
                   onClick={() => setCurrentIdx(idx)}
                 />

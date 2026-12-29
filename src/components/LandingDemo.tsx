@@ -4,13 +4,7 @@ import React, { useEffect, useState } from 'react';
 
 function PointerHandIcon() {
   return (
-    <svg
-      width="22"
-      height="24"
-      viewBox="0 0 24 26"
-      fill="none"
-      aria-hidden="true"
-    >
+    <svg width="22" height="24" viewBox="0 0 24 26" fill="none" aria-hidden="true">
       <path
         d="M9.2 13.5V4.4a1.7 1.7 0 1 1 3.4 0v6.4l1-.3a1.7 1.7 0 0 1 2.2 1.1l.2.5 1-.2a1.7 1.7 0 0 1 2.1 1.4l.1.5.7-.1a1.6 1.6 0 0 1 1.8 1.6v2.1c0 3.7-2.6 6.6-6.2 6.6h-2.1c-2.5 0-4.7-1.4-5.9-3.6l-2.3-4.2a1.6 1.6 0 0 1 .6-2.2 1.7 1.7 0 0 1 2.2.5l1.2 1.5Z"
         fill="#FFFFFF"
@@ -23,47 +17,93 @@ function PointerHandIcon() {
   );
 }
 
-// Cause-and-effect choreography (finger arrives FIRST, THEN presses & UI reacts)
-type DemoPhase =
-  | 'd1-move-joey'
-  | 'd1-tap-joey'
-  | 'd1-move-chandler'
-  | 'd1-tap-chandler'
+function WaIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2Zm5.8 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99 0-1.43.75-2.13 1.01-2.42.27-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.89 2.15.07.15.12.32.02.51-.1.19-.15.32-.29.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.29.76 1.26 1.63 2.04 1.12 1 2.07 1.31 2.36 1.46.29.14.46.12.63-.07.17-.19.73-.85.92-1.14.19-.29.39-.24.65-.15.27.1 1.69.8 1.98.94.29.15.48.22.56.34.07.12.07.7-.17 1.38Z" />
+    </svg>
+  );
+}
+
+type Phase =
+  | 'd1-move-a'
+  | 'd1-tap-a'
+  | 'd1-move-m'
+  | 'd1-tap-m'
   | 'd1-grab'
   | 'd1-swipe'
-  | 'd2-move-all'
-  | 'd2-tap-all'
+  | 'd2-move-a'
+  | 'd2-tap-a'
+  | 'd2-move-k'
+  | 'd2-tap-k'
   | 'd2-grab'
   | 'd2-swipe'
-  | 's3-move-copy'
-  | 's3-tap-copy'
-  | 's3-hold';
+  | 'paid-roll'
+  | 'paid-hold'
+  | 'wa-move'
+  | 'wa-tap'
+  | 'wa-hold';
 
-const TIMELINE: { phase: DemoPhase; ms: number }[] = [
-  { phase: 'd1-move-joey', ms: 460 },
-  { phase: 'd1-tap-joey', ms: 560 },
-  { phase: 'd1-move-chandler', ms: 420 },
-  { phase: 'd1-tap-chandler', ms: 580 },
-  { phase: 'd1-grab', ms: 340 },
-  { phase: 'd1-swipe', ms: 560 },
-  { phase: 'd2-move-all', ms: 440 },
-  { phase: 'd2-tap-all', ms: 620 },
-  { phase: 'd2-grab', ms: 340 },
-  { phase: 'd2-swipe', ms: 560 },
-  { phase: 's3-move-copy', ms: 460 },
-  { phase: 's3-tap-copy', ms: 440 },
-  { phase: 's3-hold', ms: 1500 },
+const TIMELINE: { phase: Phase; ms: number }[] = [
+  { phase: 'd1-move-a', ms: 420 },
+  { phase: 'd1-tap-a', ms: 520 },
+  { phase: 'd1-move-m', ms: 400 },
+  { phase: 'd1-tap-m', ms: 560 },
+  { phase: 'd1-grab', ms: 320 },
+  { phase: 'd1-swipe', ms: 540 },
+  { phase: 'd2-move-a', ms: 420 },
+  { phase: 'd2-tap-a', ms: 500 },
+  { phase: 'd2-move-k', ms: 400 },
+  { phase: 'd2-tap-k', ms: 560 },
+  { phase: 'd2-grab', ms: 320 },
+  { phase: 'd2-swipe', ms: 540 },
+  { phase: 'paid-roll', ms: 720 },
+  { phase: 'paid-hold', ms: 1350 },
+  { phase: 'wa-move', ms: 440 },
+  { phase: 'wa-tap', ms: 440 },
+  { phase: 'wa-hold', ms: 1650 },
 ];
+
+const FRIENDS = [
+  {
+    id: 'a',
+    name: 'Aarav',
+    color: '#C83E6B',
+    darkColor: '#FF5CA8',
+    wash: '#FBD5E2',
+    darkWash: 'rgba(255, 92, 168, 0.56)',
+    ox: '18%',
+  },
+  {
+    id: 'm',
+    name: 'Meera',
+    color: '#0F766E',
+    darkColor: '#00F0D4',
+    wash: '#C4F0E8',
+    darkWash: 'rgba(0, 240, 212, 0.52)',
+    ox: '50%',
+  },
+  {
+    id: 'k',
+    name: 'Kabir',
+    color: '#3B63B8',
+    darkColor: '#5B9BFF',
+    wash: '#D2E0FA',
+    darkWash: 'rgba(91, 155, 255, 0.56)',
+    ox: '82%',
+  },
+] as const;
 
 export default function LandingDemo() {
   const [idx, setIdx] = useState<number>(0);
+  const [rollVal, setRollVal] = useState<number>(3360);
 
   useEffect(() => {
     if (
       typeof window !== 'undefined' &&
       window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     ) {
-      setIdx(3); // Static dish 1 with Joey + Chandler mixed
+      setIdx(3);
       return;
     }
 
@@ -88,263 +128,196 @@ export default function LandingDemo() {
 
   const phase = TIMELINE[idx].phase;
 
-  const isDish1 = phase.startsWith('d1-');
-  const isDish2 = phase.startsWith('d2-');
-  const isSummary = phase.startsWith('s3-');
+  useEffect(() => {
+    if (phase !== 'paid-roll') return;
+    const start = 4200;
+    const end = 3360;
+    const dur = 640;
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - t0) / dur);
+      const eased = p === 1 ? 1 : 1 - Math.pow(2, -10 * p);
+      setRollVal(Math.round(start + (end - start) * eased));
+      if (p < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [phase]);
 
-  const joeyOn =
-    (isDish1 && phase !== 'd1-move-joey') ||
-    (isDish2 && phase !== 'd2-move-all');
-  const chandlerOn =
-    (isDish1 &&
-      (phase === 'd1-tap-chandler' ||
-        phase === 'd1-grab' ||
-        phase === 'd1-swipe')) ||
-    (isDish2 && phase !== 'd2-move-all');
-  const rachelOn = isDish2 && phase !== 'd2-move-all';
-  const everyoneOn = isDish2 && phase !== 'd2-move-all';
+  const isD1 = phase.startsWith('d1-');
+  const isD2 = phase.startsWith('d2-');
+  const isPaid = phase.startsWith('paid-');
+  const isWa = phase.startsWith('wa-');
+
+  const aOn =
+    (isD1 && phase !== 'd1-move-a') || (isD2 && phase !== 'd2-move-a');
+  const mOn =
+    isD1 &&
+    (phase === 'd1-tap-m' || phase === 'd1-grab' || phase === 'd1-swipe');
+  const kOn =
+    isD2 &&
+    (phase === 'd2-tap-k' || phase === 'd2-grab' || phase === 'd2-swipe');
   const swiping = phase === 'd1-swipe' || phase === 'd2-swipe';
-  const isCopied = phase === 's3-tap-copy' || phase === 's3-hold';
+  const waSent = phase === 'wa-tap' || phase === 'wa-hold';
 
-  // Directional watercolor drops matching DeckView in both Light & Dark mode
-  const demoPeople = [
-    {
-      id: 'joey',
-      on: joeyOn,
-      color: '#2563EB',
-      wash: '#C7DFFE',
-      darkWash: '#1E2D4D',
-      ox: '15%',
-      oy: '100%',
-    },
-    {
-      id: 'chandler',
-      on: chandlerOn,
-      color: '#E11D48',
-      wash: '#FECDD6',
-      darkWash: '#451E28',
-      ox: '50%',
-      oy: '100%',
-    },
-    {
-      id: 'rachel',
-      on: rachelOn,
-      color: '#0D9488',
-      wash: '#B2F5EA',
-      darkWash: '#173534',
-      ox: '85%',
-      oy: '100%',
-    },
-  ];
-  const activeDemoIds = demoPeople.filter((p) => p.on).map((p) => p.id);
-  const totalActiveDemo = activeDemoIds.length;
+  const activeFriends = FRIENDS.filter(
+    (f) => (f.id === 'a' && aOn) || (f.id === 'm' && mOn) || (f.id === 'k' && kOn)
+  );
 
-  // Exact cause-and-effect finger pose
-  let fingerClass = 'demo-finger hidden';
-  if (phase === 'd1-move-joey') fingerClass = 'demo-finger pos-joey';
-  else if (phase === 'd1-tap-joey') fingerClass = 'demo-finger pos-joey pressed';
-  else if (phase === 'd1-move-chandler') fingerClass = 'demo-finger pos-chandler';
-  else if (phase === 'd1-tap-chandler') fingerClass = 'demo-finger pos-chandler pressed';
-  else if (phase === 'd1-grab' || phase === 'd2-grab') fingerClass = 'demo-finger pos-grab pressed';
-  else if (phase === 'd1-swipe' || phase === 'd2-swipe') fingerClass = 'demo-finger pos-swipe pressed';
-  else if (phase === 'd2-move-all') fingerClass = 'demo-finger pos-everyone';
-  else if (phase === 'd2-tap-all') fingerClass = 'demo-finger pos-everyone pressed';
-  else if (phase === 's3-move-copy') fingerClass = 'demo-finger pos-copy';
-  else if (phase === 's3-tap-copy') fingerClass = 'demo-finger pos-copy pressed';
-  else if (phase === 's3-hold') fingerClass = 'demo-finger pos-copy-done';
+  let fingerPos = 'lv2-finger hidden';
+  if (phase === 'd1-move-a' || phase === 'd2-move-a') fingerPos = 'lv2-finger pos-a';
+  else if (phase === 'd1-tap-a' || phase === 'd2-tap-a') fingerPos = 'lv2-finger pos-a pressed';
+  else if (phase === 'd1-move-m') fingerPos = 'lv2-finger pos-m';
+  else if (phase === 'd1-tap-m') fingerPos = 'lv2-finger pos-m pressed';
+  else if (phase === 'd2-move-k') fingerPos = 'lv2-finger pos-k';
+  else if (phase === 'd2-tap-k') fingerPos = 'lv2-finger pos-k pressed';
+  else if (phase === 'd1-grab' || phase === 'd2-grab') fingerPos = 'lv2-finger pos-grab pressed';
+  else if (phase === 'd1-swipe' || phase === 'd2-swipe') fingerPos = 'lv2-finger pos-swipe pressed';
+  else if (phase === 'wa-move') fingerPos = 'lv2-finger pos-wa';
+  else if (phase === 'wa-tap') fingerPos = 'lv2-finger pos-wa pressed';
+  else if (phase === 'wa-hold') fingerPos = 'lv2-finger pos-wa-done';
 
-  const caption = isDish1
+  const stepIndex = isD1 ? 0 : isD2 ? 1 : isPaid ? 2 : 3;
+  const caption = isD1
     ? phase === 'd1-grab' || phase === 'd1-swipe'
       ? 'Swipe right for the next dish'
-      : 'Tap who had Dish 1'
-    : isDish2
-    ? phase === 'd2-grab' || phase === 'd2-swipe'
-      ? 'Swipe to see the final split'
-      : 'Shared dish? Tap All'
-    : isCopied
-    ? 'Copied — paste straight in WhatsApp'
-    : 'One tap to copy the discounted split';
+      : 'Tap who shared food (5% GST)'
+    : isD2
+      ? phase === 'd2-grab' || phase === 'd2-swipe'
+        ? 'Alcohol VAT only goes to drinkers'
+        : 'Tap who had drinks (10% VAT)'
+      : isPaid
+        ? 'Enter actual paid — offers scale fairly'
+        : waSent
+          ? 'Sent to the group chat'
+          : 'Send the itemized split on WhatsApp';
 
   return (
-    <div className="mini-bill mini-story" aria-hidden="true">
-      <div className="mini-story-head">
-        <span className="mini-story-caption">{caption}</span>
-        <span className="mini-story-dots">
-          <span className={isDish1 ? 'on' : ''} />
-          <span className={isDish2 ? 'on' : ''} />
-          <span className={isSummary ? 'on' : ''} />
-        </span>
+    <div className="lv2-demo-wrap" aria-hidden="true">
+      <div className="lv2-pips">
+        {[0, 1, 2, 3].map((s) => (
+          <span
+            key={s}
+            className={`lv2-pip${s === stepIndex ? ' active' : s < stepIndex ? ' done' : ''}`}
+          />
+        ))}
       </div>
 
-      {/* Interactive 2-Card Deck Stage */}
-      <div className="mini-deck-stage">
-        {isDish1 && (
-          <div className={`mini-deck-back${swiping ? ' rising' : ''}`}>
-            <div className="mini-deck-card-top">
-              <span className="mini-deck-tag">2 of 2</span>
-            </div>
-            <div className="mini-deck-card-body">
-              <span className="mini-deck-dish">Cappuccino (x3)</span>
-              <span className="mini-deck-price">₹780</span>
-            </div>
-          </div>
-        )}
-
-        {isDish2 && (
-          <div className={`mini-deck-back mini-wa-back${swiping ? ' rising' : ''}`}>
-            <div className="mini-wa-card-top">
-              <span className="mini-wa-title">Final Split</span>
-              <span className="mini-wa-badge">Saved ₹200</span>
-            </div>
-            <div className="mini-wa-lines">
-              <span>Paid ₹1,000 (Bill ₹1,200)</span>
-              <strong>Joey ₹392 · Chandler ₹392 · Rachel ₹216</strong>
-            </div>
-          </div>
-        )}
-
-        {!isSummary ? (
+      <div className="lv2-stage">
+        {(isD1 || isD2) && (
           <div
-            key={isDish1 ? 'demo-dish-1' : 'demo-dish-2'}
-            className={`mini-deck-card${swiping ? ' swiping-right' : ''}`}
-            style={{
-              borderColor:
-                totalActiveDemo > 0
-                  ? 'var(--card-border-active)'
-                  : 'var(--card-border)',
-            }}
+            key={isD1 ? 'dish-1' : 'dish-2'}
+            className={`lv2-mini-card lv2-card-enter${swiping ? ' swiping' : ''}`}
           >
-            <div className="deck-ink-canvas" aria-hidden="true">
-              {demoPeople.map((p) => {
-                const orderIdx = activeDemoIds.indexOf(p.id);
-                const isSelected = orderIdx !== -1;
-                const radius = !isSelected
-                  ? '0%'
-                  : orderIdx === 0
-                  ? '145%'
-                  : totalActiveDemo === 2
-                  ? '56%'
-                  : '46%';
+            <div className="lv2-glow">
+              {activeFriends.map((f, i) => (
+                <span
+                  key={f.id}
+                  className={`lv2-blob${i === 0 ? ' primary' : ''}`}
+                  style={
+                    {
+                      '--bx': f.ox,
+                      '--bw': f.wash,
+                      '--bdw': f.darkWash,
+                    } as React.CSSProperties
+                  }
+                />
+              ))}
+            </div>
+
+            <div className="lv2-row-z lv2-dish-head">
+              <span className={`lv2-badge${isD2 ? ' alc' : ''}`}>
+                {isD1 ? 'FOOD · 5% GST' : 'ALCOHOL · 10% VAT'}
+              </span>
+              <span className="lv2-step-num mono">{isD1 ? '1 / 8' : '2 / 8'}</span>
+            </div>
+
+            <div className="lv2-row-z">
+              <div className="lv2-dish-name">
+                {isD1 ? 'Tandoori Platter' : 'Absolut (30 ml) ×2'}
+              </div>
+              <div className="lv2-dish-price mono">{isD1 ? '₹890' : '₹790'}</div>
+            </div>
+
+            <div className="lv2-row-z lv2-chips">
+              {FRIENDS.map((f) => {
+                const on =
+                  (f.id === 'a' && aOn) ||
+                  (f.id === 'm' && mOn) ||
+                  (f.id === 'k' && kOn);
                 return (
                   <span
-                    key={p.id}
-                    className={`deck-ink-drop${isSelected ? ' active' : ''}`}
+                    key={f.id}
+                    className={`lv2-chip${on ? ' on' : ''}`}
                     style={
                       {
-                        '--ink-color': p.color,
-                        '--ink-wash': p.wash,
-                        '--ink-dark-wash': p.darkWash,
-                        '--ink-ox': p.ox,
-                        '--ink-oy': p.oy,
-                        '--ink-radius': radius,
-                        zIndex: isSelected ? orderIdx + 1 : 0,
+                        '--cc': f.color,
+                        '--cdc': f.darkColor,
                       } as React.CSSProperties
                     }
-                  />
+                  >
+                    {f.name}
+                  </span>
                 );
               })}
             </div>
-            <div className="mini-deck-card-top">
-              <span className="mini-deck-tag">{isDish1 ? '1 of 2' : '2 of 2'}</span>
-              {everyoneOn ? (
-                <span className="mini-deck-shared-pill">Shared</span>
-              ) : swiping ? (
-                <span className="mini-deck-swipe-tag show">Next</span>
-              ) : null}
-            </div>
-            <div className="mini-deck-card-body">
-              <span className="mini-deck-dish">
-                {isDish1 ? 'Meatball Sub' : 'Cappuccino (x3)'}
-              </span>
-              <span className="mini-deck-price">
-                {isDish1 ? '₹420' : '₹780'}
-              </span>
-            </div>
           </div>
-        ) : (
-          <div className="mini-wa-card">
-            <div className="mini-wa-card-top">
-              <span className="mini-wa-title">Final Split</span>
-              <span className="mini-wa-badge">
-                {isCopied ? (
-                  <>
-                    <svg
-                      width="11"
-                      height="11"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
-                    Copied
-                  </>
-                ) : (
-                  'Saved ₹200'
-                )}
+        )}
+
+        {isPaid && (
+          <div className="lv2-mini-card forest">
+            <div className="lv2-paid-label">How much did you actually pay?</div>
+            <div className="lv2-paid-nums">
+              <span className="lv2-paid-orig mono">₹4,200</span>
+              <span className="lv2-paid-final mono">
+                ₹{rollVal.toLocaleString('en-IN')}
               </span>
             </div>
-            <div className="mini-wa-lines">
-              <span>Paid ₹1,000 (Bill ₹1,200)</span>
-              <strong>Joey ₹392 · Chandler ₹392 · Rachel ₹216</strong>
+            <span className="lv2-paid-badge mono">Saved ₹840 · 20% off</span>
+          </div>
+        )}
+
+        {isWa && (
+          <div className="lv2-mini-card">
+            <div className="lv2-wa-head">
+              <span className="lv2-wa-brand">
+                <WaIcon size={14} />
+                Split Bhejo
+              </span>
+              <span className="lv2-wa-saved mono">Saved ₹840</span>
+            </div>
+
+            <div className="lv2-wa-rows mono">
+              <div className="lv2-wa-row">
+                <span>• Aarav</span>
+                <strong>₹1,180</strong>
+              </div>
+              <div className="lv2-wa-row">
+                <span>
+                  • Meera <span className="lv2-wa-novat">(no VAT)</span>
+                </span>
+                <strong>₹940</strong>
+              </div>
+              <div className="lv2-wa-row">
+                <span>• Kabir</span>
+                <strong>₹1,240</strong>
+              </div>
+            </div>
+
+            <div className="lv2-wa-cta">
+              <WaIcon size={14} />
+              <span>{waSent ? 'Sent on WhatsApp ✓' : 'Send on WhatsApp'}</span>
             </div>
           </div>
         )}
+
+        <span className={fingerPos}>
+          <PointerHandIcon />
+        </span>
       </div>
 
-      {/* Controls Slot: Person buttons on Dishes 1 & 2 -> Copy button on Final Split */}
-      <div className="mini-deck-controls-slot">
-        {!isSummary ? (
-          <div className="mini-deck-people-row">
-            <span className={`mini-deck-person${joeyOn ? ' on-blue' : ''}`}>
-              Joey
-            </span>
-            <span className={`mini-deck-person${chandlerOn ? ' on-red' : ''}`}>
-              Chandler
-            </span>
-            <span className={`mini-deck-person${rachelOn ? ' on-green' : ''}`}>
-              Rachel
-            </span>
-            <span className={`mini-deck-everyone${everyoneOn ? ' on' : ''}`}>
-              All
-            </span>
-          </div>
-        ) : (
-          <div
-            className={`mini-wa-copy-btn${isCopied ? ' copied' : ''}${
-              phase === 's3-tap-copy' ? ' pressing' : ''
-            }`}
-          >
-            {isCopied ? (
-              <>
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-                <span>Copied for WhatsApp</span>
-              </>
-            ) : (
-              <span>Copy for WhatsApp</span>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Synchronized Pointing Finger */}
-      <div className={fingerClass}>
-        <PointerHandIcon />
-      </div>
+      <div className="lv2-caption">{caption}</div>
     </div>
   );
 }

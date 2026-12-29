@@ -2536,9 +2536,14 @@
   transition: background-color 180ms ease, opacity 180ms ease, transform 180ms var(--ease-out);
 }
 
+.deck-progress-pip.passed {
+  background: var(--brand-forest);
+  opacity: 0.42;
+}
+
 .deck-progress-pip.assigned {
   background: var(--brand-forest);
-  opacity: 0.45;
+  opacity: 0.55;
 }
 
 .deck-progress-pip.current {
@@ -2552,9 +2557,14 @@
   opacity: 1;
 }
 
+[data-theme='dark'] .deck-progress-pip.passed {
+  background: var(--brand-petal);
+  opacity: 0.42;
+}
+
 [data-theme='dark'] .deck-progress-pip.assigned {
   background: var(--brand-petal);
-  opacity: 0.48;
+  opacity: 0.56;
 }
 
 [data-theme='dark'] .deck-progress-pip.current {

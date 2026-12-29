@@ -4179,12 +4179,38 @@ dialog.lightbox {
   padding: 6px 12px calc(28px + env(safe-area-inset-bottom, 0px));
 }
 
+.landing-min-shell {
+  width: 100%;
+  filter: drop-shadow(0 12px 26px rgba(23, 62, 48, 0.12));
+}
+
+[data-theme='dark'] .landing-min-shell {
+  filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.62));
+}
+
+.landing-min-shell .receipt-zig {
+  color: var(--brand-forest);
+  margin-bottom: -1px;
+}
+
+.landing-min-shell .receipt-zig-bottom {
+  color: var(--paper);
+  margin-top: -1px;
+}
+
 .landing-min-card {
   background: var(--paper);
   border: 1px solid var(--paper-border);
   border-radius: 20px;
   box-shadow: var(--shadow-paper);
   overflow: hidden;
+}
+
+.landing-min-card.landing-min-ticket {
+  border-radius: 0;
+  border-top: none;
+  border-bottom: none;
+  box-shadow: none;
 }
 
 .landing-min-head {
@@ -4387,3 +4413,366 @@ dialog.lightbox {
 }
 
 
+
+
+/* ── Landing v2 Spacing, Subtitle, Snap CTA & Continuous 4-Beat Demo ── */
+.landing-min-sub {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  line-height: 1.44;
+  color: #c9ddd1;
+}
+
+.landing-min-body {
+  gap: 16px !important;
+}
+
+.landing-min-body .landing-cta-row {
+  margin-top: 0 !important;
+}
+
+.landing-min-body .landing-secondary-actions {
+  margin-top: -4px !important;
+}
+
+.landing-camera-btn {
+  width: auto !important;
+  padding: 0 15px !important;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  border: 1.5px solid var(--paper-border) !important;
+  background: var(--paper-slip) !important;
+  color: var(--ink) !important;
+}
+
+.lv2-demo-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.lv2-pips {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+
+.lv2-pip {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--paper-border);
+  transition: background-color 220ms ease, opacity 220ms ease;
+}
+
+.lv2-pip.done {
+  background: var(--brand-forest);
+  opacity: 0.45;
+}
+
+.lv2-pip.active {
+  background: var(--brand-forest);
+  opacity: 1;
+}
+
+[data-theme='dark'] .lv2-pip.done,
+[data-theme='dark'] .lv2-pip.active {
+  background: var(--brand-petal);
+}
+
+.lv2-stage {
+  position: relative;
+  height: 176px;
+  border-radius: 15px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  overflow: hidden;
+}
+
+.lv2-mini-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 15px;
+  background: var(--card-surface);
+  border: 1px solid var(--card-border);
+  padding: 12px 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1), opacity 340ms ease;
+}
+
+.lv2-mini-card.lv2-card-enter {
+  animation: lv2CardRise 260ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes lv2CardRise {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.lv2-mini-card.swiping {
+  transform: translateX(112%) rotate(9deg);
+  opacity: 0;
+}
+
+.lv2-mini-card.forest {
+  background: var(--brand-forest);
+  border-color: var(--brand-forest);
+  color: #f6f7f1;
+  align-items: center;
+  text-align: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.lv2-glow {
+  position: absolute;
+  inset: -24px;
+  filter: blur(22px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+[data-theme='dark'] .lv2-glow {
+  isolation: isolate;
+  filter: blur(30px);
+}
+
+.lv2-blob {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--bx) 85%, var(--bw) 0%, transparent 58%);
+  opacity: 0.92;
+}
+
+.lv2-blob.primary {
+  background: var(--bw);
+}
+
+[data-theme='dark'] .lv2-blob {
+  mix-blend-mode: screen;
+  background: radial-gradient(circle at var(--bx) 85%, var(--bdw) 0%, transparent 64%);
+  opacity: 0.88;
+}
+
+[data-theme='dark'] .lv2-blob.primary {
+  background: radial-gradient(ellipse 145% 135% at var(--bx) 85%, var(--bdw) 0%, transparent 94%);
+}
+
+.lv2-row-z {
+  position: relative;
+  z-index: 2;
+}
+
+.lv2-dish-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.lv2-badge {
+  font-family: var(--font-mono), monospace;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--paper-slip);
+  border: 1px solid var(--paper-border);
+  color: var(--ink-secondary);
+}
+
+.lv2-badge.alc {
+  background: var(--stamp-amber-bg);
+  border-color: var(--stamp-amber-border);
+  color: var(--stamp-amber);
+}
+
+.lv2-step-num {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.lv2-dish-name {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.lv2-dish-price {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-top: 2px;
+}
+
+.lv2-chips {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.lv2-chip {
+  height: 36px;
+  border-radius: 9px;
+  border: 1.5px solid var(--paper-border);
+  background: rgba(255, 254, 249, 0.82);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  transition: all 160ms ease;
+}
+
+.lv2-chip.on {
+  border-color: var(--cc);
+  color: var(--cc);
+  background: #fffef9;
+}
+
+[data-theme='dark'] .lv2-chip {
+  background: rgba(14, 16, 22, 0.78);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+[data-theme='dark'] .lv2-chip.on {
+  border-color: var(--cdc);
+  color: var(--cdc);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.lv2-paid-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #c9ddd1;
+}
+
+.lv2-paid-nums {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.lv2-paid-orig {
+  font-size: 16px;
+  color: #b7cfc0;
+  text-decoration: line-through;
+  text-decoration-color: var(--brand-petal);
+}
+
+.lv2-paid-final {
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--brand-petal);
+  letter-spacing: -0.03em;
+}
+
+.lv2-paid-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 5px;
+  background: rgba(229, 237, 175, 0.16);
+  border: 1px solid rgba(229, 237, 175, 0.4);
+  color: var(--brand-butter);
+}
+
+.lv2-wa-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.lv2-wa-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--stamp-green);
+}
+
+.lv2-wa-saved {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: var(--stamp-green-bg);
+  color: var(--stamp-green);
+}
+
+.lv2-wa-rows {
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 0;
+  border-top: 1px dashed var(--paper-divider);
+  border-bottom: 1px dashed var(--paper-divider);
+}
+
+.lv2-wa-row {
+  display: flex;
+  justify-content: space-between;
+  color: var(--ink);
+}
+
+.lv2-wa-novat {
+  font-size: 10px;
+  color: var(--stamp-green);
+}
+
+.lv2-wa-cta {
+  height: 34px;
+  border-radius: 9px;
+  background: var(--brand-forest);
+  color: #fffef9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+[data-theme='dark'] .lv2-wa-cta {
+  background: var(--brand-petal);
+  color: var(--brand-petal-ink);
+}
+
+.lv2-caption {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.lv2-finger {
+  position: absolute;
+  z-index: 8;
+  pointer-events: none;
+  transition: left 360ms cubic-bezier(0.22, 1, 0.36, 1), top 360ms cubic-bezier(0.22, 1, 0.36, 1), transform 140ms ease, opacity 220ms ease;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.28));
+}
+
+.lv2-finger.hidden { opacity: 0; left: 50%; top: 110%; }
+.lv2-finger.pos-a { left: 19%; top: 75%; opacity: 1; }
+.lv2-finger.pos-m { left: 49%; top: 75%; opacity: 1; }
+.lv2-finger.pos-k { left: 79%; top: 75%; opacity: 1; }
+.lv2-finger.pos-grab { left: 32%; top: 44%; opacity: 1; }
+.lv2-finger.pos-swipe { left: 82%; top: 40%; opacity: 0.9; transform: rotate(10deg); }
+.lv2-finger.pos-wa { left: 50%; top: 78%; opacity: 1; }
+.lv2-finger.pos-wa-done { left: 56%; top: 84%; opacity: 0; }
+.lv2-finger.pressed { transform: scale(0.88) translateY(3px); }

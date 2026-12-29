@@ -1343,90 +1343,98 @@ export default function BillSplitter() {
             </div>
           )}
 
-          {/* Minimalist Forest & Petal Single-Card Landing */}
-          <section className="landing-min-card" aria-label="Start splitting a bill">
-            <div className="landing-min-head">
-              <h1 className="landing-min-title">
-                Good food. <span className="landing-petal-accent">Fair splits.</span>
-              </h1>
-            </div>
-
-            <div className="landing-min-body">
-              <LandingDemo />
-
-              <div className="landing-cta-row">
-                <button
-                  type="button"
-                  className="landing-petal-btn"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.1"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                    <polyline points="17 8 12 3 7 8" />
-                    <line x1="12" y1="3" x2="12" y2="15" />
-                  </svg>
-                  Upload bill photo
-                </button>
-                <button
-                  type="button"
-                  className="landing-camera-btn"
-                  aria-label="Open camera to snap bill"
-                  title="Open camera"
-                  onClick={() => cameraInputRef.current?.click()}
-                >
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
-                    <circle cx="12" cy="13" r="3.5" />
-                  </svg>
-                </button>
+          {/* Minimalist Forest & Petal Single-Card Ticket Landing */}
+          <div className="landing-receipt-shell landing-min-shell">
+            <ReceiptZigZag />
+            <section className="landing-min-card landing-min-ticket" aria-label="Start splitting a bill">
+              <div className="landing-min-head">
+                <h1 className="landing-min-title">
+                  Good food. <span className="landing-petal-accent">Fair splits.</span>
+                </h1>
+                <p className="landing-min-sub">
+                  Snap the receipt, swipe through dishes — food GST, alcohol VAT &amp; discounts sorted for WhatsApp.
+                </p>
               </div>
 
-              <div className="landing-secondary-actions">
-                <button
-                  type="button"
-                  className="landing-demo-btn"
-                  onClick={loadFriendsDemo}
-                >
-                  Try demo
-                </button>
-                <button
-                  type="button"
-                  className="landing-manual-pill"
-                  onClick={() => {
-                    if (items.length > 0) saveCurrentSplit(true);
-                    setCurrentSplitId(createSplitId());
-                    setPeople(DEFAULT_PEOPLE.map((p) => ({ ...p })));
-                    setItems([]);
-                    setPaidAmount(0);
-                    setManualMode(true);
-                    navigateToPage('deck');
-                  }}
-                >
-                  Enter manually
-                </button>
+              <div className="landing-min-body">
+                <LandingDemo />
+
+                <div className="landing-cta-row">
+                  <button
+                    type="button"
+                    className="landing-petal-btn"
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                      <polyline points="17 8 12 3 7 8" />
+                      <line x1="12" y1="3" x2="12" y2="15" />
+                    </svg>
+                    Upload bill photo
+                  </button>
+                  <button
+                    type="button"
+                    className="landing-camera-btn"
+                    aria-label="Open camera to snap bill"
+                    title="Snap photo"
+                    onClick={() => cameraInputRef.current?.click()}
+                  >
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
+                      <circle cx="12" cy="13" r="3.5" />
+                    </svg>
+                    <span>Snap</span>
+                  </button>
+                </div>
+
+                <div className="landing-secondary-actions">
+                  <button
+                    type="button"
+                    className="landing-demo-btn"
+                    onClick={loadFriendsDemo}
+                  >
+                    Try demo
+                  </button>
+                  <button
+                    type="button"
+                    className="landing-manual-pill"
+                    onClick={() => {
+                      if (items.length > 0) saveCurrentSplit(true);
+                      setCurrentSplitId(createSplitId());
+                      setPeople(DEFAULT_PEOPLE.map((p) => ({ ...p })));
+                      setItems([]);
+                      setPaidAmount(0);
+                      setManualMode(true);
+                      navigateToPage('deck');
+                    }}
+                  >
+                    Enter manually
+                  </button>
+                </div>
               </div>
-            </div>
-          </section>
+            </section>
+            <ReceiptZigZag flip />
+          </div>
         </main>
       ) : (
         <main
