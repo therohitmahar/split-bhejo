@@ -60,7 +60,7 @@ CRITICAL RULES:
 7. Extract:
    - "foodTaxPct": total printed food GST percentage (e.g. 5 for 2.5% CGST + 2.5% SGST, or null if not shown).
    - "alcoholTaxPct": printed alcohol/liquor VAT percentage (e.g. 10 for 10% VAT, or null if no VAT line is shown).
-   - "taxLines": array of EVERY printed tax/charge/discount line from the bottom summary of the receipt, e.g. [{"label": "CGST 2.5%", "rate": 2.5, "amount": 113.13, "kind": "gst"}, {"label": "SGST 2.5%", "rate": 2.5, "amount": 113.13, "kind": "gst"}, {"label": "VAT 10%", "rate": 10, "amount": 208, "kind": "vat"}]. Use kind: "gst" | "vat" | "service" | "discount" | "other". Use negative amount for discounts.
+   - "taxLines": array of EVERY printed tax/charge/discount line from the bottom summary of the receipt, e.g. [{"label": "CGST 2.5%", "rate": 2.5, "amount": 113.13, "kind": "gst"}, {"label": "SGST 2.5%", "rate": 2.5, "amount": 113.13, "kind": "gst"}, {"label": "VAT 10%", "rate": 10, "amount": 208, "kind": "vat"}, {"label": "Service Charge 10%", "rate": 10, "amount": 450, "kind": "service"}]. ALWAYS include any printed Tip, Gratuity, Staff Tip, or Service Charge line with kind: "service" and its positive amount. Use kind: "gst" | "vat" | "service" | "discount" | "other". Use negative amount for discounts.
    - "printedSubtotal": the printed Sub Total before taxes (number or null if not visible).
    - "printedTotal": the final payable Grand Total / Bill Total (rounded if shown, number or null if not visible).
 8. VERIFY BEFORE ANSWERING:

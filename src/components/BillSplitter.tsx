@@ -10,6 +10,7 @@ import {
   formatWhatsAppSplit,
   inferBillTaxRates,
   isLikelyAlcoholItem,
+  isLikelyTipItem,
   Person,
   PERSON_COLORS,
   tintForColor,
@@ -18,6 +19,7 @@ import { scanReceiptPhotos } from '@/lib/ocr-client';
 import BrandMark from '@/components/BrandMark';
 import DeckView from '@/components/DeckView';
 import LandingDemo from '@/components/LandingDemo';
+import AnimatedINR from '@/components/AnimatedINR';
 import { playPaperTearSound } from '@/lib/sound';
 import { initAnalytics, track, trackPageView } from '@/lib/analytics';
 
@@ -120,6 +122,8 @@ function GripIcon() {
 
 export default function BillSplitter() {
   const [people, setPeople] = useState<Person[]>(DEFAULT_PEOPLE);
+  const peopleRef = useRef<Person[]>(people);
+  peopleRef.current = people;
   const [items, setItems] = useState<BillItem[]>([]);
   const [paidAmount, setPaidAmount] = useState<number>(0);
   const [paidInputDraft, setPaidInputDraft] = useState<string>('');
@@ -683,13 +687,31 @@ export default function BillSplitter() {
       if (clamped === prev.length) return prev;
       if (clamped > prev.length) {
         const next = [...prev];
+        const addedIds: string[] = [];
         for (let i = prev.length; i < clamped; i++) {
+          const newId = uid('p');
+          addedIds.push(newId);
           next.push({
-            id: uid('p'),
+            id: newId,
             name: `Person ${i + 1}`,
             color: PERSON_COLORS[i % PERSON_COLORS.length],
           });
         }
+        // Keep pre-split Tip cards split equally across newly added people
+        const prevIds = prev.map((p) => p.id);
+        setItems((curItems) =>
+          curItems.map((it) => {
+            if (!it.isTip && !isLikelyTipItem(it.name)) return it;
+            const allPrevIn =
+              prevIds.length > 0 && prevIds.every((id) => (it.shares[id] || 0) > 0);
+            if (!allPrevIn) return it;
+            const nextShares = { ...it.shares };
+            addedIds.forEach((id) => {
+              nextShares[id] = 1;
+            });
+            return { ...it, shares: nextShares };
+          })
+        );
         return next;
       } else {
         const kept = prev.slice(0, clamped);
@@ -773,6 +795,40 @@ export default function BillSplitter() {
           isAlcohol: Boolean(e.isAlcohol) || (e.taxPct ?? 0) > 5 || isLikelyAlcoholItem(e.name),
           shares: {},
         }));
+
+        // If the receipt shows a Tip / Service Charge / Gratuity, add it directly as a card pre-split equally
+        const rawTaxLines = Array.isArray(scanRes.taxLines) ? scanRes.taxLines : [];
+        const tipLines = rawTaxLines.filter(
+          (l) =>
+            l.amount > 0 &&
+            (l.kind === 'service' || isLikelyTipItem(l.label || ''))
+        );
+        if (tipLines.length > 0) {
+          const equalShares: Record<string, number> = {};
+          peopleRef.current.forEach((p) => {
+            equalShares[p.id] = 1;
+          });
+          for (const tl of tipLines) {
+            const cleanLabel = capitalizeFirst((tl.label || 'Tip').trim());
+            const alreadyInItems = newItems.some(
+              (it) =>
+                (it.isTip || isLikelyTipItem(it.name)) &&
+                Math.abs(it.price - tl.amount) <= 1
+            );
+            if (!alreadyInItems) {
+              newItems.push({
+                id: uid('i'),
+                name: cleanLabel || 'Tip',
+                price: Number(tl.amount.toFixed(2)),
+                taxPct: 0,
+                isAlcohol: false,
+                isTip: true,
+                shares: { ...equalShares },
+              });
+            }
+          }
+        }
+
         const itemsSum = Math.round(newItems.reduce((s, i) => s + i.price, 0));
         setItems(newItems);
         // Only auto-fill from the bill if the user didn't already enter their discounted paid amount in the modal
@@ -1287,129 +1343,88 @@ export default function BillSplitter() {
             </div>
           )}
 
-          {/* Forest Green Hero Card + Live Animated Swipe Preview */}
-          <section className="landing-forest-hero" aria-label="Split Bhejo overview">
-            <div className="landing-forest-copy">
-              <div className="landing-forest-eyebrow">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M12 2c1.4 6 4 8.6 10 10-6 1.4-8.6 4-10 10-1.4-6-4-8.6-10-10C8 10.6 10.6 8 12 2Z" />
-                </svg>
-                <span>THE BILL, MINUS THE DRAMA</span>
-              </div>
-              <h1 className="landing-forest-title">
-                Good food.
-                <br />
-                <span className="landing-petal-accent">Fair splits.</span>
+          {/* Minimalist Forest & Petal Single-Card Landing */}
+          <section className="landing-min-card" aria-label="Start splitting a bill">
+            <div className="landing-min-head">
+              <h1 className="landing-min-title">
+                Good food. <span className="landing-petal-accent">Fair splits.</span>
               </h1>
-              <p className="landing-forest-sub">
-                Swipe dishes to friends, isolate alcohol VAT, factor in District discounts, and bhejo it on WhatsApp.
-              </p>
             </div>
-            <div className="landing-forest-demo">
-              <LandingDemo />
-            </div>
-          </section>
 
-          {/* Action Hierarchy: Petal Pink Primary + Side-by-Side Secondary */}
-          <section className="landing-actions-section" aria-label="Start a split">
-            <div className="landing-primary-pair">
-              <button
-                type="button"
-                className="landing-petal-card"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <span className="landing-petal-icon" aria-hidden="true">
+            <div className="landing-min-body">
+              <LandingDemo />
+
+              <div className="landing-cta-row">
+                <button
+                  type="button"
+                  className="landing-petal-btn"
+                  onClick={() => fileInputRef.current?.click()}
+                >
                   <svg
-                    width="22"
-                    height="22"
+                    width="18"
+                    height="18"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="2.1"
                     strokeLinecap="round"
                     strokeLinejoin="round"
+                    aria-hidden="true"
                   >
                     <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                     <polyline points="17 8 12 3 7 8" />
                     <line x1="12" y1="3" x2="12" y2="15" />
                   </svg>
-                </span>
-                <span className="landing-petal-text">
-                  <span className="landing-petal-title">Snap or upload a bill</span>
-                  <span className="landing-petal-sub">Reads items, GST &amp; alcohol VAT automatically</span>
-                </span>
-                <span className="landing-petal-arrow" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M4 12h15m-6-6 6 6-6 6" />
-                  </svg>
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className="landing-camera-tile"
-                aria-label="Open camera to snap bill"
-                title="Open camera"
-                onClick={() => cameraInputRef.current?.click()}
-              >
-                <svg
-                  width="22"
-                  height="22"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+                  Upload bill photo
+                </button>
+                <button
+                  type="button"
+                  className="landing-camera-btn"
+                  aria-label="Open camera to snap bill"
+                  title="Open camera"
+                  onClick={() => cameraInputRef.current?.click()}
                 >
-                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
-                  <circle cx="12" cy="13" r="3.5" />
-                </svg>
-                <span>Camera</span>
-              </button>
-            </div>
-
-            <div className="landing-secondary-grid">
-              <button
-                type="button"
-                className="landing-secondary-card"
-                onClick={loadFriendsDemo}
-              >
-                <span className="landing-sec-icon demo" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M12 2c1.4 6 4 8.6 10 10-6 1.4-8.6 4-10 10-1.4-6-4-8.6-10-10C8 10.6 10.6 8 12 2Z" />
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
+                    <circle cx="12" cy="13" r="3.5" />
                   </svg>
-                </span>
-                <span className="landing-sec-text">
-                  <span className="landing-sec-title">Try demo</span>
-                  <span className="landing-sec-sub">Play with a sample bill</span>
-                </span>
-              </button>
+                </button>
+              </div>
 
-              <button
-                type="button"
-                className="landing-secondary-card"
-                onClick={() => {
-                  if (items.length > 0) saveCurrentSplit(true);
-                  setCurrentSplitId(createSplitId());
-                  setPeople(DEFAULT_PEOPLE.map((p) => ({ ...p })));
-                  setItems([]);
-                  setPaidAmount(0);
-                  setManualMode(true);
-                  navigateToPage('deck');
-                }}
-              >
-                <span className="landing-sec-icon manual" aria-hidden="true">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="m13 6 5 5M4 20l4-.8L20 7l-4-4L4.8 15Z" />
-                  </svg>
-                </span>
-                <span className="landing-sec-text">
-                  <span className="landing-sec-title">Enter manually</span>
-                  <span className="landing-sec-sub">Type items yourself</span>
-                </span>
-              </button>
+              <div className="landing-secondary-actions">
+                <button
+                  type="button"
+                  className="landing-demo-btn"
+                  onClick={loadFriendsDemo}
+                >
+                  Try demo
+                </button>
+                <button
+                  type="button"
+                  className="landing-manual-pill"
+                  onClick={() => {
+                    if (items.length > 0) saveCurrentSplit(true);
+                    setCurrentSplitId(createSplitId());
+                    setPeople(DEFAULT_PEOPLE.map((p) => ({ ...p })));
+                    setItems([]);
+                    setPaidAmount(0);
+                    setManualMode(true);
+                    navigateToPage('deck');
+                  }}
+                >
+                  Enter manually
+                </button>
+              </div>
             </div>
           </section>
         </main>
@@ -1646,14 +1661,22 @@ export default function BillSplitter() {
               onAddItem={(name, price) => {
                 const formatted = capitalizeFirst(name);
                 if (!formatted) return;
-                const isAlc = isLikelyAlcoholItem(formatted);
+                const isTip = isLikelyTipItem(formatted);
+                const isAlc = !isTip && isLikelyAlcoholItem(formatted);
                 const { foodTaxPct, alcoholTaxPct } = inferBillTaxRates(items);
-                const inferredTax =
-                  foodTaxPct > 0 || alcoholTaxPct > 0
-                    ? isAlc
-                      ? alcoholTaxPct
-                      : foodTaxPct
-                    : 0;
+                const inferredTax = isTip
+                  ? 0
+                  : foodTaxPct > 0 || alcoholTaxPct > 0
+                  ? isAlc
+                    ? alcoholTaxPct
+                    : foodTaxPct
+                  : 0;
+                const initialShares: Record<string, number> = {};
+                if (isTip) {
+                  people.forEach((p) => {
+                    initialShares[p.id] = 1;
+                  });
+                }
                 setItems((prev) => [
                   ...prev,
                   {
@@ -1662,7 +1685,8 @@ export default function BillSplitter() {
                     price,
                     taxPct: inferredTax,
                     isAlcohol: isAlc,
-                    shares: {},
+                    isTip,
+                    shares: initialShares,
                   },
                 ]);
                 markBillInteraction();
@@ -2391,11 +2415,19 @@ export default function BillSplitter() {
               />
               {billBasis > 0 && (
                 <span className={`paid-inline-badge ${factorClass}`}>
-                  {diffPct < -0.05
-                    ? `Saved ${formatINR(absDiff, decimals)} · ${Math.abs(diffPct).toFixed(0)}% off`
-                    : diffPct > 0.05
-                    ? `+${formatINR(absDiff, decimals)} · +${diffPct.toFixed(0)}%`
-                    : 'Exact'}
+                  {diffPct < -0.05 ? (
+                    <>
+                      Saved <AnimatedINR value={absDiff} decimals={decimals} /> ·{' '}
+                      {Math.abs(diffPct).toFixed(0)}% off
+                    </>
+                  ) : diffPct > 0.05 ? (
+                    <>
+                      +<AnimatedINR value={absDiff} decimals={decimals} /> · +
+                      {diffPct.toFixed(0)}%
+                    </>
+                  ) : (
+                    'Exact'
+                  )}
                 </span>
               )}
             </div>
@@ -2639,7 +2671,7 @@ export default function BillSplitter() {
                       </div>
                       <div className="ps-right">
                         <div className="ps-amount">
-                          {formatINR(r.final, decimals)}
+                          <AnimatedINR value={r.final} decimals={decimals} />
                         </div>
                         <div className={`ps-delta${isSurcharge ? ' surcharge' : ''}`}>
                           {diffText}
@@ -2751,9 +2783,14 @@ export default function BillSplitter() {
                     {unassignedCount === 0 ? 'Total split' : 'Assigned so far'}
                   </span>
                   <span className="mono slip-receipt-total-val">
-                    {unassignedCount === 0
-                      ? formatINR(calc.finalSum, decimals)
-                      : `${formatINR(calc.finalSum, decimals)} / ${formatINR(calc.paid, decimals)}`}
+                    {unassignedCount === 0 ? (
+                      <AnimatedINR value={calc.finalSum} decimals={decimals} />
+                    ) : (
+                      <>
+                        <AnimatedINR value={calc.finalSum} decimals={decimals} /> /{' '}
+                        <AnimatedINR value={calc.paid} decimals={decimals} />
+                      </>
+                    )}
                   </span>
                 </div>
               )}
@@ -2766,21 +2803,27 @@ export default function BillSplitter() {
                 >
                   Save
                 </button>
-                <button type="button" className="slip-cta" onClick={handleCopyWhatsApp}>
+                <button
+                  type="button"
+                  className="slip-copy-icon-btn"
+                  onClick={handleCopyWhatsApp}
+                  aria-label="Copy split text"
+                  title="Copy split"
+                >
                   <svg
-                    width="16"
-                    height="16"
+                    width="18"
+                    height="18"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="2.1"
                     strokeLinecap="round"
                     strokeLinejoin="round"
+                    aria-hidden="true"
                   >
                     <rect width="14" height="14" x="8" y="8" rx="2" />
                     <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
                   </svg>
-                  Copy split
                 </button>
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(
@@ -2788,9 +2831,7 @@ export default function BillSplitter() {
                   )}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="slip-wa-btn"
-                  aria-label="Send split on WhatsApp"
-                  title="Open WhatsApp"
+                  className="slip-cta slip-wa-primary"
                   onClick={() => {
                     saveCurrentSplit(true);
                     track('whatsapp_opened', {
@@ -2800,18 +2841,15 @@ export default function BillSplitter() {
                   }}
                 >
                   <svg
-                    width="17"
-                    height="17"
+                    width="18"
+                    height="18"
                     viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.1"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                    fill="currentColor"
                     aria-hidden="true"
                   >
-                    <path d="m21 3-7 18-4-7-7-4 18-7ZM10 14 21 3" />
+                    <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.816 9.816 0 0 0 12.04 2Zm5.8 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.13.11-1.82-.11-.42-.13-.96-.31-1.65-.61-2.9-1.25-4.79-4.18-4.94-4.38-.14-.2-1.18-1.57-1.18-2.99 0-1.43.75-2.13 1.01-2.42.27-.29.58-.36.77-.36.19 0 .39 0 .56.01.18.01.42-.07.66.5.24.58.82 2.01.89 2.15.07.15.12.32.02.51-.1.19-.15.32-.29.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.6.17.29.76 1.26 1.63 2.04 1.12 1 2.07 1.31 2.36 1.46.29.14.46.12.63-.07.17-.19.73-.85.92-1.14.19-.29.39-.24.65-.15.27.1 1.69.8 1.98.94.29.15.48.22.56.34.07.12.07.7-.17 1.38Z" />
                   </svg>
+                  Send on WhatsApp
                 </a>
               </div>
             </div>

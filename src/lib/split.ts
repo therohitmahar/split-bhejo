@@ -10,6 +10,7 @@ export interface BillItem {
   price: number;
   taxPct?: number;
   isAlcohol?: boolean;
+  isTip?: boolean;
   shares: Record<string, number>;
 }
 
@@ -80,75 +81,72 @@ export interface SplitSummary {
   finalSum: number;
 }
 
-// Harmonious watercolor-first palette:
-// - color: high-contrast ink for labels, borders & progress bars
-// - wash: luminous pastel tuned to harmonize with every other person on warm paper (#FDFCFA)
-// - tint: soft background for person tiles
+// Botanical Hospitality Palette (Light) + Additive Obsidian Disco Spotlights (Dark)
 export const PERSON_PALETTE = [
   {
-    color: '#2563EB',
-    darkColor: '#60A5FA',
-    wash: '#C7DFFE',
-    darkWash: '#1E2D4D',
-    tint: '#EFF6FF',
-    darkTint: '#192234',
-  }, // Cobalt Sky
+    color: '#C83E6B',
+    darkColor: '#FF5CA8',
+    wash: '#FBD5E2',
+    darkWash: 'rgba(255, 92, 168, 0.56)',
+    tint: '#FEF2F6',
+    darkTint: '#171A23',
+  }, // Berry Rose / Magenta Spotlight
   {
-    color: '#E11D48',
-    darkColor: '#FB7185',
-    wash: '#FECDD6',
-    darkWash: '#451E28',
-    tint: '#FFF1F2',
-    darkTint: '#311A21',
-  }, // Coral Rose
+    color: '#0F766E',
+    darkColor: '#00F0D4',
+    wash: '#C4F0E8',
+    darkWash: 'rgba(0, 240, 212, 0.52)',
+    tint: '#EFFBF9',
+    darkTint: '#171A23',
+  }, // Deep Teal / Cyan Spotlight
   {
-    color: '#0D9488',
-    darkColor: '#2DD4BF',
-    wash: '#B2F5EA',
-    darkWash: '#173534',
-    tint: '#F0FDFA',
-    darkTint: '#162727',
-  }, // Mint Seafoam
+    color: '#C27803',
+    darkColor: '#FFD43B',
+    wash: '#FBE6B2',
+    darkWash: 'rgba(255, 212, 59, 0.50)',
+    tint: '#FEF9EC',
+    darkTint: '#171A23',
+  }, // Marigold Ochre / Gold Spotlight
   {
-    color: '#D97706',
-    darkColor: '#FBBF24',
-    wash: '#FDE7A6',
-    darkWash: '#423015',
-    tint: '#FFFBEB',
-    darkTint: '#2E2314',
-  }, // Warm Apricot
+    color: '#3B63B8',
+    darkColor: '#5B9BFF',
+    wash: '#D2E0FA',
+    darkWash: 'rgba(91, 155, 255, 0.56)',
+    tint: '#F2F6FE',
+    darkTint: '#171A23',
+  }, // Cornflower Slate / Electric Blue Spotlight
   {
-    color: '#7C3AED',
-    darkColor: '#A78BFA',
-    wash: '#DDD6FE',
-    darkWash: '#30224A',
-    tint: '#F5F3FF',
-    darkTint: '#241C34',
-  }, // Soft Iris
+    color: '#C85A32',
+    darkColor: '#FF7A3D',
+    wash: '#FAD8CB',
+    darkWash: 'rgba(255, 122, 61, 0.54)',
+    tint: '#FEF5F1',
+    darkTint: '#171A23',
+  }, // Warm Terracotta / Tangerine Spotlight
   {
-    color: '#0284C7',
+    color: '#7E4BA3',
+    darkColor: '#C07CFF',
+    wash: '#E5D5F5',
+    darkWash: 'rgba(192, 124, 255, 0.55)',
+    tint: '#F8F3FD',
+    darkTint: '#171A23',
+  }, // Botanical Plum / Ultraviolet Spotlight
+  {
+    color: '#4D7C0F',
+    darkColor: '#6EE7B7',
+    wash: '#DCEDC2',
+    darkWash: 'rgba(110, 231, 183, 0.48)',
+    tint: '#F5FAEE',
+    darkTint: '#171A23',
+  }, // Olive Sage / Emerald Spotlight
+  {
+    color: '#0369A1',
     darkColor: '#38BDF8',
-    wash: '#BAE6FD',
-    darkWash: '#163144',
-    tint: '#F0F9FF',
-    darkTint: '#152531',
-  }, // Glacier Blue
-  {
-    color: '#C026D3',
-    darkColor: '#E879F9',
-    wash: '#F5D0FE',
-    darkWash: '#3F1D47',
-    tint: '#FDF4FF',
-    darkTint: '#2D1A32',
-  }, // Orchid Bloom
-  {
-    color: '#16A34A',
-    darkColor: '#4ADE80',
-    wash: '#BBF7D0',
-    darkWash: '#183623',
-    tint: '#F0FDF4',
-    darkTint: '#16281D',
-  }, // Spring Mint
+    wash: '#C6E7F8',
+    darkWash: 'rgba(56, 189, 248, 0.54)',
+    tint: '#F0F9FE',
+    darkTint: '#171A23',
+  }, // Crisp Cerulean / Ice Blue Spotlight
 ] as const;
 
 export const PERSON_COLORS = PERSON_PALETTE.map((p) => p.color);
@@ -198,11 +196,27 @@ const NON_ALCOHOL_OVERRIDE_RE =
 const ALCOHOL_ITEM_RE =
   /\b(30\s*ml|45\s*ml|60\s*ml|90\s*ml|180\s*ml|330\s*ml|500\s*ml|650\s*ml|750\s*ml|pint|pitcher|tower|draught|draft|peg|shot|shots|liquor|alcohol|beer|lager|pale\s*ale|wheat\s*ale|craft\s*ale|ipa|stout|cider|whisky|whiskey|scotch|bourbon|single\s*malt|rum|vodka|gin|tequila|mezcal|brandy|cognac|wine|sangria|champagne|prosecco|cocktail|mojito|margarita|martini|negroni|old\s*fashioned|whiskey\s*sour|whisky\s*sour|daiquiri|cosmopolitan|aperol|spritz|liit|long\s*island|gin\s*&\s*tonic|g&t|mimosa|bellini|paloma|caipirinha|michelada|jagerbomb|kamikaze|b-?52|kingfisher|bira|hoegaarden|budweiser|corona|heineken|carlsberg|tuborg|simba|white\s*owl|amstel|stella\s*artois|asahi|peroni|guinness|absolut|smirnoff|grey\s*goose|belvedere|ketel\s*one|ciroc|sky+y|havana\s*club|bacardi|old\s*monk|captain\s*morgan|malibu|jameson|jack\s*daniel'?s?|jim\s*beam|johnnie\s*walker|black\s*label|red\s*label|double\s*black|chivas|ballantine'?s?|glenfiddich|glenlivet|glenn?morangie|macallan|monkey\s*shoulder|talisker|lagavulin|laphroaig|teacher'?s?|100\s*pipers|black\s*dog|vat\s*69|blenders\s*pride|antiquity|signature|royal\s*stag|indri|amrut|paul\s*john|tanqueray|bombay\s*sapphire|hendrick'?s?|beefeater|gordon'?s?|greater\s*than|hapusa|jaisalmer|stranger\s*&\s*sons|malfy|roku|jose\s*cuervo|patron|don\s*julio|camino|sauza|olmeca|jagermeister|baileys|kahlua|cointreau|campari|sula|fratelli|jacob'?s?\s*creek|york|grover|krsma|chandon|moet)\b/i;
 
+const NON_ALCOHOL_DRINK_RE =
+  /\b(coffee|latte|cappuccino|espresso|americano|mocha|macchiato|chai|tea|matcha|soda|sprite|coke|cola|pepsi|fanta|limca|thums\s*up|tonic|ginger\s*ale|water|lime|lemonade|mojito|mocktail|guava|juice|shake|smoothie|lassi|cooler|kombucha|red\s*bull|boba|iced)\b/i;
+
+const TIP_KEYWORDS_RE =
+  /\b(tip|tips|gratuity|service\s*charge|service\s*chg|s\.?\s*chg|staff\s*(tip|charge|welfare))\b/i;
+
+export function isLikelyTipItem(name: string): boolean {
+  return TIP_KEYWORDS_RE.test(name);
+}
+
 export function isLikelyAlcoholItem(name: string): boolean {
   const cleaned = name.replace(/\s*\(x\d+\)\s*$/i, '').trim();
   if (!cleaned) return false;
   if (NON_ALCOHOL_OVERRIDE_RE.test(cleaned)) return false;
   return ALCOHOL_ITEM_RE.test(cleaned);
+}
+
+export function isLikelyNonAlcoholDrink(name: string): boolean {
+  const cleaned = name.replace(/\s*\(x\d+\)\s*$/i, '').trim();
+  if (!cleaned || isLikelyAlcoholItem(cleaned)) return false;
+  return NON_ALCOHOL_DRINK_RE.test(cleaned);
 }
 
 export function inferBillTaxRates(items: BillItem[]): {

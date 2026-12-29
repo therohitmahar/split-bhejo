@@ -8,11 +8,14 @@ import {
   darkTintForColor,
   darkWashForColor,
   formatINR,
+  isLikelyNonAlcoholDrink,
+  isLikelyTipItem,
   Person,
   TaxRateBucket,
   tintForColor,
   washForColor,
 } from '@/lib/split';
+import PaidAmountStep from '@/components/PaidAmountStep';
 import '@/app/deck/deck.css';
 
 interface DeckViewProps {
@@ -60,6 +63,25 @@ function PlateIcon({ size = 11 }: { size?: number }) {
     >
       <circle cx="12" cy="12" r="9" />
       <circle cx="12" cy="12" r="5" />
+    </svg>
+  );
+}
+
+function CupIcon({ size = 11 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M5 6h11v7a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5V6Z" />
+      <path d="M16 8h2a2.5 2.5 0 0 1 0 5h-2" />
     </svg>
   );
 }
@@ -163,21 +185,12 @@ function getTileOrigin(idx: number, totalPeople: number): { x: string; y: string
   const col = idx % cols;
   const row = Math.floor(idx / cols);
 
-  const x =
-    cols === 3
-      ? col === 0
-        ? '12%'
-        : col === 1
-        ? '50%'
-        : '88%'
-      : col === 0
-      ? '12%'
-      : '88%';
-
+  // Map directly to the person button's center inside the full card
+  const x = `${Math.round(((col + 0.5) / cols) * 86 + 7)}%`;
   const y =
     rows === 1
-      ? '50%'
-      : `${Math.round(12 + (row / (rows - 1)) * 76)}%`;
+      ? '78%'
+      : `${Math.round(64 + ((row + 0.5) / rows) * 28)}%`;
 
   return { x, y };
 }
@@ -238,6 +251,8 @@ export default function DeckView({
   const [showPaidStep, setShowPaidStep] = useState<boolean>(false);
   const [paidStepDraft, setPaidStepDraft] = useState<string>('');
   const [showAllItems, setShowAllItems] = useState<boolean>(false);
+  const [addingTip, setAddingTip] = useState<boolean>(false);
+  const [newTipAmount, setNewTipAmount] = useState<string>('');
   // Track per-dish selection order and persistent z-index so removing a color
   // shrinks smoothly on top instead of snapping behind other layers
   const [pickOrderByItem, setPickOrderByItem] = useState<Record<string, string[]>>({});
@@ -472,11 +487,7 @@ export default function DeckView({
     if (isEditingDish || isEditingPeople) return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     const target = e.target as HTMLElement;
-    if (
-      target.closest(
-        'input, textarea, select, .deck-card-action-btn, .deck-people-edit-btn, .deck-everyone-btn, .deck-share-rest-btn, .deck-qty-step-btn'
-      )
-    ) {
+    if (target.closest('input, textarea, select')) {
       return;
     }
     const fromButton = Boolean(target.closest('button, [role="button"]'));
@@ -645,144 +656,74 @@ export default function DeckView({
   };
 
   if (showPaidStep) {
-    const parsedPaid = parseFloat(paidStepDraft);
-    const effectivePaid =
-      Number.isFinite(parsedPaid) && parsedPaid >= 0 ? parsedPaid : billTotal;
-    const diff = effectivePaid - billTotal;
-    const diffPct = billTotal > 0 ? (diff / billTotal) * 100 : 0;
-    const badgeClass =
-      diffPct < -0.5 ? '' : diffPct > 0.5 ? ' surcharge' : ' neutral';
-
-    const handleConfirmPaid = (e: React.FormEvent) => {
-      e.preventDefault();
-      setShowPaidStep(false);
-      onConfirmPaidAmount(effectivePaid);
-    };
-
-    const demoOriginal = billTotal > 0 ? billTotal : 7049;
-    const hasCustomDiscount =
-      Number.isFinite(parsedPaid) && parsedPaid > 0 && parsedPaid < demoOriginal;
-    const demoDiscounted = hasCustomDiscount
-      ? Math.round(parsedPaid)
-      : Math.round(demoOriginal * 0.82);
-    const demoSaved = Math.max(0, demoOriginal - demoDiscounted);
-
     return (
-      <form className="deck-embedded" onSubmit={handleConfirmPaid}>
-        <div className="deck-progress-bar-wrap">
-          <div className="deck-progress-meta">
-            <span>
-              All {items.length} dishes assigned · Final step
-            </span>
-          </div>
-          <div className="deck-progress-track">
-            <div className="deck-progress-fill" style={{ width: '100%' }} />
-          </div>
-        </div>
-
-        <div className="deck-paid-step-card">
-          <div className="deck-paid-step-top">
-            <span className="deck-card-index">Actual amount paid</span>
-            {billTotal > 0 && (
-              <button
-                type="button"
-                className="slip-reset-btn"
-                onClick={() => setPaidStepDraft(String(billTotal))}
-              >
-                Bill total ({formatINR(billTotal, 0)})
-              </button>
-            )}
-          </div>
-
-          <div className="paid-phone-stage" aria-hidden="true">
-            <div className={`paid-phone-frame${hasCustomDiscount ? ' settled' : ''}`}>
-              <div className="paid-phone-notch" />
-              <div className="paid-phone-check">
-                <CheckIcon size={12} />
-              </div>
-              <div className="paid-phone-status">Payment successful</div>
-              <div className="paid-phone-amounts">
-                <span className="paid-phone-orig mono">
-                  {formatINR(demoOriginal, 0)}
-                </span>
-                <span className="paid-phone-final mono">
-                  {formatINR(demoDiscounted, 0)}
-                </span>
-              </div>
-              <div className="paid-phone-saved-row">
-                <span className="paid-phone-saved-tag">
-                  Saved {formatINR(demoSaved, 0)}
-                </span>
-              </div>
-              <div className="paid-phone-caption">
-                District · Zomato · Dineout
-              </div>
-            </div>
-          </div>
-
-          <div className="deck-paid-step-body">
-            <h3 className="deck-paid-step-title">
-              How much did you actually pay?
-            </h3>
-            <p className="deck-paid-step-sub">
-              Enter the final amount from District, Zomato, or UPI. Shares scale proportionally.
-            </p>
-
-            <div className="paid-hero-field deck-paid-step-field">
-              <span className="paid-hero-currency">₹</span>
-              <input
-                type="text"
-                inputMode="decimal"
-                className="paid-hero-input"
-                placeholder={String(billTotal || 0)}
-                value={paidStepDraft}
-                aria-label="Actual amount paid"
-                onFocus={(e) => {
-                  if (paidStepDraft === '0') setPaidStepDraft('');
-                  else e.currentTarget.select();
-                }}
-                onChange={(e) => {
-                  let raw = e.target.value.replace(/[^0-9.]/g, '');
-                  const parts = raw.split('.');
-                  if (parts.length > 2) {
-                    raw = `${parts[0]}.${parts.slice(1).join('')}`;
-                  }
-                  if (raw.length > 1 && raw.startsWith('0') && raw[1] !== '.') {
-                    raw = raw.replace(/^0+/, '') || '0';
-                  }
-                  setPaidStepDraft(raw);
-                }}
-              />
-              {billTotal > 0 && (
-                <span className={`paid-inline-badge${badgeClass}`}>
-                  {diffPct < -0.5
-                    ? `Saved ${formatINR(Math.abs(diff), 0)} · ${Math.abs(
-                        diffPct
-                      ).toFixed(0)}% off`
-                    : diffPct > 0.5
-                    ? `+${formatINR(Math.abs(diff), 0)} · +${diffPct.toFixed(0)}%`
-                    : 'Exact'}
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="deck-nav-row">
-          <button
-            type="button"
-            className="deck-back-btn"
-            onClick={() => setShowPaidStep(false)}
-          >
-            Back
-          </button>
-          <button type="submit" className="deck-next-btn">
-            See final split
-          </button>
-        </div>
-      </form>
+      <PaidAmountStep
+        billTotal={billTotal}
+        itemCount={items.length}
+        initialDraft={paidStepDraft}
+        onDraftChange={setPaidStepDraft}
+        onBack={() => setShowPaidStep(false)}
+        onConfirm={(amount) => {
+          setShowPaidStep(false);
+          onConfirmPaidAmount(amount);
+        }}
+      />
     );
   }
+
+  const renderCategoryBadge = (item: BillItem) => {
+    if (item.isTip || isLikelyTipItem(item.name)) {
+      return (
+        <span className="deck-vat-pill tip">
+          <svg
+            width="11"
+            height="11"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+          </svg>
+          <span>TIP · SPLIT EQUALLY</span>
+        </span>
+      );
+    }
+    const tax = Number(item.taxPct) || 0;
+    const isAlc = tax > 5 || Boolean(item.isAlcohol);
+    if (isAlc) {
+      return (
+        <span className="deck-vat-pill alcohol">
+          <AlcoholGlassIcon size={11} />
+          <span>{tax > 0 ? `ALCOHOL · ${tax}% VAT` : 'ALCOHOL'}</span>
+        </span>
+      );
+    }
+    const isDrink = isLikelyNonAlcoholDrink(item.name);
+    return (
+      <span className="deck-vat-pill">
+        {isDrink ? <CupIcon size={11} /> : <PlateIcon size={11} />}
+        <span>{tax > 0 ? `FOOD · ${tax}% GST` : 'FOOD'}</span>
+      </span>
+    );
+  };
+
+  const existingTipIdx = items.findIndex(
+    (it) => it.isTip || isLikelyTipItem(it.name)
+  );
+
+  const handleAddTipSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const amount = parseFloat(newTipAmount);
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    onAddItem('Tip', Math.round(amount * 100) / 100);
+    setNewTipAmount('');
+    setAddingTip(false);
+    setCurrentIdx(items.length);
+  };
 
   return (
     <div className="deck-embedded">
@@ -795,42 +736,75 @@ export default function DeckView({
             · {assignedCount} assigned
           </span>
           <div className="deck-meta-actions">
-            {addingDish ? (
+            {addingDish || addingTip ? (
               <button
                 type="button"
                 className="deck-add-toggle-btn"
-                onClick={() => setAddingDish(false)}
+                onClick={() => {
+                  setAddingDish(false);
+                  setAddingTip(false);
+                }}
               >
                 Cancel
               </button>
             ) : (
-              <button
-                type="button"
-                className={`deck-items-drawer-btn${showAllItems ? ' active' : ''}`}
-                aria-label="View all scanned items"
-                title="View all items"
-                onClick={() => setShowAllItems(true)}
-              >
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+              <>
+                <button
+                  type="button"
+                  className={`deck-items-drawer-btn${existingTipIdx !== -1 ? ' has-tip' : ''}`}
+                  aria-label={existingTipIdx !== -1 ? 'Jump to tip card' : 'Add tip'}
+                  title={existingTipIdx !== -1 ? 'View tip' : 'Add tip'}
+                  onClick={() => {
+                    if (existingTipIdx !== -1) {
+                      setCurrentIdx(existingTipIdx);
+                    } else {
+                      setAddingTip(true);
+                    }
+                  }}
                 >
-                  <line x1="8" y1="6" x2="21" y2="6" />
-                  <line x1="8" y1="12" x2="21" y2="12" />
-                  <line x1="8" y1="18" x2="21" y2="18" />
-                  <circle cx="4" cy="6" r="1" fill="currentColor" stroke="none" />
-                  <circle cx="4" cy="12" r="1" fill="currentColor" stroke="none" />
-                  <circle cx="4" cy="18" r="1" fill="currentColor" stroke="none" />
-                </svg>
-                <span>All</span>
-              </button>
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                  </svg>
+                  <span>{existingTipIdx !== -1 ? 'Tip' : '+ Tip'}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`deck-items-drawer-btn${showAllItems ? ' active' : ''}`}
+                  aria-label="View all scanned items"
+                  title="View all items"
+                  onClick={() => setShowAllItems(true)}
+                >
+                  <svg
+                    width="13"
+                    height="13"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <line x1="8" y1="6" x2="21" y2="6" />
+                    <line x1="8" y1="12" x2="21" y2="12" />
+                    <line x1="8" y1="18" x2="21" y2="18" />
+                    <circle cx="4" cy="6" r="1" fill="currentColor" stroke="none" />
+                    <circle cx="4" cy="12" r="1" fill="currentColor" stroke="none" />
+                    <circle cx="4" cy="18" r="1" fill="currentColor" stroke="none" />
+                  </svg>
+                  <span>All</span>
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -841,6 +815,44 @@ export default function DeckView({
           />
         </div>
       </div>
+
+      {addingTip && (
+        <form className="deck-add-form" onSubmit={handleAddTipSubmit}>
+          <div className="deck-tip-quick-row">
+            <span className="deck-tip-quick-label">Tip (split equally)</span>
+            <div className="deck-tip-quick-chips">
+              {[5, 10].map((pct) => {
+                const suggested = Math.round((billTotal * pct) / 100);
+                if (suggested <= 0) return null;
+                return (
+                  <button
+                    key={pct}
+                    type="button"
+                    className="deck-tip-chip"
+                    onClick={() => setNewTipAmount(String(suggested))}
+                  >
+                    {pct}% (₹{suggested})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="deck-add-row deck-tip-input-row">
+            <input
+              type="number"
+              inputMode="decimal"
+              className="deck-add-price"
+              placeholder="Tip ₹"
+              value={newTipAmount}
+              onChange={(e) => setNewTipAmount(e.target.value)}
+              autoFocus
+            />
+            <button type="submit" className="deck-add-submit">
+              Add tip
+            </button>
+          </div>
+        </form>
+      )}
 
       {addingDish && (
         <form className="deck-add-form" onSubmit={handleAddDishSubmit}>
@@ -876,7 +888,13 @@ export default function DeckView({
           <div className="deck-card-back deck-card-back-2" />
         )}
 
-        {nextItem && (
+        {nextItem && (() => {
+          const nextQtyMatch = nextItem.name.match(/\(x(\d+)\)\s*$/i);
+          const nextExpectedUnits = nextQtyMatch
+            ? Math.max(1, parseInt(nextQtyMatch[1], 10))
+            : 1;
+          const nextIsMulti = nextExpectedUnits > 1;
+          return (
           <div
             key={`peek-${nextItem.id}`}
             className={`deck-card deck-ticket-card deck-card-peek${isDragging ? ' dragging' : ''}`}
@@ -889,91 +907,118 @@ export default function DeckView({
               opacity: 1,
             }}
           >
+            <div className="deck-ink-canvas" aria-hidden="true">
+              {(() => {
+                const rawOrder = pickOrderByItem[nextItem.id] ?? [];
+                const activeIds = nextActivePeople.map((p) => p.id);
+                const orderedNext = [
+                  ...rawOrder.filter((id) => activeIds.includes(id)),
+                  ...activeIds.filter((id) => !rawOrder.includes(id)),
+                ];
+                const totalNext = orderedNext.length;
+                return orderedNext.map((pid, orderIdx) => {
+                  const idx = people.findIndex((x) => x.id === pid);
+                  const p = people[idx];
+                  if (!p) return null;
+                  const origin = getTileOrigin(idx, people.length);
+                  const radius =
+                    orderIdx === 0
+                      ? '145%'
+                      : totalNext === 2
+                      ? '56%'
+                      : totalNext === 3
+                      ? '46%'
+                      : totalNext === 4
+                      ? '40%'
+                      : '34%';
+                  return (
+                    <span
+                      key={p.id}
+                      className="deck-ink-drop active static"
+                      style={
+                        {
+                          '--ink-color': p.color,
+                          '--ink-wash': washForColor(p.color),
+                          '--ink-dark-wash': darkWashForColor(p.color),
+                          '--ink-ox': origin.x,
+                          '--ink-oy': origin.y,
+                          '--ink-radius': radius,
+                          zIndex: orderIdx + 1,
+                        } as React.CSSProperties
+                      }
+                    />
+                  );
+                });
+              })()}
+            </div>
             <div className="deck-ticket-dish">
-              <div className="deck-ink-canvas" aria-hidden="true">
-                {(() => {
-                  const rawOrder = pickOrderByItem[nextItem.id] ?? [];
-                  const activeIds = nextActivePeople.map((p) => p.id);
-                  const orderedNext = [
-                    ...rawOrder.filter((id) => activeIds.includes(id)),
-                    ...activeIds.filter((id) => !rawOrder.includes(id)),
-                  ];
-                  const totalNext = orderedNext.length;
-                  return orderedNext.map((pid, orderIdx) => {
-                    const idx = people.findIndex((x) => x.id === pid);
-                    const p = people[idx];
-                    if (!p) return null;
-                    const origin = getTileOrigin(idx, people.length);
-                    const radius =
-                      orderIdx === 0
-                        ? '145%'
-                        : totalNext === 2
-                        ? '56%'
-                        : totalNext === 3
-                        ? '46%'
-                        : totalNext === 4
-                        ? '40%'
-                        : '34%';
-                    return (
-                      <span
-                        key={p.id}
-                        className="deck-ink-drop active static"
-                        style={
-                          {
-                            '--ink-color': p.color,
-                            '--ink-wash': washForColor(p.color),
-                            '--ink-dark-wash': darkWashForColor(p.color),
-                            '--ink-ox': origin.x,
-                            '--ink-oy': origin.y,
-                            '--ink-radius': radius,
-                            zIndex: orderIdx + 1,
-                          } as React.CSSProperties
-                        }
-                      />
-                    );
-                  });
-                })()}
-              </div>
               <div className="deck-card-top">
                 <div className="deck-card-tags">
-                  {(nextItem.taxPct || 0) > 5 || nextItem.isAlcohol ? (
-                    <span className="deck-vat-pill alcohol">
-                      <AlcoholGlassIcon size={11} />
-                      <span>
-                        {(nextItem.taxPct || 0) > 0
-                          ? `${nextItem.taxPct}% VAT`
-                          : 'Alcohol'}
-                      </span>
-                    </span>
-                  ) : (
-                    <span className="deck-vat-pill">
-                      <PlateIcon size={11} />
-                      <span>
-                        {(nextItem.taxPct || 0) > 0
-                          ? `${nextItem.taxPct}% GST`
-                          : 'Food'}
-                      </span>
-                    </span>
-                  )}
+                  {renderCategoryBadge(nextItem)}
                   {nextAllSelected && <span className="deck-shared-stamp">Shared</span>}
                 </div>
+                <span className="deck-card-action-btn">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                </span>
               </div>
               <div className="deck-card-center">
                 <div className="deck-card-name">{nextItem.name}</div>
-                <div className="deck-card-price">
-                  {formatINR(nextItem.price, 0)}
+                <div className="deck-card-price-row">
+                  <div className="deck-card-price">
+                    {formatINR(nextItem.price, 0)}
+                  </div>
+                  {nextIsMulti && (() => {
+                    const asg = Object.values(nextItem.shares).reduce(
+                      (s, v) => s + (v || 0),
+                      0
+                    );
+                    const matched = Math.abs(asg - nextExpectedUnits) < 0.02;
+                    return (
+                      <span
+                        className={`deck-unit-pill${matched ? ' matched' : ''}`}
+                      >
+                        <span>
+                          {formatQtyNum(asg)}/{nextExpectedUnits}
+                        </span>
+                        {matched ? <CheckIcon size={10} /> : <span>qty</span>}
+                      </span>
+                    );
+                  })()}
                 </div>
               </div>
             </div>
             <div className="deck-ticket-pad">
               <div className="deck-pad-head">
-                <span className="deck-pad-label">Who ate this?</span>
-                <span className={`deck-everyone-btn${nextAllSelected ? ' active' : ''}`}>
-                  {nextAllSelected && <CheckIcon size={12} />}
-                  <span>Everyone</span>
-                </span>
+                <div className="deck-pad-title-group">
+                  <span className="deck-pad-label">Who ate?</span>
+                  <span className="deck-people-edit-btn">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 20h9" />
+                      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                    </svg>
+                    <span>Edit</span>
+                  </span>
+                </div>
+                <div className="deck-pad-actions">
+                  {(() => {
+                    const asg = Object.values(nextItem.shares).reduce((s, v) => s + (v || 0), 0);
+                    const showRest = nextIsMulti && asg > 0 && nextExpectedUnits - asg > 0.01 && nextActivePeople.length < people.length;
+                    return showRest ? (
+                      <span className="deck-share-rest-btn">
+                        Share rest ({formatQtyNum(nextExpectedUnits - asg)})
+                      </span>
+                    ) : null;
+                  })()}
+                  <span className={`deck-everyone-btn${nextAllSelected ? ' active' : ''}`}>
+                    {nextAllSelected && <CheckIcon size={12} />}
+                    <span>Everyone</span>
+                  </span>
+                </div>
               </div>
-              <div className={`deck-people-grid${people.length >= 6 ? ' compact' : ''}`}>
+              <div className={`deck-people-grid${people.length >= 6 ? ' compact' : ''}${nextIsMulti ? ' multi-qty' : ''}`}>
                 {people.map((p) => {
                   const qty = nextItem.shares[p.id] || 0;
                   const isSel = qty > 0;
@@ -994,8 +1039,23 @@ export default function DeckView({
                         <span className="deck-person-name">{p.name}</span>
                       </span>
                       {isSel && (
-                        <span className="deck-qty-val" style={{ color: p.color }}>
-                          {formatQtyNum(qty)}×
+                        <span className="deck-qty-stepper">
+                          <span className="deck-qty-step-btn">
+                            <MinusIcon size={10} />
+                          </span>
+                          <span className="deck-qty-val" style={{ color: p.color }}>
+                            {formatQtyNum(qty)}×
+                          </span>
+                          <span
+                            className="deck-qty-step-btn"
+                            style={{
+                              background: p.color,
+                              color: '#ffffff',
+                              borderColor: p.color,
+                            }}
+                          >
+                            <PlusIcon size={10} />
+                          </span>
                         </span>
                       )}
                     </div>
@@ -1004,7 +1064,8 @@ export default function DeckView({
               </div>
             </div>
           </div>
-        )}
+          );
+        })()}
 
         <div
           ref={activeCardRef}
@@ -1023,12 +1084,10 @@ export default function DeckView({
           className={`deck-card deck-ticket-card${isDragging ? ' dragging' : ''}${
             flyDir === 'next' ? ' fly-next-right' : ''
           }${cardShake ? ' shake' : ''}${
-            !hasSwipedOnce &&
-            safeIdx === 0 &&
-            hasSelection &&
-            !isDragging &&
-            !flyDir
-              ? ' swipe-peek-right'
+            hasSelection && !isDragging && !flyDir && !isEditingDish && !isEditingPeople
+              ? !hasSwipedOnce && safeIdx === 0
+                ? ' swipe-peek-right'
+                : ' swipe-peek-right slow'
               : ''
           }`}
           style={{
@@ -1056,71 +1115,89 @@ export default function DeckView({
             }
           }}
         >
-          <div className="deck-ticket-dish">
-            <div className="deck-ink-canvas" aria-hidden="true">
-              {(() => {
-                const rawOrder = pickOrderByItem[currentItem.id] ?? [];
-                const activeIds = activePeopleOnCurrent.map((p) => p.id);
-                const orderedActive = [
-                  ...rawOrder.filter((id) => activeIds.includes(id)),
-                  ...activeIds.filter((id) => !rawOrder.includes(id)),
-                ];
-                const totalActive = orderedActive.length;
-                const zMap = layerZByItem[currentItem.id] ?? {};
-                return people.map((p, idx) => {
-                  const orderIdx = orderedActive.indexOf(p.id);
-                  const isSelected = orderIdx !== -1;
-                  const origin = getTileOrigin(idx, people.length);
-                  // Proportional territory: 1st color forms the full-card base,
-                  // each additional color claims a fair slice based on total active colors
-                  const radius = !isSelected
-                    ? '0%'
-                    : orderIdx === 0
-                    ? '145%'
-                    : totalActive === 2
-                    ? '56%'
-                    : totalActive === 3
-                    ? '46%'
-                    : totalActive === 4
-                    ? '40%'
-                    : '34%';
-                  return (
+          <div className="deck-ink-canvas" aria-hidden="true">
+            {(() => {
+              const rawOrder = pickOrderByItem[currentItem.id] ?? [];
+              const activeIds = activePeopleOnCurrent.map((p) => p.id);
+              const orderedActive = [
+                ...rawOrder.filter((id) => activeIds.includes(id)),
+                ...activeIds.filter((id) => !rawOrder.includes(id)),
+              ];
+              const totalActive = orderedActive.length;
+              const zMap = layerZByItem[currentItem.id] ?? {};
+              const firstColor = activePeopleOnCurrent[0]?.color;
+              const lastColor =
+                activePeopleOnCurrent[activePeopleOnCurrent.length - 1]?.color;
+              return (
+                <>
+                  {people.map((p, idx) => {
+                    const orderIdx = orderedActive.indexOf(p.id);
+                    const isSelected = orderIdx !== -1;
+                    const origin = getTileOrigin(idx, people.length);
+                    const radius = !isSelected
+                      ? '0%'
+                      : orderIdx === 0
+                      ? '145%'
+                      : totalActive === 2
+                      ? '56%'
+                      : totalActive === 3
+                      ? '46%'
+                      : totalActive === 4
+                      ? '40%'
+                      : '34%';
+                    return (
+                      <span
+                        key={p.id}
+                        className={`deck-ink-drop${isSelected ? ' active' : ''}${
+                          isSelected && orderIdx === 0 ? ' primary' : ''
+                        }`}
+                        style={
+                          {
+                            '--ink-color': p.color,
+                            '--ink-wash': washForColor(p.color),
+                            '--ink-dark-wash': darkWashForColor(p.color),
+                            '--ink-ox': origin.x,
+                            '--ink-oy': origin.y,
+                            '--ink-radius': radius,
+                            zIndex:
+                              isSelected && orderIdx === 0
+                                ? 1
+                                : zMap[p.id] ?? (isSelected ? orderIdx + 2 : 0),
+                          } as React.CSSProperties
+                        }
+                      />
+                    );
+                  })}
+                  {firstColor && lastColor && (
                     <span
-                      key={p.id}
-                      className={`deck-ink-drop${isSelected ? ' active' : ''}`}
-                      style={
-                        {
-                          '--ink-color': p.color,
-                          '--ink-wash': washForColor(p.color),
-                          '--ink-dark-wash': darkWashForColor(p.color),
-                          '--ink-ox': origin.x,
-                          '--ink-oy': origin.y,
-                          '--ink-radius': radius,
-                          // Base layer stays at zIndex 1; newer drops keep their high zIndex
-                          // even while shrinking out so removal is as smooth as addition
-                          zIndex:
-                            isSelected && orderIdx === 0
-                              ? 1
-                              : zMap[p.id] ?? (isSelected ? orderIdx + 2 : 0),
-                        } as React.CSSProperties
-                      }
+                      className="deck-disco-sweep"
+                      style={{
+                        background: `conic-gradient(from 0deg at 50% 30%, transparent 0deg, ${darkWashForColor(firstColor)} 28deg, transparent 62deg, ${darkWashForColor(lastColor)} 195deg, transparent 235deg)`,
+                      }}
                     />
-                  );
-                });
-              })()}
-            </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
 
+          <div className="deck-ticket-dish">
             {(flyDir === 'next' || (dragX > 35 && hasSelection)) && (
               <div className="deck-swipe-stamp">Next</div>
             )}
 
-            {!hasSwipedOnce &&
-              safeIdx === 0 &&
-              hasSelection &&
+            {hasSelection &&
               !isDragging &&
               !flyDir &&
-              !isEditingDish && (
-                <div className="deck-thumb-swipe-hint" aria-hidden="true">
+              !isEditingDish &&
+              !isEditingPeople && (
+                <div
+                  key={`hint-${currentItem.id}-${activePeopleOnCurrent.length}`}
+                  className={`deck-thumb-swipe-hint${
+                    !hasSwipedOnce && safeIdx === 0 ? '' : ' slow'
+                  }`}
+                  aria-hidden="true"
+                >
                   <span className="deck-thumb-swipe-trail" />
                   <span className="deck-thumb-swipe-hand">
                     <PointerHandIcon />
@@ -1130,25 +1207,7 @@ export default function DeckView({
 
             <div className="deck-card-top">
               <div className="deck-card-tags">
-                {(currentItem.taxPct || 0) > 5 || currentItem.isAlcohol ? (
-                  <span className="deck-vat-pill alcohol">
-                    <AlcoholGlassIcon size={11} />
-                    <span>
-                      {(currentItem.taxPct || 0) > 0
-                        ? `${currentItem.taxPct}% VAT`
-                        : 'Alcohol'}
-                    </span>
-                  </span>
-                ) : (
-                  <span className="deck-vat-pill">
-                    <PlateIcon size={11} />
-                    <span>
-                      {(currentItem.taxPct || 0) > 0
-                        ? `${currentItem.taxPct}% GST`
-                        : 'Food'}
-                    </span>
-                  </span>
-                )}
+                {renderCategoryBadge(currentItem)}
                 {allSelected && <span className="deck-shared-stamp">Shared</span>}
               </div>
               <button
@@ -1156,7 +1215,6 @@ export default function DeckView({
                 className={`deck-card-action-btn${isEditingDish ? ' active' : ''}`}
                 aria-label={isEditingDish ? 'Done editing dish' : 'Edit dish name and price'}
                 title={isEditingDish ? 'Done' : 'Edit dish'}
-                onPointerDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
                   if (isEditingDish) commitDishEdit();
@@ -1316,7 +1374,11 @@ export default function DeckView({
             <div className="deck-pad-head">
               <div className="deck-pad-title-group">
                 <span className="deck-pad-label">
-                  {isEditingPeople ? 'Edit names' : 'Who ate this?'}
+                  {isEditingPeople
+                    ? 'Edit names'
+                    : currentItem.isTip || isLikelyTipItem(currentItem.name)
+                    ? 'Split equally'
+                    : 'Who ate?'}
                 </span>
                 {!isEditingPeople && (
                   <button
@@ -1383,7 +1445,9 @@ export default function DeckView({
             </div>
 
             <div
-              className={`deck-people-grid${people.length >= 6 ? ' compact' : ''}`}
+              className={`deck-people-grid${people.length >= 6 ? ' compact' : ''}${
+                expectedUnits > 1 ? ' multi-qty' : ''
+              }`}
             >
               {people.map((p, idx) => {
                 const qty = currentItem.shares[p.id] || 0;
@@ -1508,7 +1572,7 @@ export default function DeckView({
                             }
                           }}
                         >
-                          <MinusIcon size={11} />
+                          <MinusIcon size={10} />
                         </span>
                         <span className="deck-qty-val" style={{ color: p.color }}>
                           {formatQtyNum(qty)}×
@@ -1535,7 +1599,7 @@ export default function DeckView({
                             }
                           }}
                         >
-                          <PlusIcon size={11} />
+                          <PlusIcon size={10} />
                         </span>
                       </span>
                     )}
@@ -1558,7 +1622,13 @@ export default function DeckView({
         </div>
 
         {/* Previous card gliding smoothly back in from the right when swiping left / tapping Back */}
-        {prevItem && (
+        {prevItem && (() => {
+          const prevQtyMatch = prevItem.name.match(/\(x(\d+)\)\s*$/i);
+          const prevExpectedUnits = prevQtyMatch
+            ? Math.max(1, parseInt(prevQtyMatch[1], 10))
+            : 1;
+          const prevIsMulti = prevExpectedUnits > 1;
+          return (
           <div
             key={`ret-${prevItem.id}`}
             className={`deck-card deck-ticket-card deck-card-returning${
@@ -1574,81 +1644,108 @@ export default function DeckView({
               visibility: backPullProgress > 0 ? 'visible' : 'hidden',
             }}
           >
+            <div className="deck-ink-canvas" aria-hidden="true">
+              {prevActivePeople.map((p, orderIdx) => {
+                const idx = people.findIndex((x) => x.id === p.id);
+                const origin = getTileOrigin(Math.max(0, idx), people.length);
+                const totalActive = prevActivePeople.length;
+                const radius =
+                  orderIdx === 0
+                    ? '145%'
+                    : totalActive === 2
+                    ? '56%'
+                    : totalActive === 3
+                    ? '46%'
+                    : totalActive === 4
+                    ? '40%'
+                    : '34%';
+                return (
+                  <span
+                    key={p.id}
+                    className="deck-ink-drop active static"
+                    style={
+                      {
+                        '--ink-color': p.color,
+                        '--ink-wash': washForColor(p.color),
+                        '--ink-dark-wash': darkWashForColor(p.color),
+                        '--ink-ox': origin.x,
+                        '--ink-oy': origin.y,
+                        '--ink-radius': radius,
+                        zIndex: orderIdx + 1,
+                      } as React.CSSProperties
+                    }
+                  />
+                );
+              })}
+            </div>
             <div className="deck-ticket-dish">
-              <div className="deck-ink-canvas" aria-hidden="true">
-                {prevActivePeople.map((p, orderIdx) => {
-                  const idx = people.findIndex((x) => x.id === p.id);
-                  const origin = getTileOrigin(Math.max(0, idx), people.length);
-                  const totalActive = prevActivePeople.length;
-                  const radius =
-                    orderIdx === 0
-                      ? '145%'
-                      : totalActive === 2
-                      ? '56%'
-                      : totalActive === 3
-                      ? '46%'
-                      : totalActive === 4
-                      ? '40%'
-                      : '34%';
-                  return (
-                    <span
-                      key={p.id}
-                      className="deck-ink-drop active static"
-                      style={
-                        {
-                          '--ink-color': p.color,
-                          '--ink-wash': washForColor(p.color),
-                          '--ink-dark-wash': darkWashForColor(p.color),
-                          '--ink-ox': origin.x,
-                          '--ink-oy': origin.y,
-                          '--ink-radius': radius,
-                          zIndex: orderIdx + 1,
-                        } as React.CSSProperties
-                      }
-                    />
-                  );
-                })}
-              </div>
               <div className="deck-card-top">
                 <div className="deck-card-tags">
-                  {(prevItem.taxPct || 0) > 5 || prevItem.isAlcohol ? (
-                    <span className="deck-vat-pill alcohol">
-                      <AlcoholGlassIcon size={11} />
-                      <span>
-                        {(prevItem.taxPct || 0) > 0
-                          ? `${prevItem.taxPct}% VAT`
-                          : 'Alcohol'}
-                      </span>
-                    </span>
-                  ) : (
-                    <span className="deck-vat-pill">
-                      <PlateIcon size={11} />
-                      <span>
-                        {(prevItem.taxPct || 0) > 0
-                          ? `${prevItem.taxPct}% GST`
-                          : 'Food'}
-                      </span>
-                    </span>
-                  )}
+                  {renderCategoryBadge(prevItem)}
                   {prevAllSelected && <span className="deck-shared-stamp">Shared</span>}
                 </div>
+                <span className="deck-card-action-btn">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                  </svg>
+                </span>
               </div>
               <div className="deck-card-center">
                 <div className="deck-card-name">{prevItem.name}</div>
-                <div className="deck-card-price">
-                  {formatINR(prevItem.price, 0)}
+                <div className="deck-card-price-row">
+                  <div className="deck-card-price">
+                    {formatINR(prevItem.price, 0)}
+                  </div>
+                  {prevIsMulti && (() => {
+                    const asg = Object.values(prevItem.shares).reduce(
+                      (s, v) => s + (v || 0),
+                      0
+                    );
+                    const matched = Math.abs(asg - prevExpectedUnits) < 0.02;
+                    return (
+                      <span
+                        className={`deck-unit-pill${matched ? ' matched' : ''}`}
+                      >
+                        <span>
+                          {formatQtyNum(asg)}/{prevExpectedUnits}
+                        </span>
+                        {matched ? <CheckIcon size={10} /> : <span>qty</span>}
+                      </span>
+                    );
+                  })()}
                 </div>
               </div>
             </div>
             <div className="deck-ticket-pad">
               <div className="deck-pad-head">
-                <span className="deck-pad-label">Who ate this?</span>
-                <span className={`deck-everyone-btn${prevAllSelected ? ' active' : ''}`}>
-                  {prevAllSelected && <CheckIcon size={12} />}
-                  <span>Everyone</span>
-                </span>
+                <div className="deck-pad-title-group">
+                  <span className="deck-pad-label">Who ate?</span>
+                  <span className="deck-people-edit-btn">
+                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 20h9" />
+                      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                    </svg>
+                    <span>Edit</span>
+                  </span>
+                </div>
+                <div className="deck-pad-actions">
+                  {(() => {
+                    const asg = Object.values(prevItem.shares).reduce((s, v) => s + (v || 0), 0);
+                    const showRest = prevIsMulti && asg > 0 && prevExpectedUnits - asg > 0.01 && prevActivePeople.length < people.length;
+                    return showRest ? (
+                      <span className="deck-share-rest-btn">
+                        Share rest ({formatQtyNum(prevExpectedUnits - asg)})
+                      </span>
+                    ) : null;
+                  })()}
+                  <span className={`deck-everyone-btn${prevAllSelected ? ' active' : ''}`}>
+                    {prevAllSelected && <CheckIcon size={12} />}
+                    <span>Everyone</span>
+                  </span>
+                </div>
               </div>
-              <div className={`deck-people-grid${people.length >= 6 ? ' compact' : ''}`}>
+              <div className={`deck-people-grid${people.length >= 6 ? ' compact' : ''}${prevIsMulti ? ' multi-qty' : ''}`}>
                 {people.map((p) => {
                   const qty = prevItem.shares[p.id] || 0;
                   const isSel = qty > 0;
@@ -1669,8 +1766,23 @@ export default function DeckView({
                         <span className="deck-person-name">{p.name}</span>
                       </span>
                       {isSel && (
-                        <span className="deck-qty-val" style={{ color: p.color }}>
-                          {formatQtyNum(qty)}×
+                        <span className="deck-qty-stepper">
+                          <span className="deck-qty-step-btn">
+                            <MinusIcon size={10} />
+                          </span>
+                          <span className="deck-qty-val" style={{ color: p.color }}>
+                            {formatQtyNum(qty)}×
+                          </span>
+                          <span
+                            className="deck-qty-step-btn"
+                            style={{
+                              background: p.color,
+                              color: '#ffffff',
+                              borderColor: p.color,
+                            }}
+                          >
+                            <PlusIcon size={10} />
+                          </span>
                         </span>
                       )}
                     </div>
@@ -1679,7 +1791,8 @@ export default function DeckView({
               </div>
             </div>
           </div>
-        )}
+          );
+        })()}
       </div>
 
       {/* Bottom Controls */}
