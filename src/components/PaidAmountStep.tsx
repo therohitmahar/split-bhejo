@@ -305,8 +305,7 @@ export default function PaidAmountStep({
               <span
                 className={`paid-drop-badge${phase === 'celebrating' ? ' pop' : ''}`}
               >
-                {phase === 'celebrating' ? 'Saved ' : 'Saving '}
-                {formatINR(Math.abs(diff), 0)} · {Math.abs(diffPct).toFixed(0)}% off
+                {formatINR(Math.abs(diff), 0)} less than bill (−{Math.abs(diffPct).toFixed(0)}%)
               </span>
             ) : isSurcharge ? (
               <span className="paid-drop-badge surcharge">
@@ -350,7 +349,7 @@ export default function PaidAmountStep({
               className="deck-next-btn"
               onClick={triggerConfirm}
             >
-              {isDiscounted ? 'Apply & see split' : 'See final split'}
+              See final split
             </button>
           </div>
 
@@ -393,7 +392,11 @@ export default function PaidAmountStep({
         </div>
       ) : (
         <div className="paid-reveal-hint">
-          {phase === 'celebrating' ? 'Opening final split…' : 'Applying discount…'}
+          {phase === 'celebrating'
+            ? 'Opening final split…'
+            : isDiscounted
+            ? 'Scaling split…'
+            : 'Updating split…'}
         </div>
       )}
     </div>

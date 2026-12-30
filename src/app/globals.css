@@ -1613,14 +1613,14 @@ input:focus-visible {
 .receipt-zig {
   display: block;
   width: 100%;
-  height: 11px;
+  height: 7px;
   color: var(--paper);
 }
 
 .receipt-zig-bottom {
   display: block;
   width: 100%;
-  height: 11px;
+  height: 7px;
   color: var(--paper-slip);
 }
 
@@ -4185,7 +4185,8 @@ dialog.lightbox {
 }
 
 [data-theme='dark'] .landing-min-shell {
-  filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.62));
+  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.78))
+    drop-shadow(0 1px 0 rgba(255, 255, 255, 0.08));
 }
 
 .landing-min-shell .receipt-zig {
@@ -4208,14 +4209,13 @@ dialog.lightbox {
 
 .landing-min-card.landing-min-ticket {
   border-radius: 0;
-  border-top: none;
-  border-bottom: none;
+  border: none;
   box-shadow: none;
 }
 
 .landing-min-head {
   background: var(--brand-forest);
-  padding: 18px 20px 16px;
+  padding: 22px 20px 20px;
   text-align: center;
 }
 
@@ -4233,10 +4233,10 @@ dialog.lightbox {
 }
 
 .landing-min-body {
-  padding: 16px 16px 18px;
+  padding: 18px 16px 22px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
 }
 
 .landing-min-body .landing-demo-card {
@@ -4454,7 +4454,7 @@ dialog.lightbox {
 
 .lv2-pips {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 5px;
 }
 
@@ -4949,5 +4949,448 @@ dialog.lightbox {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+
+/* ── Animated 4-Scene Landing Explainer (Light & Dark native) ── */
+.landing-solved-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: var(--paper-slip);
+  border: 1px solid var(--paper-border);
+}
+
+.landing-solved-item {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-secondary);
+}
+
+.landing-solved-item strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.landing-solved-check {
+  color: var(--stamp-green);
+  font-weight: 800;
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+
+.exp-deck-stage {
+  position: relative;
+  height: 236px;
+  border-radius: 15px;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.exp-deck-stage.is-paused * {
+  animation-play-state: paused !important;
+}
+
+.exp-deck-stack {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.exp-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  padding: 16px 15px;
+  background: var(--card-surface);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 2px 10px rgba(20, 20, 19, 0.06);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+[data-theme='dark'] .exp-card {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.32);
+}
+
+.exp-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.exp-pill.food {
+  background: var(--paper-slip);
+  border: 1px solid var(--paper-border);
+  color: var(--ink-secondary);
+}
+
+.exp-pill.alc {
+  background: var(--stamp-amber-bg);
+  border: 1px solid var(--stamp-amber-border);
+  color: var(--stamp-amber);
+}
+
+.exp-pill.tip {
+  background: var(--stamp-green-bg);
+  border: 1px solid var(--stamp-green-border);
+  color: var(--stamp-green);
+}
+
+.exp-ff-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.exp-ff-price {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.exp-ff-title {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.exp-ff-people {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.exp-ff-chip {
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  padding: 9px 4px;
+  border-radius: 9px;
+  border: 1px solid var(--paper-border);
+  background: var(--paper-slip);
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.exp-ff-chip.on {
+  background: var(--brand-forest);
+  border-color: var(--brand-forest);
+  color: #f6f7f1;
+}
+
+.exp-ff-chip.on.alc {
+  background: var(--stamp-amber-bg);
+  border-color: var(--stamp-amber-border);
+  color: var(--stamp-amber);
+}
+
+[data-theme='dark'] .exp-ff-chip.on {
+  background: var(--brand-petal);
+  border-color: var(--brand-petal);
+  color: var(--brand-petal-ink);
+}
+
+[data-theme='dark'] .exp-ff-chip.on.alc {
+  background: var(--stamp-amber-bg);
+  border-color: var(--stamp-amber-border);
+  color: var(--stamp-amber);
+}
+
+/* Card 1 interactive chip clicks (Kabir at 450ms, Aarav at 1000ms) */
+.exp-pick-1 {
+  animation: expChipPickAlc 220ms var(--ease-out) 450ms forwards;
+}
+
+.exp-pick-2 {
+  animation: expChipPickAlc 220ms var(--ease-out) 1000ms forwards;
+}
+
+@keyframes expChipPickAlc {
+  0% {
+    transform: scale(0.92);
+  }
+  55% {
+    transform: scale(1.04);
+    background: var(--stamp-amber-bg);
+    border-color: var(--stamp-amber-border);
+    color: var(--stamp-amber);
+  }
+  100% {
+    transform: scale(1);
+    background: var(--stamp-amber-bg);
+    border-color: var(--stamp-amber-border);
+    color: var(--stamp-amber);
+  }
+}
+
+/* Stacking & fast-forward swipe choreography */
+.exp-card-first {
+  z-index: 8;
+  animation: expFastSwipe 520ms cubic-bezier(0.22, 1, 0.36, 1) 1360ms forwards;
+}
+
+.exp-card-ff {
+  transform: scale(0.96) translateY(5px);
+}
+
+.exp-ff-idx-1 {
+  z-index: 7;
+  animation:
+    expFastRise 220ms var(--ease-out) 1680ms forwards,
+    expFastSwipe 380ms cubic-bezier(0.22, 1, 0.36, 1) 1980ms forwards;
+}
+
+.exp-ff-idx-2 {
+  z-index: 6;
+  animation:
+    expFastRise 200ms var(--ease-out) 2100ms forwards,
+    expFastSwipe 380ms cubic-bezier(0.22, 1, 0.36, 1) 2360ms forwards;
+}
+
+.exp-ff-idx-3 {
+  z-index: 5;
+  animation:
+    expFastRise 200ms var(--ease-out) 2480ms forwards,
+    expFastSwipe 380ms cubic-bezier(0.22, 1, 0.36, 1) 2740ms forwards;
+}
+
+.exp-ff-idx-4 {
+  z-index: 4;
+  animation:
+    expFastRise 200ms var(--ease-out) 2860ms forwards,
+    expFastSwipe 380ms cubic-bezier(0.22, 1, 0.36, 1) 3120ms forwards;
+}
+
+.exp-ff-idx-5 {
+  z-index: 3;
+  animation:
+    expFastRise 200ms var(--ease-out) 3240ms forwards,
+    expFastSwipe 380ms cubic-bezier(0.22, 1, 0.36, 1) 3500ms forwards;
+}
+
+.exp-card-final {
+  z-index: 2;
+  transform: scale(0.95) translateY(6px);
+  animation: expFastRise 260ms var(--ease-out) 3640ms forwards;
+}
+
+@keyframes expFastRise {
+  to {
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes expFastSwipe {
+  0% {
+    transform: translateX(0) rotate(0deg);
+    opacity: 1;
+  }
+  26% {
+    transform: translateX(16px) rotate(1.6deg);
+    opacity: 1;
+  }
+  78% {
+    transform: translateX(74%) rotate(8deg);
+    opacity: 0.18;
+  }
+  100% {
+    transform: translateX(92%) rotate(10deg);
+    opacity: 0;
+  }
+}
+
+/* Finger: taps Kabir -> taps Aarav -> swipes Card 1 -> fades out cleanly */
+.exp-finger-hero {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 12;
+  pointer-events: none;
+  color: var(--ink);
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.24));
+  opacity: 0;
+  animation: expFingerChoreo 1880ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+.exp-finger-dot {
+  position: absolute;
+  left: 4px;
+  top: 0;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--brand-petal);
+  opacity: 0.55;
+  transform: scale(0.85);
+}
+
+@keyframes expFingerChoreo {
+  /* Approach Kabir (col 1, row 1) */
+  0% {
+    opacity: 0;
+    transform: translate(52px, 166px) scale(0.95);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(48px, 144px) scale(0.96);
+  }
+  /* Tap Kabir (~450ms) */
+  21% {
+    opacity: 1;
+    transform: translate(48px, 144px) scale(0.84);
+  }
+  28% {
+    opacity: 1;
+    transform: translate(48px, 140px) scale(0.96);
+  }
+  /* Slide to Aarav (col 2, row 1) */
+  44% {
+    opacity: 1;
+    transform: translate(148px, 144px) scale(0.96);
+  }
+  /* Tap Aarav (~1000ms) */
+  50% {
+    opacity: 1;
+    transform: translate(148px, 144px) scale(0.84);
+  }
+  58% {
+    opacity: 1;
+    transform: translate(148px, 140px) scale(0.96);
+  }
+  /* Move up to swipe Card 1 */
+  68% {
+    opacity: 1;
+    transform: translate(110px, 98px) scale(0.92);
+  }
+  88% {
+    opacity: 1;
+    transform: translate(234px, 90px) rotate(10deg) scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(250px, 86px) rotate(12deg) scale(0.95);
+  }
+}
+
+.exp-paused-pill {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(20, 20, 19, 0.82);
+  color: #fffef9;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+}
+
+[data-theme='dark'] .exp-paused-pill {
+  background: rgba(246, 247, 241, 0.9);
+  color: #141413;
+}
+
+/* Final revealed WhatsApp Split card */
+.exp-final-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--paper-border);
+}
+
+.exp-final-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--ink-secondary);
+}
+
+.exp-final-total {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.exp-wa-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  font-size: 12.5px;
+}
+
+.exp-wa-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px;
+  color: var(--ink);
+  padding: 3px 0;
+  border-bottom: 1px dashed var(--paper-border);
+}
+
+.exp-wa-row small {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--stamp-amber-bg);
+  color: var(--stamp-amber);
+}
+
+.exp-wa-btn {
+  height: 38px;
+  border-radius: 9px;
+  background: var(--brand-forest);
+  color: #fffef9;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+[data-theme='dark'] .exp-wa-btn {
+  background: rgba(23, 62, 48, 0.78);
+  border: 1px solid rgba(154, 217, 179, 0.35);
+  color: #e2f5e9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exp-finger-hero {
+    display: none;
+  }
+  .exp-card-first,
+  .exp-card-ff,
+  .exp-card-final,
+  .exp-pick-1,
+  .exp-pick-2 {
+    animation: none;
+  }
+  .exp-pick-1,
+  .exp-pick-2 {
+    background: var(--stamp-amber-bg);
+    border-color: var(--stamp-amber-border);
+    color: var(--stamp-amber);
   }
 }

@@ -82,21 +82,35 @@ type DragPayload =
   | null;
 
 function ReceiptZigZag({ flip = false }: { flip?: boolean }) {
+  // Authentic 80mm thermal POS tear-bar serration (36 fine teeth across 360px)
+  const teeth = 36;
+  const step = 360 / teeth;
+  const points: string[] = [];
+  if (flip) {
+    points.push('M0,0 L360,0 L360,1');
+    for (let i = teeth - 1; i >= 0; i--) {
+      const mid = i * step + step / 2;
+      const left = i * step;
+      points.push(`L${mid},7 L${left},1`);
+    }
+    points.push('Z');
+  } else {
+    points.push('M0,7 L0,6');
+    for (let i = 0; i < teeth; i++) {
+      const mid = i * step + step / 2;
+      const right = (i + 1) * step;
+      points.push(`L${mid},0 L${right},6`);
+    }
+    points.push('L360,7 Z');
+  }
   return (
     <svg
       className={flip ? 'receipt-zig-bottom' : 'receipt-zig'}
-      viewBox="0 0 360 12"
+      viewBox="0 0 360 7"
       preserveAspectRatio="none"
       aria-hidden="true"
     >
-      <path
-        fill="currentColor"
-        d={
-          flip
-            ? 'M0,0 L360,0 L360,2 L350,12 L340,2 L330,12 L320,2 L310,12 L300,2 L290,12 L280,2 L270,12 L260,2 L250,12 L240,2 L230,12 L220,2 L210,12 L200,2 L190,12 L180,2 L170,12 L160,2 L150,12 L140,2 L130,12 L120,2 L110,12 L100,2 L90,12 L80,2 L70,12 L60,2 L50,12 L40,2 L30,12 L20,2 L10,12 L0,2 Z'
-            : 'M0,12 L0,10 L10,0 L20,10 L30,0 L40,10 L50,0 L60,10 L70,0 L80,10 L90,0 L100,10 L110,0 L120,10 L130,0 L140,10 L150,0 L160,10 L170,0 L180,10 L190,0 L200,10 L210,0 L220,10 L230,0 L240,10 L250,0 L260,10 L270,0 L280,10 L290,0 L300,10 L310,0 L320,10 L330,0 L340,10 L350,0 L360,10 L360,12 Z'
-        }
-      />
+      <path fill="currentColor" d={points.join(' ')} />
     </svg>
   );
 }
@@ -578,17 +592,17 @@ export default function BillSplitter() {
       if (!ob.hasInteractedBill) {
         setNudge({
           visible: true,
-          title: 'Quick start',
-          body: 'Upload a bill photo, pick a person above, and tap what they ate.',
+          title: 'Start here',
+          body: 'Upload a bill photo, then tap who had each dish.',
         });
       } else if (!ob.hasVisitedSplit) {
         const isMobile = window.innerWidth < 900;
         setNudge({
           visible: true,
-          title: 'Ready to see who owes what?',
+          title: 'Ready for the split?',
           body: isMobile
-            ? 'Tap Split below, enter what you actually paid, and copy for WhatsApp.'
-            : "Enter what you actually paid on the right — everyone's share updates automatically.",
+            ? 'Switch to 2. Split above to enter what you paid and send on WhatsApp.'
+            : 'Enter what you actually paid on the right to update everyone’s share.',
         });
       }
     }, 7000);
@@ -1350,10 +1364,13 @@ export default function BillSplitter() {
             <section className="landing-min-card landing-min-ticket" aria-label="Start splitting a bill">
               <div className="landing-min-head">
                 <h1 className="landing-min-title">
-                  Good food. <span className="landing-petal-accent">Fair splits.</span>
+                  Snap the bill.{' '}
+                  <span className="landing-petal-accent" style={{ whiteSpace: 'nowrap' }}>
+                    Send the split.
+                  </span>
                 </h1>
                 <p className="landing-min-sub">
-                  Snap the receipt, swipe through dishes — food GST, alcohol VAT &amp; discounts sorted for WhatsApp.
+                  Assign dishes, isolate alcohol VAT, scale app discounts, and share on WhatsApp.
                 </p>
               </div>
 
@@ -1561,9 +1578,9 @@ export default function BillSplitter() {
             Math.abs(calc.subtotalAll - printedSubtotalCheck) > 2 && (
               <div className="scan-error-banner" role="status">
                 <span>
-                  Bill subtotal reads {formatINR(printedSubtotalCheck, 0)}, while items
-                  below add up to {formatINR(calc.subtotalAll, 0)} — double-check
-                  quantities or missing lines.
+                  Receipt subtotal is {formatINR(printedSubtotalCheck, 0)}, items add up
+                  to {formatINR(calc.subtotalAll, 0)}. Check for missed lines or
+                  quantities.
                 </span>
                 <button
                   type="button"
@@ -2379,7 +2396,9 @@ export default function BillSplitter() {
             </div>
 
             <div className={`settlement-list${isLargeGroup ? ' large-group' : ''}`}>
-              {calc.results.map((r) => {
+              {[...calc.results]
+                .sort((a, b) => b.final - a.final)
+                .map((r) => {
                 const isExpanded = expandedPeople.has(r.person.id);
                 const hasDelta = Math.abs(r.diff) >= 0.5 && r.raw > 0;
                 const diffText =
