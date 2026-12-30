@@ -250,6 +250,17 @@ export default function DeckView({
   const [isEditingPeople, setIsEditingPeople] = useState<boolean>(false);
   const [showTipStep, setShowTipStep] = useState<boolean>(false);
   const [tipCardDraft, setTipCardDraft] = useState<string>('');
+  const [tipDragX, setTipDragX] = useState<number>(0);
+  const [tipFlyDir, setTipFlyDir] = useState<'next' | null>(null);
+  const tipDragRef = useRef<{
+    x: number;
+    y: number;
+    pointerId: number;
+    locked: boolean;
+    startTime: number;
+    dx: number;
+  } | null>(null);
+  const tipSuppressClickRef = useRef<boolean>(false);
   const [showPaidStep, setShowPaidStep] = useState<boolean>(false);
   const [paidStepDraft, setPaidStepDraft] = useState<string>('');
   const [showAllItems, setShowAllItems] = useState<boolean>(false);
@@ -347,8 +358,8 @@ export default function DeckView({
           setTipCardDraft('');
           setShowTipStep(true);
         } else if (!paidConfigured) {
-          const initial = paidAmount > 0 ? paidAmount : billTotal;
-          setPaidStepDraft(initial > 0 ? String(initial) : '');
+          const initial = billTotal > 0 ? billTotal : paidAmount;
+          setPaidStepDraft(initial > 0 ? String(Math.round(initial)) : '');
           setShowPaidStep(true);
         } else {
           onFinishDeck();
@@ -675,13 +686,86 @@ export default function DeckView({
         onAddItem('Tip', tipToAdd);
       }
       setShowTipStep(false);
-      if (!paidConfigured) {
-        const nextTotal =
-          (paidAmount > 0 ? paidAmount : billTotal) + tipToAdd;
+      setTipDragX(0);
+      setTipFlyDir(null);
+      if (!paidConfigured || tipToAdd > 0) {
+        const base = paidConfigured && paidAmount > 0 ? paidAmount : billTotal;
+        const nextTotal = base + tipToAdd;
         setPaidStepDraft(nextTotal > 0 ? String(Math.round(nextTotal)) : '');
         setShowPaidStep(true);
       } else {
         onFinishDeck();
+      }
+    };
+
+    const swipeTipForward = () => {
+      if (tipFlyDir) return;
+      setTipDragX(0);
+      setTipFlyDir('next');
+      setTimeout(() => {
+        proceedAfterTip(validTip);
+      }, 240);
+    };
+
+    const onTipPointerDown = (e: React.PointerEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.closest('input')) return;
+      tipDragRef.current = {
+        x: e.clientX,
+        y: e.clientY,
+        pointerId: e.pointerId,
+        locked: false,
+        startTime: performance.now(),
+        dx: 0,
+      };
+      tipSuppressClickRef.current = false;
+    };
+
+    const onTipPointerMove = (e: React.PointerEvent) => {
+      const start = tipDragRef.current;
+      if (!start || start.pointerId !== e.pointerId) return;
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
+      if (!start.locked) {
+        if (Math.abs(dy) > 16 && Math.abs(dy) > Math.abs(dx) * 1.1) {
+          tipDragRef.current = null;
+          setTipDragX(0);
+          return;
+        }
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+          start.locked = true;
+          tipSuppressClickRef.current = true;
+        } else {
+          return;
+        }
+      }
+      e.preventDefault();
+      start.dx = dx;
+      setTipDragX(dx);
+    };
+
+    const onTipPointerUp = () => {
+      const start = tipDragRef.current;
+      if (!start) return;
+      const dx = start.dx;
+      const elapsed = Math.max(1, performance.now() - start.startTime);
+      const velocity = Math.abs(dx) / elapsed;
+      const wasLocked = start.locked;
+      tipDragRef.current = null;
+
+      if (wasLocked) {
+        setTimeout(() => {
+          tipSuppressClickRef.current = false;
+        }, 60);
+      }
+
+      if (wasLocked && (dx > 68 || (dx > 34 && velocity > 0.35))) {
+        swipeTipForward();
+      } else if (wasLocked && (dx < -68 || (dx < -34 && velocity > 0.35))) {
+        setTipDragX(0);
+        setShowTipStep(false);
+      } else {
+        setTipDragX(0);
       }
     };
 
@@ -690,7 +774,7 @@ export default function DeckView({
         className="deck-embedded"
         onSubmit={(e) => {
           e.preventDefault();
-          proceedAfterTip(validTip);
+          swipeTipForward();
         }}
       >
         <div className="deck-progress-bar-wrap">
@@ -714,7 +798,34 @@ export default function DeckView({
         </div>
 
         <div className="deck-stage">
-          <div className="deck-card deck-ticket-card deck-tip-extra-card">
+          <div
+            className={`deck-card deck-ticket-card deck-tip-extra-card${
+              tipDragX !== 0 ? ' dragging' : ''
+            }${tipFlyDir === 'next' ? ' fly-next-right' : ''}`}
+            style={{
+              transform:
+                tipFlyDir === 'next'
+                  ? undefined
+                  : tipDragX !== 0
+                  ? `translateX(${tipDragX}px) rotate(${tipDragX * 0.045}deg)`
+                  : undefined,
+            }}
+            onPointerDown={onTipPointerDown}
+            onPointerMove={onTipPointerMove}
+            onPointerUp={onTipPointerUp}
+            onPointerCancel={onTipPointerUp}
+            onClickCapture={(e) => {
+              if (tipSuppressClickRef.current) {
+                e.preventDefault();
+                e.stopPropagation();
+              }
+            }}
+          >
+            {(tipFlyDir === 'next' || tipDragX > 35) && (
+              <div className="deck-swipe-stamp">
+                {validTip > 0 ? `+${formatINR(validTip, 0)}` : 'Skip'}
+              </div>
+            )}
             <div className="deck-ticket-dish deck-tip-extra-top">
               <div className="deck-card-top">
                 <div className="deck-card-tags">
@@ -803,11 +914,16 @@ export default function DeckView({
           <button
             type="button"
             className="deck-back-btn"
+            disabled={Boolean(tipFlyDir)}
             onClick={() => setShowTipStep(false)}
           >
             Back
           </button>
-          <button type="submit" className="deck-next-btn">
+          <button
+            type="submit"
+            className="deck-next-btn"
+            disabled={Boolean(tipFlyDir)}
+          >
             {validTip > 0
               ? `Add ${formatINR(validTip, 0)} tip`
               : 'Skip tip'}
@@ -824,7 +940,17 @@ export default function DeckView({
         itemCount={items.length}
         initialDraft={paidStepDraft}
         onDraftChange={setPaidStepDraft}
-        onBack={() => setShowPaidStep(false)}
+        onBack={() => {
+          setShowPaidStep(false);
+          const hasTipCard = items.some(
+            (it) => it.isTip || isLikelyTipItem(it.name)
+          );
+          if (!hasTipCard) {
+            setShowTipStep(true);
+          } else {
+            setCurrentIdx(items.length - 1);
+          }
+        }}
         onConfirm={(amount) => {
           setShowPaidStep(false);
           onConfirmPaidAmount(amount);
@@ -881,7 +1007,7 @@ export default function DeckView({
             <span className="deck-progress-count">
               {safeIdx + 1} / {items.length}
             </span>{' '}
-            · {assignedCount} assigned
+            · {assignedCount === 0 ? 'Start assigning' : `${assignedCount} assigned`}
           </span>
           <div className="deck-meta-actions">
             {addingDish ? (
@@ -2006,7 +2132,7 @@ export default function DeckView({
                             </span>
                           </span>
                         ) : (
-                          <span className="deck-drawer-unassigned">Unassigned</span>
+                          <span className="deck-drawer-unassigned">Assign</span>
                         )}
                       </div>
                     </div>

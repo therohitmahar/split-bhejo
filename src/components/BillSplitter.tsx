@@ -6,6 +6,7 @@ import {
   BillItem,
   BillVerification,
   computeSplit,
+  darkColorForColor,
   formatINR,
   formatWhatsAppSplit,
   inferBillTaxRates,
@@ -2371,267 +2372,6 @@ export default function BillSplitter() {
           className={`slip${mobileView !== 'split' ? ' mobile-hidden' : ''}`}
           aria-label="Final split summary"
         >
-          <div className="slip-hero">
-            <div className="slip-eyebrow">
-              <label htmlFor="paidInput">What you paid</label>
-              <button
-                type="button"
-                className="slip-reset-btn"
-                onClick={() => {
-                  setPaidAmount(Math.round(billBasis));
-                  markSplitInteraction();
-                }}
-              >
-                {calc.hasItemTaxes
-                  ? `Match bill (${formatINR(Math.round(billBasis), 0)})`
-                  : `Match menu (${formatINR(calc.subtotalAll, 0)})`}
-              </button>
-            </div>
-
-            <div className="paid-hero-field">
-              <span className="paid-hero-currency">₹</span>
-              <input
-                id="paidInput"
-                type="text"
-                inputMode="decimal"
-                className="paid-hero-input"
-                placeholder="0"
-                value={paidInputDraft}
-                onFocus={(e) => {
-                  paidInputFocusedRef.current = true;
-                  if (paidInputDraft === '0') setPaidInputDraft('');
-                  else e.currentTarget.select();
-                }}
-                onBlur={() => {
-                  paidInputFocusedRef.current = false;
-                  setPaidInputDraft(paidAmount > 0 ? String(paidAmount) : '');
-                }}
-                onChange={(e) => {
-                  // Allow only digits and a single decimal point, stripping leading zeros like "05000"
-                  let raw = e.target.value.replace(/[^0-9.]/g, '');
-                  const parts = raw.split('.');
-                  if (parts.length > 2) raw = `${parts[0]}.${parts.slice(1).join('')}`;
-                  if (raw.length > 1 && raw.startsWith('0') && raw[1] !== '.') {
-                    raw = raw.replace(/^0+/, '') || '0';
-                  }
-                  setPaidInputDraft(raw);
-                  const num = parseFloat(raw);
-                  setPaidAmount(Number.isFinite(num) && num >= 0 ? num : 0);
-                  setPaidConfigured(true);
-                  markSplitInteraction();
-                }}
-              />
-              {billBasis > 0 && (
-                <span className={`paid-inline-badge ${factorClass}`}>
-                  {diffPct < -0.05 ? (
-                    <>
-                      Saved <AnimatedINR value={absDiff} decimals={decimals} /> ·{' '}
-                      {Math.abs(diffPct).toFixed(0)}% off
-                    </>
-                  ) : diffPct > 0.05 ? (
-                    <>
-                      +<AnimatedINR value={absDiff} decimals={decimals} /> · +
-                      {diffPct.toFixed(0)}%
-                    </>
-                  ) : (
-                    'Exact'
-                  )}
-                </span>
-              )}
-            </div>
-
-            {unassignedCount > 0 && (
-              <div className="slip-warning">
-                <span>
-                  {unassignedCount} {unassignedCount === 1 ? 'item' : 'items'} (
-                  {formatINR(
-                    calc.unassignedItems.reduce((s, i) => s + (Number(i.price) || 0), 0)
-                  )}
-                  ) unassigned
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setItems((prev) =>
-                      prev.map((it) => {
-                        if (Object.values(it.shares).some((w) => w > 0)) return it;
-                        const nextShares: Record<string, number> = {};
-                        people.forEach((p) => (nextShares[p.id] = 1));
-                        return { ...it, shares: nextShares };
-                      })
-                    );
-                    showToast('Unassigned items split equally');
-                  }}
-                >
-                  Split equally
-                </button>
-              </div>
-            )}
-
-            {(calc.hasItemTaxes || billVerification) && items.length > 0 && (() => {
-              const printedSub = billVerification?.printedSubtotal ?? null;
-              const printedTot = billVerification?.printedTotal ?? null;
-              const subMatches =
-                printedSub === null || Math.abs(calc.subtotalAll - printedSub) <= 3;
-              const totMatches =
-                printedTot === null || Math.abs(calc.taxedSubtotalAll - printedTot) <= 3;
-              const hasReceiptRef = printedSub !== null || printedTot !== null;
-              const isVerified = hasReceiptRef && subMatches && totMatches;
-              const hasAlcoholVat = calc.taxBreakdown.some((b) => b.rate > 5);
-              const extraLines = (billVerification?.taxLines ?? []).filter(
-                (l) => l.kind === 'service' || l.kind === 'discount' || l.kind === 'other'
-              );
-              const printedTaxLines = (billVerification?.taxLines ?? []).filter(
-                (l) => l.kind === 'gst' || l.kind === 'vat'
-              );
-
-              return (
-                <div className={`bill-verify-box${showTaxBreakdown ? ' open' : ''}`}>
-                  <button
-                    type="button"
-                    className="bill-verify-toggle"
-                    aria-expanded={showTaxBreakdown}
-                    onClick={() => setShowTaxBreakdown((v) => !v)}
-                  >
-                    <span className="bill-verify-left">
-                      <span className="bill-verify-label">Bill &amp; tax breakdown</span>
-                      {hasReceiptRef ? (
-                        <span
-                          className={`bill-verify-badge${
-                            isVerified ? ' verified' : ' warn'
-                          }`}
-                        >
-                          {isVerified ? 'Verified' : 'Check bill'}
-                        </span>
-                      ) : calc.taxBreakdown.length > 0 ? (
-                        <span className="bill-verify-badge">
-                          {calc.taxBreakdown.map((b) => b.label).join(' · ')}
-                        </span>
-                      ) : null}
-                    </span>
-                    <svg
-                      className="bill-verify-chevron"
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <polyline points="6 9 12 15 18 9" />
-                    </svg>
-                  </button>
-
-                  {showTaxBreakdown && (
-                    <div className="bill-verify-panel">
-                      <div className="bill-verify-row">
-                        <span>Items subtotal ({items.length})</span>
-                        <span className="mono">{formatINR(calc.subtotalAll, 0)}</span>
-                      </div>
-
-                      {printedSub !== null && !subMatches && (
-                        <>
-                          <div className="bill-verify-row warn">
-                            <span>Receipt Sub Total</span>
-                            <span className="mono">{formatINR(printedSub, 0)}</span>
-                          </div>
-                          <div className="bill-verify-row warn">
-                            <span>
-                              {calc.subtotalAll < printedSub
-                                ? 'Missing from scan'
-                                : 'Extra in items'}
-                            </span>
-                            <span className="mono">
-                              {formatINR(Math.abs(printedSub - calc.subtotalAll), 0)}
-                            </span>
-                          </div>
-                        </>
-                      )}
-
-                      {calc.taxBreakdown.map((bucket) => (
-                        <div key={bucket.rate} className="bill-verify-row">
-                          <span>
-                            {bucket.label} · on {formatINR(bucket.taxableAmount, 0)}
-                          </span>
-                          <span className="mono">
-                            +{formatINR(bucket.taxAmount, 2)}
-                          </span>
-                        </div>
-                      ))}
-
-                      {printedTaxLines.length > 0 && (
-                        <div className="bill-verify-subblock">
-                          <span className="bill-verify-subhead">Printed on receipt</span>
-                          {printedTaxLines.map((tl, idx) => (
-                            <div key={idx} className="bill-verify-row muted">
-                              <span>{tl.label}</span>
-                              <span className="mono">{formatINR(tl.amount, 2)}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {extraLines.map((tl, idx) => (
-                        <div key={idx} className="bill-verify-row muted">
-                          <span>{tl.label} (receipt)</span>
-                          <span className="mono">
-                            {tl.amount < 0
-                              ? `−${formatINR(Math.abs(tl.amount), 2)}`
-                              : `+${formatINR(tl.amount, 2)}`}
-                          </span>
-                        </div>
-                      ))}
-
-                      <div className="bill-verify-row total">
-                        <span>
-                          {printedTot !== null && totMatches
-                            ? 'Bill total (matches receipt)'
-                            : 'Calculated bill total'}
-                        </span>
-                        <span className="mono">
-                          {formatINR(Math.round(calc.taxedSubtotalAll), 0)}
-                        </span>
-                      </div>
-
-                      {printedTot !== null && !totMatches && (
-                        <div className="bill-verify-row warn">
-                          <span>Receipt Grand Total</span>
-                          <span className="mono">{formatINR(printedTot, 0)}</span>
-                        </div>
-                      )}
-
-                      {Math.abs(calc.paid - Math.round(billBasis)) >= 1 && (
-                        <div className="bill-verify-row">
-                          <span>
-                            {!subMatches && printedTot !== null && Math.abs(calc.paid - printedTot) <= 2
-                              ? 'Scan gap (add missing item)'
-                              : calc.paid < billBasis
-                              ? 'Discount / Savings'
-                              : 'Extra / Service'}
-                          </span>
-                          <span className="mono">
-                            {calc.paid < billBasis
-                              ? `−${formatINR(absDiff, decimals)}`
-                              : `+${formatINR(absDiff, decimals)}`}
-                          </span>
-                        </div>
-                      )}
-
-                      {hasAlcoholVat && (
-                        <p className="bill-verify-note">
-                          Alcohol VAT is applied only to people who had those drinks.
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-          </div>
-
           <div className="slip-list-wrap">
             <div className="slip-list-head">
               <span>Who owes what</span>
@@ -2641,15 +2381,20 @@ export default function BillSplitter() {
             <div className={`settlement-list${isLargeGroup ? ' large-group' : ''}`}>
               {calc.results.map((r) => {
                 const isExpanded = expandedPeople.has(r.person.id);
+                const hasDelta = Math.abs(r.diff) >= 0.5 && r.raw > 0;
                 const diffText =
                   r.raw <= 0
-                    ? 'no items yet'
-                    : Math.abs(r.diff) < 0.5
-                    ? 'exact share'
-                    : r.diff < 0
-                    ? `saved ${formatINR(Math.abs(r.diff), decimals)}`
-                    : `+${formatINR(r.diff, decimals)} tax`;
+                    ? 'no items'
+                    : r.diff < -0.5
+                    ? `−${formatINR(Math.abs(r.diff), decimals)}`
+                    : r.diff > 0.5
+                    ? `+${formatINR(r.diff, decimals)}`
+                    : '';
                 const isSurcharge = r.diff > 0.5;
+                const itemCountLabel =
+                  r.items.length === 0
+                    ? 'No items'
+                    : `${r.items.length} ${r.items.length === 1 ? 'item' : 'items'}`;
 
                 return (
                   <div
@@ -2670,10 +2415,26 @@ export default function BillSplitter() {
                       }}
                     >
                       <div className="ps-left">
-                        <div>
+                        <span
+                          className="ps-dot"
+                          style={
+                            {
+                              '--dot-c': r.person.color,
+                              '--dot-dc': darkColorForColor(r.person.color),
+                            } as React.CSSProperties
+                          }
+                          aria-hidden="true"
+                        />
+                        <div className="ps-name-col">
                           <div className="ps-name">{r.person.name}</div>
                           <div className="ps-sub">
-                            {formatINR(r.raw, 0)} · {r.pct.toFixed(1)}%
+                            <span>{itemCountLabel}</span>
+                            {r.raw > 0 && (
+                              <>
+                                <span aria-hidden="true">·</span>
+                                <span>{Math.round(r.pct)}%</span>
+                              </>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -2681,21 +2442,13 @@ export default function BillSplitter() {
                         <div className="ps-amount">
                           <AnimatedINR value={r.final} decimals={decimals} />
                         </div>
-                        <div className={`ps-delta${isSurcharge ? ' surcharge' : ''}`}>
-                          {diffText}
-                        </div>
+                        {hasDelta && (
+                          <div className={`ps-delta${isSurcharge ? ' surcharge' : ''}`}>
+                            {diffText}
+                          </div>
+                        )}
                       </div>
                     </button>
-
-                    <div className="ps-bar-track">
-                      <div
-                        className="ps-bar-fill"
-                        style={{
-                          width: `${Math.min(100, r.pct)}%`,
-                          background: r.person.color,
-                        }}
-                      />
-                    </div>
 
                     {isExpanded && (
                       <div className="ps-details">
@@ -2785,20 +2538,285 @@ export default function BillSplitter() {
             </div>
 
             <div className="slip-bottom-dock">
-              {calc.subtotalAll > 0 && (
+              <div className="slip-hero">
+                {(calc.hasItemTaxes || billVerification) && items.length > 0 && (() => {
+                  const printedSub = billVerification?.printedSubtotal ?? null;
+                  const printedTot = billVerification?.printedTotal ?? null;
+                  const receiptHasServiceLine = (billVerification?.taxLines ?? []).some(
+                    (l) => l.kind === 'service' && l.amount > 0
+                  );
+                  const userTipTotal = receiptHasServiceLine
+                    ? 0
+                    : items
+                        .filter((it) => it.isTip || isLikelyTipItem(it.name))
+                        .reduce((s, it) => s + (Number(it.price) || 0), 0);
+                  const nonTipSubtotal = Math.max(0, calc.subtotalAll - userTipTotal);
+                  const nonTipTaxedTotal = Math.max(0, calc.taxedSubtotalAll - userTipTotal);
+                  const subMatches =
+                    printedSub === null || Math.abs(nonTipSubtotal - printedSub) <= 3;
+                  const totMatches =
+                    printedTot === null || Math.abs(nonTipTaxedTotal - printedTot) <= 3;
+                  const hasReceiptRef = printedSub !== null || printedTot !== null;
+                  const isVerified = hasReceiptRef && subMatches && totMatches;
+                  const hasAlcoholVat = calc.taxBreakdown.some((b) => b.rate > 5);
+                  const extraLines = (billVerification?.taxLines ?? []).filter(
+                    (l) => l.kind === 'service' || l.kind === 'discount' || l.kind === 'other'
+                  );
+                  const printedTaxLines = (billVerification?.taxLines ?? []).filter(
+                    (l) => l.kind === 'gst' || l.kind === 'vat'
+                  );
+
+                  return (
+                    <div className={`bill-verify-box${showTaxBreakdown ? ' open' : ''}`}>
+                      {showTaxBreakdown && (
+                        <div className="bill-verify-panel bill-verify-popover">
+                          <ReceiptZigZag />
+                          <div className="bill-verify-popover-body">
+                          <div className="bill-verify-row">
+                            <span>Items subtotal ({items.length})</span>
+                            <span className="mono">{formatINR(calc.subtotalAll, 0)}</span>
+                          </div>
+
+                          {printedSub !== null && !subMatches && (
+                            <>
+                              <div className="bill-verify-row warn">
+                                <span>Receipt Sub Total</span>
+                                <span className="mono">{formatINR(printedSub, 0)}</span>
+                              </div>
+                              <div className="bill-verify-row warn">
+                                <span>
+                                  {calc.subtotalAll < printedSub
+                                    ? 'Missing from scan'
+                                    : 'Extra in items'}
+                                </span>
+                                <span className="mono">
+                                  {formatINR(Math.abs(printedSub - calc.subtotalAll), 0)}
+                                </span>
+                              </div>
+                            </>
+                          )}
+
+                          {calc.taxBreakdown.map((bucket) => (
+                            <div key={bucket.rate} className="bill-verify-row">
+                              <span>
+                                {bucket.label} · on {formatINR(bucket.taxableAmount, 0)}
+                              </span>
+                              <span className="mono">
+                                +{formatINR(bucket.taxAmount, 2)}
+                              </span>
+                            </div>
+                          ))}
+
+                          {printedTaxLines.length > 0 && (
+                            <div className="bill-verify-subblock">
+                              <span className="bill-verify-subhead">Printed on receipt</span>
+                              {printedTaxLines.map((tl, idx) => (
+                                <div key={idx} className="bill-verify-row muted">
+                                  <span>{tl.label}</span>
+                                  <span className="mono">{formatINR(tl.amount, 2)}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {extraLines.map((tl, idx) => (
+                            <div key={idx} className="bill-verify-row muted">
+                              <span>{tl.label} (receipt)</span>
+                              <span className="mono">
+                                {tl.amount < 0
+                                  ? `−${formatINR(Math.abs(tl.amount), 2)}`
+                                  : `+${formatINR(tl.amount, 2)}`}
+                              </span>
+                            </div>
+                          ))}
+
+                          <div className="bill-verify-row total">
+                            <span>
+                              {printedTot !== null && totMatches
+                                ? 'Bill total (matches receipt)'
+                                : 'Calculated bill total'}
+                            </span>
+                            <span className="mono">
+                              {formatINR(Math.round(calc.taxedSubtotalAll), 0)}
+                            </span>
+                          </div>
+
+                          {printedTot !== null && !totMatches && (
+                            <div className="bill-verify-row warn">
+                              <span>Receipt Grand Total</span>
+                              <span className="mono">{formatINR(printedTot, 0)}</span>
+                            </div>
+                          )}
+
+                          {Math.abs(calc.paid - Math.round(billBasis)) >= 1 && (
+                            <div className="bill-verify-row">
+                              <span>
+                                {!subMatches && printedTot !== null && Math.abs(calc.paid - printedTot) <= 2
+                                  ? 'Scan gap (add missing item)'
+                                  : calc.paid < billBasis
+                                  ? 'Discount / Savings'
+                                  : 'Extra / Service'}
+                              </span>
+                              <span className="mono">
+                                {calc.paid < billBasis
+                                  ? `−${formatINR(absDiff, decimals)}`
+                                  : `+${formatINR(absDiff, decimals)}`}
+                              </span>
+                            </div>
+                          )}
+
+                          {hasAlcoholVat && (
+                            <p className="bill-verify-note">
+                              Alcohol VAT is applied only to people who had those drinks.
+                            </p>
+                          )}
+                          </div>
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        className="bill-verify-toggle"
+                        aria-expanded={showTaxBreakdown}
+                        onClick={() => setShowTaxBreakdown((v) => !v)}
+                      >
+                        <span className="bill-verify-left">
+                          <span className="bill-verify-label">Bill &amp; tax breakdown</span>
+                          {hasReceiptRef ? (
+                            <span
+                              className={`bill-verify-badge${
+                                isVerified ? ' verified' : ' warn'
+                              }`}
+                            >
+                              {isVerified ? 'Verified' : 'Check bill'}
+                            </span>
+                          ) : calc.taxBreakdown.length > 0 ? (
+                            <span className="bill-verify-badge">
+                              {calc.taxBreakdown.map((b) => b.label).join(' · ')}
+                            </span>
+                          ) : null}
+                        </span>
+                        <svg
+                          className="bill-verify-chevron"
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <polyline points="18 15 12 9 6 15" />
+                        </svg>
+                      </button>
+                    </div>
+                  );
+                })()}
+
+                <div className="slip-eyebrow">
+                  <label htmlFor="paidInput">What you paid</label>
+                  <button
+                    type="button"
+                    className="slip-reset-btn"
+                    onClick={() => {
+                      setPaidAmount(Math.round(billBasis));
+                      markSplitInteraction();
+                    }}
+                  >
+                    {calc.hasItemTaxes
+                      ? `Match bill (${formatINR(Math.round(billBasis), 0)})`
+                      : `Match menu (${formatINR(calc.subtotalAll, 0)})`}
+                  </button>
+                </div>
+
+                <div className="paid-hero-field">
+                  <span className="paid-hero-currency">₹</span>
+                  <input
+                    id="paidInput"
+                    type="text"
+                    inputMode="decimal"
+                    className="paid-hero-input"
+                    placeholder="0"
+                    value={paidInputDraft}
+                    onFocus={(e) => {
+                      paidInputFocusedRef.current = true;
+                      if (paidInputDraft === '0') setPaidInputDraft('');
+                      else e.currentTarget.select();
+                    }}
+                    onBlur={() => {
+                      paidInputFocusedRef.current = false;
+                      setPaidInputDraft(paidAmount > 0 ? String(paidAmount) : '');
+                    }}
+                    onChange={(e) => {
+                      // Allow only digits and a single decimal point, stripping leading zeros like "05000"
+                      let raw = e.target.value.replace(/[^0-9.]/g, '');
+                      const parts = raw.split('.');
+                      if (parts.length > 2) raw = `${parts[0]}.${parts.slice(1).join('')}`;
+                      if (raw.length > 1 && raw.startsWith('0') && raw[1] !== '.') {
+                        raw = raw.replace(/^0+/, '') || '0';
+                      }
+                      setPaidInputDraft(raw);
+                      const num = parseFloat(raw);
+                      setPaidAmount(Number.isFinite(num) && num >= 0 ? num : 0);
+                      setPaidConfigured(true);
+                      markSplitInteraction();
+                    }}
+                  />
+                  {billBasis > 0 && (
+                    <span className={`paid-inline-badge ${factorClass}`}>
+                      {diffPct < -0.05 ? (
+                        <>
+                          Saved <AnimatedINR value={absDiff} decimals={decimals} /> ·{' '}
+                          {Math.abs(diffPct).toFixed(0)}% off
+                        </>
+                      ) : diffPct > 0.05 ? (
+                        <>
+                          +<AnimatedINR value={absDiff} decimals={decimals} /> · +
+                          {diffPct.toFixed(0)}%
+                        </>
+                      ) : (
+                        'Exact'
+                      )}
+                    </span>
+                  )}
+                </div>
+
+                {unassignedCount > 0 && (
+                  <div className="slip-warning">
+                    <span>
+                      {unassignedCount} {unassignedCount === 1 ? 'item' : 'items'} (
+                      {formatINR(
+                        calc.unassignedItems.reduce((s, i) => s + (Number(i.price) || 0), 0)
+                      )}
+                      ) unassigned
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setItems((prev) =>
+                          prev.map((it) => {
+                            if (Object.values(it.shares).some((w) => w > 0)) return it;
+                            const nextShares: Record<string, number> = {};
+                            people.forEach((p) => (nextShares[p.id] = 1));
+                            return { ...it, shares: nextShares };
+                          })
+                        );
+                        showToast('Unassigned items split equally');
+                      }}
+                    >
+                      Split equally
+                    </button>
+                  </div>
+                )}
+              </div>
+              {calc.subtotalAll > 0 && unassignedCount > 0 && (
                 <div className="slip-receipt-total">
-                  <span>
-                    {unassignedCount === 0 ? 'Total split' : 'Assigned so far'}
-                  </span>
+                  <span>Assigned so far</span>
                   <span className="mono slip-receipt-total-val">
-                    {unassignedCount === 0 ? (
-                      <AnimatedINR value={calc.finalSum} decimals={decimals} />
-                    ) : (
-                      <>
-                        <AnimatedINR value={calc.finalSum} decimals={decimals} /> /{' '}
-                        <AnimatedINR value={calc.paid} decimals={decimals} />
-                      </>
-                    )}
+                    <AnimatedINR value={calc.finalSum} decimals={decimals} /> /{' '}
+                    <AnimatedINR value={calc.paid} decimals={decimals} />
                   </span>
                 </div>
               )}

@@ -4776,3 +4776,178 @@ dialog.lightbox {
 .lv2-finger.pos-wa { left: 50%; top: 78%; opacity: 1; }
 .lv2-finger.pos-wa-done { left: 56%; top: 84%; opacity: 0; }
 .lv2-finger.pressed { transform: scale(0.88) translateY(3px); }
+
+
+/* ── Compact High-Hierarchy Split View + Upward Bill & Tax Popover ── */
+.slip-list-wrap {
+  padding: 10px 14px 12px;
+}
+
+.slip-list-head {
+  margin-bottom: 6px;
+  font-size: 10.5px;
+}
+
+.settlement-list {
+  gap: 4px;
+}
+
+.person-settlement {
+  border-radius: 11px;
+  padding: 0;
+}
+
+.person-settlement-head {
+  padding: 8px 10px;
+  gap: 10px;
+}
+
+.ps-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.ps-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--dot-c, var(--brand-forest));
+  flex-shrink: 0;
+}
+
+[data-theme='dark'] .ps-dot {
+  background: var(--dot-dc, var(--dot-c));
+}
+
+.ps-name-col {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ps-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.ps-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--ink-tertiary);
+  margin-top: 0;
+}
+
+.ps-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  flex-shrink: 0;
+}
+
+.ps-amount {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.ps-delta {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.ps-details {
+  padding: 6px 10px 10px;
+}
+
+/* Forest What-You-Paid & Upward Bill/Tax Card stuck full-bleed to footer */
+.slip-bottom-dock .slip-hero {
+  position: relative;
+  margin: -10px -14px 10px;
+  padding: 12px 16px 10px;
+  border-radius: 0;
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  flex-shrink: 0;
+}
+
+.slip-bottom-dock .slip-hero:has(.bill-verify-box.open) {
+  border-top-color: transparent;
+}
+
+.slip-hero .slip-eyebrow {
+  margin-bottom: 2px;
+  font-size: 11.5px;
+}
+
+.slip-hero .paid-hero-field {
+  padding-bottom: 4px;
+  border-bottom: none;
+}
+
+.slip-hero .paid-hero-input {
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.slip-hero .bill-verify-box {
+  position: static;
+  margin: 0 0 10px;
+  padding: 0 0 9px;
+  border-top: none;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.2);
+}
+
+.slip-hero .bill-verify-popover {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% - 1px);
+  z-index: 30;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+  background: transparent;
+  max-height: 54dvh;
+  overflow-y: auto;
+  filter: drop-shadow(0 -12px 26px rgba(0, 0, 0, 0.36));
+  animation: billExpandUp 220ms var(--ease-out);
+  transform-origin: bottom center;
+}
+
+.slip-hero .bill-verify-popover > .receipt-zig {
+  color: var(--brand-forest);
+  margin-bottom: -1px;
+}
+
+.slip-hero .bill-verify-popover-body {
+  background: var(--brand-forest);
+  padding: 12px 16px 12px;
+  border-left: none;
+  border-right: none;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+@keyframes billExpandUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

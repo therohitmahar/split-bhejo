@@ -1788,12 +1788,20 @@
   justify-content: center;
   min-height: 52px;
   border-radius: var(--radius-md);
-  border: 1.5px dashed var(--paper-border);
-  background: transparent;
-  color: var(--ink-secondary);
+  border: 1.5px dashed var(--ink-tertiary);
+  background: rgba(255, 254, 249, 0.78);
+  color: var(--ink);
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 700;
   transition: transform 140ms var(--ease-out), border-color 140ms ease, color 140ms ease;
+}
+
+[data-theme='dark'] .deck-add-person-tile {
+  border-color: rgba(255, 255, 255, 0.36);
+  background: rgba(14, 16, 22, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #F5F6FA;
 }
 
 .deck-add-person-tile:active {
@@ -2575,7 +2583,10 @@
 
 /* ── Last Extra Tip Card ── */
 .deck-tip-extra-card {
-  cursor: default;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .deck-tip-extra-top {
