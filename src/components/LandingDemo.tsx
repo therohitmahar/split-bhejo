@@ -69,7 +69,7 @@ function WaMiniIcon() {
   );
 }
 
-const LOOP_MS = 6400;
+const LOOP_MS = 5700;
 
 export default function LandingDemo() {
   const [cycle, setCycle] = useState<number>(0);

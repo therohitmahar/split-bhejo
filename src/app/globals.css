@@ -5429,6 +5429,47 @@ dialog.lightbox {
   font-size: 12.5px;
 }
 
+/* Final card keeps moving: rows stagger in, then the WhatsApp button pulses */
+@keyframes expRowIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Soft loop seam: fade in on mount, fade out just before the next loop remounts it */
+.exp-deck-stack {
+  animation: expStackIn 220ms ease-out both, expStackOut 260ms ease-in 5440ms forwards;
+}
+
+@keyframes expStackIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes expStackOut {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+.exp-card-final .exp-wa-row {
+  opacity: 0;
+  animation: expRowIn 300ms var(--ease-out) forwards;
+}
+.exp-card-final .exp-wa-row:nth-child(1) { animation-delay: 3700ms; }
+.exp-card-final .exp-wa-row:nth-child(2) { animation-delay: 3800ms; }
+.exp-card-final .exp-wa-row:nth-child(3) { animation-delay: 3900ms; }
+.exp-card-final .exp-wa-row:nth-child(4) { animation-delay: 4000ms; }
+.exp-card-final .exp-wa-row:nth-child(5) { animation-delay: 4100ms; }
+.exp-card-final .exp-wa-row:nth-child(6) { animation-delay: 4200ms; }
+.exp-card-final .exp-wa-btn {
+  animation: expWaPulse 800ms var(--ease-out) 4500ms 1;
+}
+
+@keyframes expWaPulse {
+  0%   { transform: scale(1); box-shadow: 0 0 0 0 rgba(247, 166, 210, 0.55); }
+  40%  { transform: scale(1.035); box-shadow: 0 0 0 12px rgba(247, 166, 210, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(247, 166, 210, 0); }
+}
+
 .exp-wa-row {
   display: flex;
   justify-content: space-between;
@@ -5474,9 +5515,17 @@ dialog.lightbox {
   .exp-card-first,
   .exp-card-ff,
   .exp-card-final,
+  .exp-card-final .exp-wa-row,
+  .exp-card-final .exp-wa-btn,
   .exp-pick-1,
   .exp-pick-2 {
     animation: none;
+  }
+  .exp-deck-stack {
+    animation: none;
+  }
+  .exp-card-final .exp-wa-row {
+    opacity: 1;
   }
   .exp-pick-1,
   .exp-pick-2 {
