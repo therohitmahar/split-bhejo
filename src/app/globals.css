@@ -2741,80 +2741,239 @@ dialog.app-dialog {
   box-shadow: var(--shadow-float);
   flex-direction: column;
   opacity: 0;
-  transform: scale(0.96);
-  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out), overlay 180ms allow-discrete, display 180ms allow-discrete;
+  transition-property: opacity, transform, display, overlay;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-out);
+  transition-behavior: allow-discrete;
+}
+
+dialog.app-dialog:modal {
+  overscroll-behavior: contain;
 }
 
 dialog.app-dialog[open] {
   display: flex;
   opacity: 1;
-  transform: scale(1);
 }
 
 dialog.app-dialog::backdrop {
-  background: rgba(20, 20, 19, 0);
-  transition: background-color 180ms ease, overlay 180ms allow-discrete, display 180ms allow-discrete;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(12, 18, 15, 0);
+  backdrop-filter: blur(0px);
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 200ms;
+  transition-timing-function: ease;
+  transition-behavior: allow-discrete;
 }
 
 dialog.app-dialog[open]::backdrop {
-  background: rgba(20, 20, 19, 0.62);
+  background: rgba(10, 15, 13, 0.68);
+  backdrop-filter: blur(4px);
 }
 
 @starting-style {
   dialog.app-dialog[open] {
     opacity: 0;
-    transform: scale(0.96);
   }
   dialog.app-dialog[open]::backdrop {
-    background: rgba(20, 20, 19, 0);
+    background: rgba(12, 18, 15, 0);
+    backdrop-filter: blur(0px);
   }
 }
 
-.scan-modal-progress {
+@media (prefers-reduced-motion: no-preference) {
+  dialog.app-dialog {
+    transform: translateY(8px) scale(0.97);
+  }
+  dialog.app-dialog[open] {
+    transform: translateY(0) scale(1);
+  }
+  @starting-style {
+    dialog.app-dialog[open] {
+      transform: translateY(8px) scale(0.97);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.app-dialog,
+  dialog.app-dialog::backdrop {
+    transition-duration: 80ms;
+  }
+}
+
+/* ============================================================
+   SCAN / UPLOAD SHEET (Compact Forest Strip + Clean Setup)
+============================================================ */
+dialog.app-dialog.scan-dialog {
+  border-color: rgba(23, 62, 48, 0.22);
+}
+
+[data-theme='dark'] dialog.app-dialog.scan-dialog {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.scan-modal-hero {
+  position: relative;
   flex-shrink: 0;
-  padding: 14px 18px;
-  background: var(--paper-slip);
-  border-bottom: 1px dashed var(--paper-border);
+  padding: 13px 16px 19px;
+  background: var(--brand-forest);
+  color: #f5f7f2;
 }
 
-.scan-modal-status-row {
+.scan-hero-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  font-size: 13px;
-  font-weight: 600;
+  gap: 12px;
 }
 
-.modal-photos-row {
-  margin-top: 10px;
-  padding: 4px 2px;
+.scan-receipt-preview {
+  position: relative;
+  width: 38px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+}
+
+.scan-receipt-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.scan-receipt-placeholder {
+  width: 100%;
+  height: 100%;
   display: flex;
   align-items: center;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.55);
 }
 
-.modal-photos-row::-webkit-scrollbar {
-  display: none;
+.scan-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2.5px;
+  background: var(--brand-petal);
+  box-shadow: 0 0 10px 2px rgba(250, 196, 215, 0.75);
+  animation: scanBeamSweep 1.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes scanBeamSweep {
+  0% {
+    transform: translateY(3px);
+    opacity: 0.75;
+  }
+  50% {
+    transform: translateY(42px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(3px);
+    opacity: 0.75;
+  }
+}
+
+.scan-hero-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scan-hero-status {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scan-hero-sep {
+  color: rgba(255, 255, 255, 0.42);
+  font-weight: 500;
+}
+
+.scan-hero-total {
+  color: var(--brand-petal);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.scan-hero-sub {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.scan-modal-track {
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+.scan-modal-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--brand-petal);
+  transition: width 220ms var(--ease-out);
+}
+
+.scan-modal-fill.scanning {
+  background: linear-gradient(
+    90deg,
+    var(--brand-petal) 0%,
+    #ffe3ee 50%,
+    var(--brand-petal) 100%
+  );
+  background-size: 200% 100%;
+  animation: scanBarShimmer 1.3s linear infinite;
+}
+
+@keyframes scanBarShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 .modal-add-photo-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  min-height: 34px;
-  border-radius: 6px;
-  border: 1px dashed var(--paper-border);
-  background: var(--paper);
+  gap: 4px;
+  padding: 6px 10px;
+  min-height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
   font-size: 12px;
   font-weight: 600;
-  color: var(--ink);
+  color: rgba(255, 255, 255, 0.9);
   white-space: nowrap;
   flex-shrink: 0;
-  transition: transform 140ms var(--ease-out), border-color 140ms ease;
+  transition: transform 140ms var(--ease-out), background-color 140ms ease, border-color 140ms ease;
+}
+
+.modal-add-photo-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.34);
 }
 
 .modal-add-photo-btn:disabled {
@@ -2826,52 +2985,84 @@ dialog.app-dialog[open]::backdrop {
   transform: scale(0.96);
 }
 
-.scan-modal-track {
-  height: 4px;
-  border-radius: 99px;
-  background: var(--paper-border);
-  overflow: hidden;
-  margin-top: 8px;
-}
-
-.scan-modal-fill {
-  height: 100%;
-  background: var(--stamp-green);
-  transition: width 200ms linear;
+/* Thermal receipt sawtooth seam between Forest strip and paper body */
+.scan-hero-tear {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 8px;
+  background-image:
+    linear-gradient(135deg, transparent 50%, var(--paper) 50%),
+    linear-gradient(225deg, transparent 50%, var(--paper) 50%);
+  background-position: 0 0, 0 0;
+  background-size: 14px 8px;
+  background-repeat: repeat-x;
+  pointer-events: none;
 }
 
 .scan-modal-body {
-  padding: 18px;
+  padding: 18px 18px 16px;
   overflow-y: auto;
   overscroll-behavior-y: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.scan-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.scan-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
 }
 
 .scan-modal-title {
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 16.5px;
+  font-weight: 800;
   letter-spacing: -0.02em;
+  color: var(--ink);
 }
 
-.scan-modal-sub {
+.scan-overflow-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.scan-overflow-stepper .stepper-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+}
+
+.scan-stepper-label {
+  min-width: 18px;
+  text-align: center;
   font-size: 13px;
+  font-weight: 700;
   color: var(--ink-secondary);
-  margin-top: 3px;
 }
 
 .quick-count-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
-  margin-top: 14px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px;
+  margin-top: 10px;
 }
 
 .quick-count-btn {
   min-height: 44px;
-  border-radius: var(--radius-md);
+  border-radius: 10px;
   border: 1.5px solid var(--paper-border);
-  background: var(--paper);
+  background: var(--paper-slip);
   font-family: var(--font-mono), monospace;
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 700;
   color: var(--ink);
   transition: transform 140ms var(--ease-out), background-color 140ms ease, border-color 140ms ease, color 140ms ease;
@@ -2882,58 +3073,61 @@ dialog.app-dialog[open]::backdrop {
 }
 
 .quick-count-btn.active {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
+  background: var(--stamp-green-bg);
+  border-color: var(--brand-forest);
+  color: var(--brand-forest);
 }
 
-.modal-stepper-row {
-  margin-top: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 13px;
+[data-theme='dark'] .quick-count-btn.active {
+  background: rgba(250, 196, 215, 0.14);
+  border-color: var(--brand-petal);
+  color: var(--brand-petal);
+}
+
+.quick-count-more {
   color: var(--ink-secondary);
 }
 
 .modal-section-label {
-  margin-top: 14px;
-  margin-bottom: 6px;
+  margin-bottom: 7px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   color: var(--ink-secondary);
-}
-
-.modal-optional-tag {
-  font-weight: 400;
-  color: var(--ink-tertiary);
 }
 
 .modal-names-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 7px;
-  max-height: 136px;
+  gap: 8px;
+  max-height: 176px;
   overflow-y: auto;
-  padding-right: 2px;
+  padding: 2px 2px 2px 0;
 }
 
 .modal-name-field {
   display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 6px 10px;
-  border-radius: var(--radius-sm);
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 9px;
   border: 1px solid var(--paper-border);
   background: var(--paper-slip);
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
 }
 
 .modal-name-field:focus-within {
-  border-color: var(--ink);
+  border-color: var(--brand-forest);
   background: var(--paper);
+  box-shadow: 0 0 0 2px rgba(23, 62, 48, 0.12);
+}
+
+[data-theme='dark'] .modal-name-field:focus-within {
+  border-color: var(--brand-petal);
+  box-shadow: 0 0 0 2px rgba(250, 196, 215, 0.16);
 }
 
 .modal-name-field input {
@@ -2942,7 +3136,8 @@ dialog.app-dialog[open]::backdrop {
   border: none;
   background: transparent;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
+  color: var(--ink);
   outline: none;
 }
 
@@ -2953,23 +3148,51 @@ dialog.app-dialog[open]::backdrop {
 .modal-paid-field {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
+  gap: 7px;
+  padding: 9px 12px;
+  border-radius: 10px;
   border: 1px solid var(--paper-border);
   background: var(--paper-slip);
+  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
 }
 
 .modal-paid-field:focus-within {
-  border-color: var(--ink);
+  border-color: var(--brand-forest);
   background: var(--paper);
+  box-shadow: 0 0 0 2px rgba(23, 62, 48, 0.12);
 }
 
-.modal-paid-field span {
+[data-theme='dark'] .modal-paid-field:focus-within {
+  border-color: var(--brand-petal);
+  box-shadow: 0 0 0 2px rgba(250, 196, 215, 0.16);
+}
+
+.modal-paid-rupee {
   font-family: var(--font-mono), monospace;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   color: var(--ink-secondary);
+}
+
+.modal-paid-pill {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.modal-paid-pill.savings {
+  background: var(--stamp-green-bg);
+  border: 1px solid var(--stamp-green-border);
+  color: var(--stamp-green);
+}
+
+.modal-paid-pill.exact {
+  background: var(--paper);
+  border: 1px solid var(--paper-border);
+  color: var(--ink-tertiary);
 }
 
 .modal-paid-field input {
@@ -2978,6 +3201,17 @@ dialog.app-dialog[open]::backdrop {
   border: none;
   background: transparent;
   font-family: var(--font-mono), monospace;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.modal-paid-field input::-webkit-outer-spin-button,
+.modal-paid-field input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.modal-paid-field input {
   font-size: 16px;
   font-weight: 600;
   outline: none;
@@ -3310,45 +3544,68 @@ dialog.app-dialog[open]::backdrop {
   }
 }
 
-.scan-modal-progress.ready {
-  background: var(--stamp-green-bg);
-  border-bottom-color: var(--stamp-green-border);
-}
-
-.scan-modal-status-text {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.scan-modal-progress.ready .scan-modal-status-row {
-  color: var(--stamp-green);
-}
-
-.scan-modal-progress.ready .scan-modal-fill {
-  background: var(--stamp-green);
+.scan-modal-footer {
+  flex-shrink: 0;
+  padding: 12px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+  background: var(--paper);
+  border-top: 1px solid var(--paper-divider);
 }
 
 .modal-done-btn {
-  margin-top: 16px;
   width: 100%;
   min-height: 48px;
-  border-radius: var(--radius-md);
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 14.5px;
-  font-weight: 600;
-  transition: transform 140ms var(--ease-out), opacity 140ms ease, background-color 200ms ease, box-shadow 200ms ease;
+  border-radius: 12px;
+  background: var(--paper-slip);
+  border: 1px solid var(--paper-border);
+  color: var(--ink-secondary);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 140ms var(--ease-out), opacity 140ms ease, background-color 200ms ease, border-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
 }
 
 .modal-done-btn.ready {
-  background: var(--stamp-green);
+  background: var(--brand-forest);
+  border-color: var(--brand-forest);
   color: #ffffff;
-  animation: modalReadyPop 420ms var(--ease-out);
+  box-shadow: 0 6px 18px rgba(23, 62, 48, 0.24);
+  animation: modalReadyPop 360ms var(--ease-out);
+}
+
+.modal-done-btn.ready:hover {
+  background: var(--brand-forest-soft);
+  border-color: var(--brand-forest-soft);
 }
 
 [data-theme='dark'] .modal-done-btn.ready {
-  color: #0b1f13;
+  background: var(--brand-petal);
+  border-color: var(--brand-petal);
+  color: var(--brand-petal-ink);
+  box-shadow: 0 6px 20px rgba(250, 196, 215, 0.24);
+}
+
+[data-theme='dark'] .modal-done-btn.ready:hover {
+  background: var(--brand-petal-hover);
+  border-color: var(--brand-petal-hover);
+}
+
+.scan-btn-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid var(--paper-border);
+  border-top-color: var(--ink);
+  animation: scanBtnSpin 0.8s linear infinite;
+}
+
+@keyframes scanBtnSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes modalReadyPop {
@@ -3356,7 +3613,7 @@ dialog.app-dialog[open]::backdrop {
     transform: scale(0.97);
   }
   50% {
-    transform: scale(1.02);
+    transform: scale(1.015);
   }
   100% {
     transform: scale(1);
@@ -3364,12 +3621,23 @@ dialog.app-dialog[open]::backdrop {
 }
 
 .modal-done-btn:disabled {
-  opacity: 0.45;
+  opacity: 0.78;
   cursor: wait;
 }
 
 .modal-done-btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.975);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-beam,
+  .scan-live-dot,
+  .scan-modal-fill.scanning,
+  .scan-btn-spinner,
+  .scan-ready-badge,
+  .modal-done-btn.ready {
+    animation: none;
+  }
 }
 
 /* Lightbox dialog */

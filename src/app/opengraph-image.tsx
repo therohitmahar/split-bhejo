@@ -3,7 +3,7 @@ import path from 'node:path';
 import { ImageResponse } from 'next/og';
 
 export const alt =
-  'Split Bhejo — Skip the midnight bill math. Split 5% GST, alcohol VAT & dining offers on WhatsApp.';
+  'Split Bhejo — Snap the bill. Send the split. Isolate alcohol VAT from food GST, scale Dineout offers, and share on WhatsApp.';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -16,7 +16,7 @@ function Rs({
 }) {
   return (
     <svg
-      width={Math.round(size * 0.68)}
+      width={Math.round(size * 0.66)}
       height={size}
       viewBox="0 0 16 24"
       fill="none"
@@ -34,15 +34,44 @@ function Rs({
 }
 
 const ITEMS = [
-  { name: 'Absolut (30 ml) ×2', price: '700', tag: '10% VAT', vat: true },
-  { name: 'Paneer Chilli', price: '420', tag: '5% GST', vat: false },
-  { name: 'Tandoori Platter', price: '880', tag: '5% GST', vat: false },
+  { name: 'Absolut (30 ml) ×2', price: '790', vat: true },
+  { name: 'Tandoori Platter', price: '580', vat: false },
+  { name: 'Dal Makhani', price: '420', vat: false },
 ];
 
-export default async function OpenGraphImage() {
-  const markBuffer = await readFile(
-    path.join(process.cwd(), 'public', 'brand-mark.png')
+const SPLITS = [
+  { name: 'Kabir', note: '+ VAT', amount: '1,020', dot: '#FAC4D7' },
+  { name: 'Aarav', note: '+ VAT', amount: '860', dot: '#60A5FA' },
+  { name: 'Riya', note: 'Veg', amount: '410', dot: '#34D399' },
+  { name: 'Meera', note: 'Veg', amount: '310', dot: '#FBBF24' },
+];
+
+function ReceiptTeeth({ width = 468, teeth = 26 }: { width?: number; teeth?: number }) {
+  const step = width / teeth;
+  const points: string[] = [];
+  for (let i = 0; i < teeth; i++) {
+    const x1 = (i * step).toFixed(1);
+    const xm = ((i + 0.5) * step).toFixed(1);
+    const x2 = ((i + 1) * step).toFixed(1);
+    points.push(`${x1},10 ${xm},0 ${x2},10`);
+  }
+  return (
+    <svg width={width} height={10} viewBox={`0 0 ${width} 10`} fill="none">
+      <polygon points={`0,10 ${points.join(' ')} ${width},10`} fill="#173E30" />
+    </svg>
   );
+}
+
+export default async function OpenGraphImage() {
+  const fontsDir = path.join(process.cwd(), 'src', 'app', 'fonts');
+  const [markBuffer, spaceBold, dmMedium, dmBold, monoBold] = await Promise.all([
+    readFile(path.join(process.cwd(), 'public', 'brand-mark.png')),
+    readFile(path.join(fontsDir, 'SpaceGrotesk-Bold.ttf')),
+    readFile(path.join(fontsDir, 'DMSans-Medium.ttf')),
+    readFile(path.join(fontsDir, 'DMSans-Bold.ttf')),
+    readFile(path.join(fontsDir, 'JetBrainsMono-Bold.ttf')),
+  ]);
+
   const markSrc = `data:image/png;base64,${markBuffer.toString('base64')}`;
 
   return new ImageResponse(
@@ -51,13 +80,15 @@ export default async function OpenGraphImage() {
         style={{
           width: '100%',
           height: '100%',
-          background: '#F8F7F0',
+          backgroundColor: '#070A09',
+          backgroundImage:
+            'radial-gradient(circle at 76% 48%, rgba(23, 62, 48, 0.58) 0%, rgba(7, 10, 9, 0) 62%)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: '54px 66px',
-          fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, sans-serif',
-          color: '#141413',
+          padding: '52px 64px',
+          fontFamily: 'DM Sans',
+          color: '#F5F6FA',
         }}
       >
         {/* Left: Brand + Headline + Subline + URL */}
@@ -72,24 +103,28 @@ export default async function OpenGraphImage() {
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: 16,
-              marginBottom: 28,
+              gap: 14,
+              marginBottom: 30,
             }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={markSrc}
-              width={54}
-              height={54}
+              width={48}
+              height={48}
               alt=""
-              style={{ borderRadius: 13 }}
+              style={{
+                borderRadius: 12,
+                border: '1px solid rgba(255,255,255,0.14)',
+              }}
             />
             <div
               style={{
-                fontSize: 34,
-                fontWeight: 800,
+                fontFamily: 'Space Grotesk',
+                fontSize: 30,
+                fontWeight: 700,
                 letterSpacing: '-0.03em',
-                color: '#173E30',
+                color: '#F5F6FA',
               }}
             >
               Split Bhejo
@@ -98,104 +133,108 @@ export default async function OpenGraphImage() {
 
           <div
             style={{
-              fontSize: 62,
-              fontWeight: 800,
-              lineHeight: 1.04,
-              letterSpacing: '-0.04em',
-              color: '#141413',
+              display: 'flex',
+              flexDirection: 'column',
+              fontFamily: 'Space Grotesk',
+              fontSize: 74,
+              fontWeight: 700,
+              lineHeight: 0.98,
+              letterSpacing: '-0.045em',
             }}
           >
-            Skip the midnight bill math.
+            <span style={{ color: '#F5F6FA' }}>Snap the bill.</span>
+            <span style={{ color: '#FAC4D7' }}>Send the split.</span>
           </div>
 
           <div
             style={{
-              marginTop: 22,
+              marginTop: 26,
               fontSize: 24,
+              fontWeight: 500,
               lineHeight: 1.42,
-              color: '#3F4A44',
+              color: '#9FB0A8',
+              maxWidth: 510,
             }}
           >
-            Snap the bill, keep 5% GST &amp; alcohol VAT separate, adjust for
-            District or Zomato offers, and send on WhatsApp.
+            Isolate alcohol VAT from 5% food GST, scale Dineout offers, and
+            share on WhatsApp.
           </div>
 
           <div
             style={{
-              marginTop: 32,
+              marginTop: 38,
               display: 'flex',
               alignItems: 'center',
-              gap: 14,
+              gap: 12,
             }}
           >
-            <div
+            <span
               style={{
-                padding: '10px 20px',
-                borderRadius: 12,
-                background: '#173E30',
-                color: '#F7A6D2',
+                fontFamily: 'JetBrains Mono',
                 fontSize: 22,
-                fontWeight: 800,
+                fontWeight: 700,
+                color: '#FAC4D7',
                 letterSpacing: '-0.01em',
               }}
             >
               splitbhejo.pro
-            </div>
-            <div
+            </span>
+            <span style={{ color: '#45574F', fontSize: 22 }}>·</span>
+            <span
               style={{
-                padding: '10px 18px',
-                borderRadius: 12,
-                background: '#FFFFFF',
-                border: '1.5px solid #D7D4C8',
-                color: '#141413',
-                fontSize: 19,
-                fontWeight: 700,
+                fontSize: 20,
+                fontWeight: 500,
+                color: '#80948B',
               }}
             >
-              Free · No login
-            </div>
+              Free, no login
+            </span>
           </div>
         </div>
 
-        {/* Right: Receipt + GST/VAT + Offer + WhatsApp Card */}
+        {/* Right: Authentic Thermal POS Receipt Card */}
         <div
           style={{
             width: 468,
-            background: '#FFFFFF',
-            borderRadius: 24,
-            border: '2px solid #D7D4C8',
-            boxShadow: '0 24px 52px rgba(23, 62, 48, 0.14)',
-            overflow: 'hidden',
             display: 'flex',
             flexDirection: 'column',
+            boxShadow: '0 28px 64px rgba(0, 0, 0, 0.55)',
           }}
         >
-          {/* Header */}
+          {/* Serrated thermal receipt top edge */}
+          <div style={{ display: 'flex', height: 10 }}>
+            <ReceiptTeeth width={468} teeth={26} />
+          </div>
+
+          {/* Forest POS Header */}
           <div
             style={{
-              background: '#F3F1E7',
-              borderBottom: '1.5px solid #E2DFD5',
-              padding: '14px 22px',
+              background: '#173E30',
+              padding: '12px 22px',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              fontSize: 14,
+              fontFamily: 'JetBrains Mono',
+              fontSize: 13,
               fontWeight: 700,
-              letterSpacing: '0.04em',
-              color: '#3F4A44',
+              letterSpacing: '0.06em',
+              color: '#B8D4C7',
             }}
           >
-            <span>TABLE 04 · 6 FRIENDS</span>
-            <span>5% GST · 10% VAT</span>
+            <span>SPLIT BHEJO · POS SLIP</span>
+            <span>4 GUESTS</span>
           </div>
 
-          {/* Items + Split Preview */}
+          {/* Dark Receipt Body */}
           <div
             style={{
+              background: '#0E1211',
+              borderLeft: '1px solid rgba(255,255,255,0.1)',
+              borderRight: '1px solid rgba(255,255,255,0.1)',
               padding: '18px 22px 16px',
               display: 'flex',
               flexDirection: 'column',
-              gap: 12,
+              gap: 11,
             }}
           >
             {ITEMS.map((item) => (
@@ -206,20 +245,11 @@ export default async function OpenGraphImage() {
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   padding: '10px 14px',
-                  borderRadius: 12,
-                  background: '#F8F7F0',
-                  border: '1.5px solid #E2DFD5',
+                  borderRadius: 11,
+                  background: '#151A18',
+                  border: '1px solid rgba(255,255,255,0.08)',
                 }}
               >
-                <div
-                  style={{
-                    fontSize: 18,
-                    fontWeight: 700,
-                    color: '#141413',
-                  }}
-                >
-                  {item.name}
-                </div>
                 <div
                   style={{
                     display: 'flex',
@@ -227,104 +257,128 @@ export default async function OpenGraphImage() {
                     gap: 10,
                   }}
                 >
-                  <div
+                  <span
                     style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      fontSize: 18,
+                      fontSize: 17,
                       fontWeight: 700,
-                      color: '#141413',
+                      color: '#F5F6FA',
                     }}
                   >
-                    <Rs size={14} color="#141413" />
-                    <span>{item.price}</span>
-                  </div>
-                  <div
-                    style={{
-                      padding: '4px 9px',
-                      borderRadius: 7,
-                      fontSize: 13,
-                      fontWeight: 700,
-                      background: item.vat ? '#FEF3C7' : '#E6F2EC',
-                      border: item.vat
-                        ? '1.5px solid #D97706'
-                        : '1.5px solid #173E30',
-                      color: item.vat ? '#92400E' : '#173E30',
-                    }}
-                  >
-                    {item.tag}
-                  </div>
+                    {item.name}
+                  </span>
+                  {item.vat && (
+                    <span
+                      style={{
+                        padding: '3px 7px',
+                        borderRadius: 6,
+                        fontFamily: 'JetBrains Mono',
+                        fontSize: 11,
+                        fontWeight: 700,
+                        background: 'rgba(252, 211, 77, 0.14)',
+                        border: '1px solid rgba(252, 211, 77, 0.34)',
+                        color: '#FCD34D',
+                      }}
+                    >
+                      10% VAT
+                    </span>
+                  )}
+                </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    fontFamily: 'JetBrains Mono',
+                    fontSize: 17,
+                    fontWeight: 700,
+                    color: '#E6ECE9',
+                  }}
+                >
+                  <Rs size={13} color="#E6ECE9" />
+                  <span>{item.price}</span>
                 </div>
               </div>
             ))}
 
-            {/* Compact split preview strip */}
+            {/* Fair Split Breakdown (sums to ₹2,600) */}
             <div
               style={{
-                borderTop: '1.5px dashed #E2DFD5',
+                borderTop: '1px dashed rgba(255,255,255,0.16)',
                 marginTop: 4,
                 paddingTop: 14,
                 display: 'flex',
-                flexDirection: 'column',
-                gap: 8,
-                fontSize: 16,
-                fontWeight: 700,
-                color: '#141413',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                rowGap: 10,
               }}
             >
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', width: 196, justifyContent: 'space-between' }}>
-                  <span style={{ color: '#3F4A44' }}>Rohan</span>
-                  <div style={{ display: 'flex', alignItems: 'center' }}>
-                    <Rs size={13} color="#141413" />
-                    <span>820</span>
+              {SPLITS.map((person) => (
+                <div
+                  key={person.name}
+                  style={{
+                    width: 198,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                    <span
+                      style={{
+                        width: 8,
+                        height: 8,
+                        borderRadius: 999,
+                        background: person.dot,
+                      }}
+                    />
+                    <span
+                      style={{
+                        fontSize: 16,
+                        fontWeight: 700,
+                        color: '#F5F6FA',
+                      }}
+                    >
+                      {person.name}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 500,
+                        color: '#7D9087',
+                      }}
+                    >
+                      {person.note}
+                    </span>
+                  </div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      fontFamily: 'JetBrains Mono',
+                      fontSize: 15,
+                      fontWeight: 700,
+                      color: '#E6ECE9',
+                    }}
+                  >
+                    <Rs size={12} color="#E6ECE9" />
+                    <span>{person.amount}</span>
                   </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', width: 196, justifyContent: 'space-between' }}>
-                  <span style={{ color: '#3F4A44' }}>Sneha</span>
-                  <div style={{ display: 'flex', alignItems: 'center' }}>
-                    <Rs size={13} color="#141413" />
-                    <span>410</span>
-                  </div>
-                </div>
-              </div>
-              <div
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', width: 196, justifyContent: 'space-between' }}>
-                  <span style={{ color: '#3F4A44' }}>Ankit</span>
-                  <div style={{ display: 'flex', alignItems: 'center' }}>
-                    <Rs size={13} color="#141413" />
-                    <span>760</span>
-                  </div>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', width: 196, justifyContent: 'space-between' }}>
-                  <span style={{ color: '#3F4A44' }}>Neha</span>
-                  <div style={{ display: 'flex', alignItems: 'center' }}>
-                    <Rs size={13} color="#141413" />
-                    <span>310</span>
-                  </div>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
 
-          {/* Forest Green Footer */}
+          {/* Forest Green Footer + Petal Pink WhatsApp CTA */}
           <div
             style={{
-              background: '#173E30',
-              padding: '18px 22px 20px',
+              background: '#122E24',
+              borderBottomLeftRadius: 18,
+              borderBottomRightRadius: 18,
+              border: '1px solid rgba(255,255,255,0.1)',
+              borderTop: '1px dashed rgba(255,255,255,0.16)',
+              padding: '16px 22px 20px',
               display: 'flex',
               flexDirection: 'column',
-              gap: 14,
+              gap: 13,
             }}
           >
             <div
@@ -334,40 +388,22 @@ export default async function OpenGraphImage() {
                 justifyContent: 'space-between',
               }}
             >
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    fontSize: 18,
-                    fontWeight: 700,
-                    color: '#B7CFC0',
-                    textDecoration: 'line-through',
-                  }}
-                >
-                  <Rs size={14} color="#B7CFC0" />
-                  <span>3,750</span>
-                </div>
-                <span style={{ fontSize: 18, color: '#E5EDAF', fontWeight: 700 }}>
-                  →
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                <span style={{ fontSize: 15, fontWeight: 500, color: '#9DB8AA' }}>
+                  You paid
                 </span>
                 <div
                   style={{
                     display: 'flex',
                     alignItems: 'center',
-                    fontSize: 28,
-                    fontWeight: 800,
-                    color: '#FFF9ED',
+                    fontFamily: 'JetBrains Mono',
+                    fontSize: 24,
+                    fontWeight: 700,
+                    color: '#FFFFFF',
                   }}
                 >
-                  <Rs size={22} color="#FFF9ED" />
-                  <span>3,000</span>
+                  <Rs size={18} color="#FFFFFF" />
+                  <span>2,600</span>
                 </div>
               </div>
 
@@ -375,32 +411,31 @@ export default async function OpenGraphImage() {
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  padding: '6px 12px',
-                  borderRadius: 999,
-                  background: 'rgba(229, 237, 175, 0.18)',
-                  border: '1.5px solid #E5EDAF',
-                  color: '#E5EDAF',
-                  fontSize: 14,
+                  fontFamily: 'JetBrains Mono',
+                  fontSize: 13,
                   fontWeight: 700,
+                  color: '#E5EDAF',
                 }}
               >
-                <span>20% off · Saved&nbsp;</span>
-                <Rs size={12} color="#E5EDAF" />
-                <span>750</span>
+                <span>Saved&nbsp;</span>
+                <Rs size={11} color="#E5EDAF" />
+                <span>450 · Dineout</span>
               </div>
             </div>
 
             <div
               style={{
-                background: '#F7A6D2',
-                color: '#143528',
+                background: '#FAC4D7',
+                color: '#101512',
                 borderRadius: 12,
-                padding: '11px 16px',
+                padding: '12px 16px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                fontFamily: 'Space Grotesk',
                 fontSize: 19,
-                fontWeight: 800,
+                fontWeight: 700,
+                letterSpacing: '-0.01em',
               }}
             >
               Send on WhatsApp
@@ -409,6 +444,34 @@ export default async function OpenGraphImage() {
         </div>
       </div>
     ),
-    { ...size }
+    {
+      ...size,
+      fonts: [
+        {
+          name: 'Space Grotesk',
+          data: spaceBold,
+          weight: 700,
+          style: 'normal',
+        },
+        {
+          name: 'DM Sans',
+          data: dmMedium,
+          weight: 500,
+          style: 'normal',
+        },
+        {
+          name: 'DM Sans',
+          data: dmBold,
+          weight: 700,
+          style: 'normal',
+        },
+        {
+          name: 'JetBrains Mono',
+          data: monoBold,
+          weight: 700,
+          style: 'normal',
+        },
+      ],
+    }
   );
 }

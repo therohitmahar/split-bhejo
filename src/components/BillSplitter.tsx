@@ -191,8 +191,6 @@ export default function BillSplitter() {
     progress: number;
     foundCount: number;
   }>({ open: false, scanning: false, message: '', progress: 0, foundCount: 0 });
-  const [modalPaidDraft, setModalPaidDraft] = useState<string>('');
-  const modalPaidTouchedRef = useRef<boolean>(false);
   const modalCountPickedRef = useRef<boolean>(false);
   const modalAutoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [modalAutoAdvancing, setModalAutoAdvancing] = useState<boolean>(false);
@@ -856,8 +854,6 @@ export default function BillSplitter() {
     setScanError(null);
     setMobileView('bill');
     if (!append) {
-      setModalPaidDraft('');
-      modalPaidTouchedRef.current = false;
       modalCountPickedRef.current = false;
     }
     cancelModalAutoAdvance();
@@ -927,15 +923,11 @@ export default function BillSplitter() {
 
         const itemsSum = Math.round(newItems.reduce((s, i) => s + i.price, 0));
         setItems(newItems);
-        // Only auto-fill from the bill if the user didn't already enter their discounted paid amount in the modal
-        if (!modalPaidTouchedRef.current) {
-          const autoPaid =
-            scanRes.printedTotal && scanRes.printedTotal > 0
-              ? Math.round(scanRes.printedTotal)
-              : itemsSum;
-          setPaidAmount(autoPaid);
-          setModalPaidDraft(String(autoPaid));
-        }
+        const autoPaid =
+          scanRes.printedTotal && scanRes.printedTotal > 0
+            ? Math.round(scanRes.printedTotal)
+            : itemsSum;
+        setPaidAmount(autoPaid);
         setPrintedSubtotalCheck(scanRes.printedSubtotal ?? null);
         setBillVerification({
           printedSubtotal: scanRes.printedSubtotal ?? null,
@@ -3440,275 +3432,260 @@ export default function BillSplitter() {
         </main>
       )}
 
-      {/* While-Uploading People Count & Guide Modal */}
+      {/* While-Uploading People Count & Scan Sheet */}
       <dialog
         ref={scanDialogRef}
-        className="app-dialog"
-        aria-label="Bill scan and group size"
+        className="app-dialog scan-dialog"
+        aria-labelledby="scan-modal-title"
         onCancel={(e) => {
           if (scanModalState.scanning) e.preventDefault();
           else setScanModalState((s) => ({ ...s, open: false }));
         }}
       >
-        <div
-          className={`scan-modal-progress${
-            !scanModalState.scanning && scanModalState.foundCount > 0 ? ' ready' : ''
-          }`}
-        >
-          <div className="scan-modal-status-row">
-            <span className="scan-modal-status-text">
-              {!scanModalState.scanning && scanModalState.foundCount > 0 && (
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-              )}
-              {modalAutoAdvancing
-                ? `Found ${scanModalState.foundCount} items — opening bill…`
-                : scanModalState.message}
-            </span>
-            <span className="mono">{Math.round(scanModalState.progress)}%</span>
-          </div>
-          <div className="scan-modal-track">
-            <div
-              className="scan-modal-fill"
-              style={{ width: `${scanModalState.progress}%` }}
-            />
-          </div>
-          <div className="modal-photos-row">
-            {uploadedPhotos.map((p, idx) => (
-              <span key={p.url} className="photo-thumb-btn">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt={`Bill photo ${idx + 1}`} />
-                <span>Photo {idx + 1}</span>
-              </span>
-            ))}
-            {uploadedPhotos.length < 4 && (
-              <>
-                <button
-                  type="button"
-                  className="modal-add-photo-btn"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 5v14M5 12h14" />
-                  </svg>
-                  <span>Add photo</span>
-                </button>
-                <button
-                  type="button"
-                  className="modal-add-photo-btn modal-camera-btn"
-                  aria-label="Snap another photo with camera"
-                  title="Open camera"
-                  onClick={() => cameraInputRef.current?.click()}
-                >
-                  <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
-                    <circle cx="12" cy="13" r="3.5" />
-                  </svg>
-                </button>
-              </>
-            )}
-          </div>
-        </div>
+        {(() => {
+          const scanReady = !scanModalState.scanning && scanModalState.foundCount > 0;
+          const detectedBillTotal =
+            billVerification?.printedTotal && billVerification.printedTotal > 0
+              ? Math.round(billVerification.printedTotal)
+              : null;
+          const primaryPhoto = uploadedPhotos[0];
 
-        <div className="scan-modal-body">
-          <h2 className="scan-modal-title">How many people are splitting?</h2>
+          return (
+            <>
+              <div className={`scan-modal-hero${scanReady ? ' ready' : ''}`}>
+                <div className="scan-hero-bar">
+                  <div className="scan-receipt-preview">
+                    {primaryPhoto ? (
+                      <>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={primaryPhoto.url} alt="Uploaded bill photo" />
+                      </>
+                    ) : (
+                      <div className="scan-receipt-placeholder" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+                          <path d="M8 7h8M8 11h8M8 15h5" />
+                        </svg>
+                      </div>
+                    )}
+                    {scanModalState.scanning && <span className="scan-beam" aria-hidden="true" />}
+                  </div>
 
-          <div className="quick-count-grid">
-            {[2, 3, 4, 5, 6].map((n) => (
-              <button
-                key={n}
-                type="button"
-                className={`quick-count-btn${people.length === n ? ' active' : ''}`}
-                onClick={() => {
-                  setPeopleCount(n);
-                  modalCountPickedRef.current = true;
-                  cancelModalAutoAdvance();
-                }}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
+                  <div className="scan-hero-meta">
+                    <div className="scan-hero-status">
+                      {modalAutoAdvancing ? (
+                        `Opening bill…`
+                      ) : scanReady ? (
+                        <>
+                          <span>
+                            {scanModalState.foundCount}{' '}
+                            {scanModalState.foundCount === 1 ? 'item' : 'items'}
+                          </span>
+                          {detectedBillTotal && (
+                            <>
+                              <span className="scan-hero-sep" aria-hidden="true">·</span>
+                              <span className="scan-hero-total mono">
+                                ₹{detectedBillTotal.toLocaleString('en-IN')}
+                              </span>
+                            </>
+                          )}
+                        </>
+                      ) : (
+                        scanModalState.message
+                      )}
+                    </div>
 
-          <div className="modal-stepper-row">
-            <span>Exact count</span>
-            <div className="people-stepper">
-              <button
-                type="button"
-                className="stepper-btn"
-                aria-label="Remove last person"
-                disabled={people.length <= 1}
-                onClick={() => {
-                  setPeopleCount(people.length - 1);
-                  modalCountPickedRef.current = true;
-                  cancelModalAutoAdvance();
-                }}
-              >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-                  <line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
-              </button>
-              <span className="stepper-count">
-                {people.length} {people.length === 1 ? 'person' : 'people'}
-              </span>
-              <button
-                type="button"
-                className="stepper-btn"
-                aria-label="Add a person"
-                onClick={() => {
-                  setPeopleCount(people.length + 1);
-                  modalCountPickedRef.current = true;
-                  cancelModalAutoAdvance();
-                }}
-              >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
-                  <path d="M12 5v14M5 12h14" />
-                </svg>
-              </button>
-            </div>
-          </div>
+                    {scanModalState.scanning ? (
+                      <div className="scan-modal-track">
+                        <div
+                          className="scan-modal-fill scanning"
+                          style={{ width: `${scanModalState.progress}%` }}
+                        />
+                      </div>
+                    ) : uploadedPhotos.length > 1 ? (
+                      <div className="scan-hero-sub">
+                        {uploadedPhotos.length} pages scanned
+                      </div>
+                    ) : null}
+                  </div>
 
-          <div className="modal-section-label">
-            <span>Names</span>
-            <span className="modal-optional-tag">Optional</span>
-          </div>
-          <div className="modal-names-grid">
-            {people.map((p, idx) => (
-              <div key={p.id} className="modal-name-field">
-                <span
-                  className="person-dot"
-                  style={{ background: p.color, width: 8, height: 8 }}
-                />
-                <input
-                  ref={(el) => {
-                    modalNameInputRefs.current[idx] = el;
-                  }}
-                  type="text"
-                  enterKeyHint={idx < people.length - 1 ? 'next' : 'done'}
-                  value={p.name}
-                  placeholder={`Person ${idx + 1}`}
-                  aria-label={`Name for person ${idx + 1}`}
-                  onFocus={() => {
-                    cancelModalAutoAdvance();
-                    if (/^person\s*\d+$/i.test(p.name.trim())) {
-                      setPeople((prev) =>
-                        prev.map((x) => (x.id === p.id ? { ...x, name: '' } : x))
-                      );
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault();
-                      const nextInput = modalNameInputRefs.current[idx + 1];
-                      if (nextInput) {
-                        nextInput.focus();
-                      } else {
-                        e.currentTarget.blur();
-                      }
-                    }
-                  }}
-                  onChange={(e) => {
-                    cancelModalAutoAdvance();
-                    const val = e.target.value;
-                    setPeople((prev) =>
-                      prev.map((x) => (x.id === p.id ? { ...x, name: val } : x))
-                    );
-                  }}
-                  onBlur={(e) => {
-                    const formatted = capitalizeFirst(e.target.value);
-                    setPeople((prev) =>
-                      prev.map((x) =>
-                        x.id === p.id
-                          ? { ...x, name: formatted || `Person ${idx + 1}` }
-                          : x
-                      )
-                    );
-                  }}
-                />
+                  {uploadedPhotos.length < 4 && (
+                    <button
+                      type="button"
+                      className="modal-add-photo-btn"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <svg
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 5v14M5 12h14" />
+                      </svg>
+                      <span>Page</span>
+                    </button>
+                  )}
+                </div>
+                <div className="scan-hero-tear" aria-hidden="true" />
               </div>
-            ))}
-          </div>
 
-          <div className="modal-section-label">
-            <label htmlFor="modalPaidInput">What you paid</label>
-            <span className="modal-optional-tag">Optional · after discount</span>
-          </div>
-          <div className="modal-paid-field">
-            <span>₹</span>
-            <input
-              id="modalPaidInput"
-              type="number"
-              min="0"
-              step="1"
-              inputMode="decimal"
-              placeholder="Same as bill total"
-              value={modalPaidDraft}
-              onFocus={cancelModalAutoAdvance}
-              onChange={(e) => {
-                cancelModalAutoAdvance();
-                const raw = e.target.value;
-                setModalPaidDraft(raw);
-                const num = parseFloat(raw);
-                if (raw.trim() !== '' && Number.isFinite(num) && num >= 0) {
-                  modalPaidTouchedRef.current = true;
-                  setPaidAmount(num);
-                  setPaidConfigured(true);
-                } else {
-                  modalPaidTouchedRef.current = false;
-                  setPaidConfigured(false);
-                }
-              }}
-            />
-          </div>
+              <div className="scan-modal-body">
+                <div className="scan-section">
+                  <div className="scan-section-head">
+                    <h1 id="scan-modal-title" className="scan-modal-title">
+                      Who&apos;s splitting?
+                    </h1>
+                    {people.length > 6 && (
+                      <div className="scan-overflow-stepper">
+                        <button
+                          type="button"
+                          className="stepper-btn"
+                          aria-label="Remove last person"
+                          onClick={() => {
+                            setPeopleCount(people.length - 1);
+                            modalCountPickedRef.current = true;
+                            cancelModalAutoAdvance();
+                          }}
+                        >
+                          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+                            <line x1="5" y1="12" x2="19" y2="12" />
+                          </svg>
+                        </button>
+                        <span className="scan-stepper-label mono">{people.length}</span>
+                      </div>
+                    )}
+                  </div>
 
-          <button
-            type="button"
-            className={`modal-done-btn${
-              !scanModalState.scanning && scanModalState.foundCount > 0 ? ' ready' : ''
-            }`}
-            disabled={scanModalState.scanning}
-            onClick={() => {
-              cancelModalAutoAdvance();
-              if (scanModalState.foundCount > 0) {
-                triggerBillTear(scanModalState.foundCount);
-              }
-              setScanModalState((s) => ({ ...s, open: false }));
-            }}
-          >
-            {scanModalState.scanning
-              ? 'Reading your bill…'
-              : `Start splitting (${scanModalState.foundCount} items)`}
-          </button>
-        </div>
+                  <div className="quick-count-grid">
+                    {[2, 3, 4, 5, 6].map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        autoFocus={n === Math.min(6, Math.max(2, people.length))}
+                        className={`quick-count-btn${people.length === n ? ' active' : ''}`}
+                        onClick={() => {
+                          setPeopleCount(n);
+                          modalCountPickedRef.current = true;
+                          cancelModalAutoAdvance();
+                        }}
+                      >
+                        {n}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      aria-label="Add another person"
+                      className={`quick-count-btn quick-count-more${people.length > 6 ? ' active' : ''}`}
+                      onClick={() => {
+                        setPeopleCount(Math.max(7, people.length + 1));
+                        modalCountPickedRef.current = true;
+                        cancelModalAutoAdvance();
+                      }}
+                    >
+                      {people.length > 6 ? `${people.length}+` : '+'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="scan-section">
+                  <div className="modal-section-label">
+                    <span>Names</span>
+                  </div>
+                  <div className="modal-names-grid">
+                    {people.map((p, idx) => (
+                      <div key={p.id} className="modal-name-field">
+                        <span
+                          className="person-dot"
+                          style={{ background: p.color, width: 8, height: 8 }}
+                        />
+                        <input
+                          ref={(el) => {
+                            modalNameInputRefs.current[idx] = el;
+                          }}
+                          type="text"
+                          enterKeyHint={idx < people.length - 1 ? 'next' : 'done'}
+                          value={p.name}
+                          placeholder={`Person ${idx + 1}`}
+                          aria-label={`Name for person ${idx + 1}`}
+                          onFocus={() => {
+                            cancelModalAutoAdvance();
+                            if (/^person\s*\d+$/i.test(p.name.trim())) {
+                              setPeople((prev) =>
+                                prev.map((x) => (x.id === p.id ? { ...x, name: '' } : x))
+                              );
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              const nextInput = modalNameInputRefs.current[idx + 1];
+                              if (nextInput) {
+                                nextInput.focus();
+                              } else {
+                                e.currentTarget.blur();
+                              }
+                            }
+                          }}
+                          onChange={(e) => {
+                            cancelModalAutoAdvance();
+                            const val = e.target.value;
+                            setPeople((prev) =>
+                              prev.map((x) => (x.id === p.id ? { ...x, name: val } : x))
+                            );
+                          }}
+                          onBlur={(e) => {
+                            const formatted = capitalizeFirst(e.target.value);
+                            setPeople((prev) =>
+                              prev.map((x) =>
+                                x.id === p.id
+                                  ? { ...x, name: formatted || `Person ${idx + 1}` }
+                                  : x
+                              )
+                            );
+                          }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="scan-modal-footer">
+                <button
+                  type="button"
+                  className={`modal-done-btn${scanReady ? ' ready' : ''}`}
+                  disabled={scanModalState.scanning}
+                  onClick={() => {
+                    cancelModalAutoAdvance();
+                    if (scanModalState.foundCount > 0) {
+                      triggerBillTear(scanModalState.foundCount);
+                    }
+                    setScanModalState((s) => ({ ...s, open: false }));
+                  }}
+                >
+                  {scanModalState.scanning ? (
+                    <>
+                      <span className="scan-btn-spinner" aria-hidden="true" />
+                      <span>Reading your bill…</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Start splitting</span>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M5 12h14M13 5l7 7-7 7" />
+                      </svg>
+                    </>
+                  )}
+                </button>
+              </div>
+            </>
+          );
+        })()}
       </dialog>
 
       {/* Past Splits History Dialog */}
