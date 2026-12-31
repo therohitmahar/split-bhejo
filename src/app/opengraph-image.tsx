@@ -122,7 +122,7 @@ export default async function OpenGraphImage() {
             >
               Free · No sign-up
             </div>
-            <div style={{ color: '#87837A' }}>split-bhejo.vercel.app</div>
+            <div style={{ color: '#87837A' }}>splitbhejo.pro</div>
           </div>
         </div>
 

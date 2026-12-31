@@ -1600,7 +1600,10 @@ export default function BillSplitter() {
               </div>
 
               <p className="landing-web-kbd-hint mono">
-                Use ← → arrow keys to flip dishes · Works with screenshots &amp; photos
+                Use ← → arrow keys to flip dishes · Works with screenshots &amp; photos ·{' '}
+                <a href="/guides" className="landing-guides-link">
+                  Guides
+                </a>
               </p>
             </div>
 
