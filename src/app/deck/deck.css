@@ -1661,10 +1661,8 @@
     margin-left: -14px;
     margin-right: -14px;
     padding: 10px 14px 12px;
-    background: var(--paper-glass);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border-top: 1px solid var(--paper-border);
+    background: var(--brand-forest);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
   }
 
   .app-mobile-deck-lock .deck-embedded {

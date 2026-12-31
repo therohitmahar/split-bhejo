@@ -825,6 +825,11 @@ input:focus-visible {
   background: var(--brush-tint);
 }
 
+[data-theme='dark'] .item-row.has-active-brush,
+[data-theme='dark'] .item-row.has-active-brush:hover {
+  background: rgba(255, 255, 255, 0.045);
+}
+
 .item-row.unassigned {
   background: var(--stamp-red-bg);
 }
@@ -2734,25 +2739,31 @@ dialog.app-dialog {
   width: calc(100% - 28px);
   overflow: hidden;
   box-shadow: var(--shadow-float);
-  opacity: 1;
-  transform: scale(1);
-  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out), overlay 200ms allow-discrete, display 200ms allow-discrete;
+  flex-direction: column;
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out), overlay 180ms allow-discrete, display 180ms allow-discrete;
 }
 
 dialog.app-dialog[open] {
   display: flex;
-  flex-direction: column;
+  opacity: 1;
+  transform: scale(1);
 }
 
 dialog.app-dialog::backdrop {
+  background: rgba(20, 20, 19, 0);
+  transition: background-color 180ms ease, overlay 180ms allow-discrete, display 180ms allow-discrete;
+}
+
+dialog.app-dialog[open]::backdrop {
   background: rgba(20, 20, 19, 0.62);
-  transition: background-color 200ms ease, overlay 200ms allow-discrete, display 200ms allow-discrete;
 }
 
 @starting-style {
   dialog.app-dialog[open] {
     opacity: 0;
-    transform: scale(0.95);
+    transform: scale(0.96);
   }
   dialog.app-dialog[open]::backdrop {
     background: rgba(20, 20, 19, 0);
@@ -2776,6 +2787,7 @@ dialog.app-dialog::backdrop {
 
 .modal-photos-row {
   margin-top: 10px;
+  padding: 4px 2px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -4867,14 +4879,49 @@ dialog.lightbox {
 }
 
 .ps-details {
-  padding: 6px 10px 10px;
+  padding: 6px 10px 0;
+}
+
+.ps-detail-calc {
+  margin: 8px -10px 0;
+  padding: 8px 10px;
+  border-top: 1px dashed var(--paper-border);
+  background: rgba(20, 20, 19, 0.028);
+}
+
+[data-theme='dark'] .ps-detail-calc {
+  background: rgba(255, 255, 255, 0.028);
+}
+
+.ps-detail-sub.ps-sub-vat .mono {
+  color: var(--stamp-amber);
+}
+
+.ps-detail-sub.ps-sub-discount .mono {
+  color: var(--stamp-green);
+}
+
+.ps-detail-sub.ps-sub-surcharge .mono {
+  color: var(--stamp-amber);
+}
+
+.ps-details .ps-detail-total {
+  margin: 0 -10px;
+  padding: 9px 10px 10px;
+  border-top: 1px solid var(--paper-border);
+  border-radius: 0 0 10px 10px;
+  background: rgba(23, 62, 48, 0.055);
+}
+
+[data-theme='dark'] .ps-details .ps-detail-total {
+  background: rgba(255, 255, 255, 0.055);
 }
 
 /* Forest What-You-Paid & Upward Bill/Tax Card stuck full-bleed to footer */
 .slip-bottom-dock .slip-hero {
   position: relative;
-  margin: -10px -14px 10px;
-  padding: 12px 16px 10px;
+  margin: -10px -14px 8px;
+  padding: 5px 16px 8px;
   border-radius: 0;
   border: none;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
@@ -4902,27 +4949,89 @@ dialog.lightbox {
 
 .slip-hero .bill-verify-box {
   position: static;
-  margin: 0 0 10px;
-  padding: 0 0 9px;
+  margin: 0 0 8px;
+  padding: 0 0 7px;
   border-top: none;
   border-bottom: 1px dashed rgba(255, 255, 255, 0.2);
 }
 
-.slip-hero .bill-verify-popover {
+.slip-hero .bill-verify-toggle {
+  padding: 4px 0 2px;
+}
+
+.bill-drawer-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  background: rgba(12, 16, 14, 0.42);
+  animation: billScrimFade 220ms ease;
+}
+
+@keyframes billScrimFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.slip-hero .bill-drawer-mask {
   position: absolute;
   left: 0;
   right: 0;
   bottom: calc(100% - 1px);
   z-index: 30;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.slip-hero .bill-drawer-mask.open {
+  pointer-events: auto;
+}
+
+.slip-hero .bill-verify-popover {
+  position: relative;
   margin: 0;
   padding: 0;
   gap: 0;
   background: transparent;
-  max-height: 54dvh;
+  max-height: 58dvh;
   overflow-y: auto;
-  filter: drop-shadow(0 -12px 26px rgba(0, 0, 0, 0.36));
-  animation: billExpandUp 220ms var(--ease-out);
-  transform-origin: bottom center;
+  touch-action: pan-x;
+  transform: translateY(102%);
+  opacity: 0;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease;
+  filter: drop-shadow(0 -12px 26px rgba(0, 0, 0, 0.38));
+}
+
+.slip-hero .bill-verify-popover.open {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.slip-hero .bill-verify-popover.dragging {
+  transition: none;
+}
+
+.bill-drawer-handle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 2px 0 8px;
+  background: transparent;
+  border: none;
+  cursor: grab;
+}
+
+.bill-drawer-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.28);
 }
 
 .slip-hero .bill-verify-popover > .receipt-zig {
@@ -4932,7 +5041,7 @@ dialog.lightbox {
 
 .slip-hero .bill-verify-popover-body {
   background: var(--brand-forest);
-  padding: 12px 16px 12px;
+  padding: 8px 16px 12px;
   border-left: none;
   border-right: none;
   border-bottom: 1px dashed rgba(255, 255, 255, 0.2);
@@ -5088,24 +5197,6 @@ dialog.lightbox {
 }
 
 .exp-ff-chip.on {
-  background: var(--brand-forest);
-  border-color: var(--brand-forest);
-  color: #f6f7f1;
-}
-
-.exp-ff-chip.on.alc {
-  background: var(--stamp-amber-bg);
-  border-color: var(--stamp-amber-border);
-  color: var(--stamp-amber);
-}
-
-[data-theme='dark'] .exp-ff-chip.on {
-  background: var(--brand-petal);
-  border-color: var(--brand-petal);
-  color: var(--brand-petal-ink);
-}
-
-[data-theme='dark'] .exp-ff-chip.on.alc {
   background: var(--stamp-amber-bg);
   border-color: var(--stamp-amber-border);
   color: var(--stamp-amber);
@@ -5393,4 +5484,878 @@ dialog.lightbox {
     border-color: var(--stamp-amber-border);
     color: var(--stamp-amber);
   }
+}
+
+/* ============================================================
+   WEB / DESKTOP PURPOSE-BUILT LAYOUT (>= 900px)
+   Mobile (< 900px) remains untouched.
+============================================================ */
+.kbd-num-badge,
+.list-inline-people,
+.desktop-kbd-trigger,
+.desktop-shortcut-strip {
+  display: none;
+}
+
+.landing-web-left,
+.landing-web-receipt-head,
+.landing-web-receipt-foot {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  /* Web Landing: Editorial 2-Column Split */
+  .landing-wrap {
+    max-width: 1060px;
+    padding: 36px 32px 56px;
+    min-height: calc(100dvh - 68px);
+  }
+
+  .landing-web-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) 388px;
+    gap: 56px;
+    align-items: center;
+  }
+
+  .landing-web-left {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    max-width: 520px;
+  }
+
+  .landing-web-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .landing-web-title {
+    font-family: var(--font-display), var(--font-sans), sans-serif;
+    font-size: clamp(40px, 4.3vw, 54px);
+    font-weight: 700;
+    line-height: 1.03;
+    letter-spacing: -0.045em;
+    color: var(--ink);
+  }
+
+  .landing-web-accent {
+    color: var(--brand-forest);
+  }
+
+  [data-theme='dark'] .landing-web-accent {
+    color: var(--brand-petal);
+  }
+
+  .landing-web-sub {
+    font-size: 16.5px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+    max-width: 440px;
+  }
+
+  .landing-web-dropzone {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 18px;
+    border-radius: 18px;
+    border: 1.5px dashed var(--paper-border);
+    background: var(--card-surface);
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease, transform 140ms var(--ease-out);
+  }
+
+  .landing-web-dropzone:hover {
+    border-color: var(--brand-forest);
+    background: var(--paper-slip);
+  }
+
+  [data-theme='dark'] .landing-web-dropzone:hover {
+    border-color: var(--brand-petal);
+  }
+
+  .landing-web-upload-btn {
+    width: 100%;
+    min-height: 52px;
+    font-size: 15.5px;
+  }
+
+  .landing-web-drop-hint {
+    text-align: center;
+    font-size: 12px;
+    color: var(--ink-secondary);
+  }
+
+  .landing-web-drop-hint kbd {
+    font-family: var(--font-mono), monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--paper-border);
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .landing-web-secondary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .landing-web-secondary .landing-demo-btn,
+  .landing-web-secondary .landing-manual-pill {
+    min-height: 44px;
+    font-size: 13.5px;
+    cursor: pointer;
+  }
+
+  .landing-web-secondary .landing-demo-btn:hover,
+  .landing-web-secondary .landing-manual-pill:hover {
+    border-color: var(--ink-secondary);
+    color: var(--ink);
+  }
+
+  .landing-web-kbd-hint {
+    font-size: 11.5px;
+    color: var(--ink-tertiary);
+  }
+
+  /* Right Column: Authentic 80mm Thermal POS Receipt Showcase */
+  .landing-receipt-shell.landing-min-shell {
+    width: 388px;
+    justify-self: end;
+  }
+
+  .landing-min-head,
+  .landing-min-body .landing-cta-row,
+  .landing-min-body .landing-secondary-actions {
+    display: none;
+  }
+
+  .landing-web-receipt-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 18px;
+    background: var(--brand-forest);
+    color: #d8eadf;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  .landing-min-body {
+    padding: 18px 18px 16px;
+    gap: 14px;
+  }
+
+  .exp-deck-stage {
+    height: 254px;
+  }
+
+  .landing-web-receipt-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px dashed var(--paper-border);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--ink-tertiary);
+  }
+
+  /* Web Workbench (Dishes + Sticky Split) */
+  .workbench {
+    max-width: 1120px;
+    grid-template-columns: minmax(0, 1.24fr) 396px;
+    gap: 32px;
+    padding: 20px 28px 56px;
+  }
+
+  .receipt {
+    border-radius: 20px;
+    border: 1px solid var(--paper-border);
+    background: var(--paper);
+    box-shadow: var(--shadow-paper);
+    overflow: hidden;
+  }
+
+  .slip {
+    position: sticky;
+    top: 24px;
+    border-radius: 20px;
+    border: 1px solid var(--paper-border);
+    background: var(--paper);
+    box-shadow: var(--shadow-paper);
+    overflow: visible;
+  }
+
+  .slip-list-wrap {
+    padding: 18px 20px 14px;
+  }
+
+  .slip-bottom-dock {
+    position: static;
+    margin-top: 0;
+    padding: 0 18px 18px;
+    border-radius: 0 0 20px 20px;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .slip-bottom-dock .slip-hero {
+    margin: 0 -18px 10px;
+    padding: 6px 20px 10px;
+  }
+
+  .slip-footer {
+    padding: 0;
+    border-top: none;
+    background: transparent;
+  }
+
+  .receipt-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .desktop-view-switch {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--paper-slip);
+    border: 1px solid var(--paper-border);
+  }
+
+  .desktop-view-btn {
+    padding: 5px 12px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink-secondary);
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .desktop-view-btn.active {
+    background: var(--brand-forest);
+    color: #fffef9;
+  }
+
+  [data-theme='dark'] .desktop-view-btn.active {
+    background: var(--brand-petal);
+    color: var(--brand-petal-ink);
+  }
+
+  .btn-upload-compact {
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: 9px;
+    border: 1px solid var(--paper-border);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+
+  .btn-upload-compact:hover {
+    border-color: var(--ink-secondary);
+    background: var(--paper-hover);
+  }
+
+  /* Desktop Keyboard Keycaps (1-9) & Inline Dish Row Name Buttons */
+  .kbd-num-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    background: var(--paper-slip);
+    border: 1px solid var(--paper-border);
+    color: var(--ink-tertiary);
+    flex-shrink: 0;
+  }
+
+  .deck-person-tile.selected .kbd-num-badge,
+  .list-inline-btn.active .kbd-num-badge {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.34);
+    color: currentColor;
+  }
+
+  .list-inline-people {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 7px;
+  }
+
+  .item-row .claimants-row,
+  .item-row .item-check {
+    display: none;
+  }
+
+  .item-row.kbd-focused {
+    background: var(--paper-hover);
+    box-shadow: inset 3px 0 0 var(--brand-forest);
+  }
+
+  [data-theme='dark'] .item-row.kbd-focused {
+    box-shadow: inset 3px 0 0 var(--brand-petal);
+  }
+
+  .list-inline-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 26px;
+    padding: 2px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--paper-border);
+    background: var(--card-surface);
+    color: var(--ink-secondary);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease, transform 100ms ease;
+  }
+
+  .list-inline-btn:hover {
+    border-color: var(--ink-secondary);
+    color: var(--ink);
+  }
+
+  .list-inline-btn:active {
+    transform: scale(0.96);
+  }
+
+  .list-inline-btn.active {
+    background: color-mix(in srgb, var(--p-c, var(--brand-forest)) 14%, var(--card-surface));
+    border-color: var(--p-c, var(--brand-forest));
+    color: var(--p-c, var(--brand-forest));
+  }
+
+  [data-theme='dark'] .list-inline-btn.active {
+    background: color-mix(in srgb, var(--p-dc, var(--brand-petal)) 22%, var(--card-surface));
+    border-color: var(--p-dc, var(--brand-petal));
+    color: var(--p-dc, var(--brand-petal));
+  }
+
+  .list-inline-btn.all.active {
+    background: var(--brand-forest);
+    border-color: var(--brand-forest);
+    color: #fffef9;
+  }
+
+  [data-theme='dark'] .list-inline-btn.all.active {
+    background: var(--brand-petal);
+    border-color: var(--brand-petal);
+    color: var(--brand-petal-ink);
+  }
+
+  /* Wider Desktop Scan & Naming Modal */
+  dialog.app-dialog {
+    max-width: 560px;
+  }
+
+  .modal-names-grid {
+    grid-template-columns: repeat(3, 1fr);
+    max-height: 220px;
+    gap: 8px;
+  }
+
+  /* Desktop '?' Button, Quiet Shortcut Strip & Personalized Shortcuts Modal */
+  .desktop-kbd-trigger {
+    display: inline-flex;
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  .desktop-shortcut-strip {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 9px 18px;
+    border-top: 1px dashed var(--paper-border);
+    background: var(--paper-slip);
+    font-size: 11px;
+    color: var(--ink-tertiary);
+    cursor: pointer;
+    text-align: left;
+    transition: color 140ms ease, background-color 140ms ease;
+  }
+
+  .desktop-shortcut-strip:hover {
+    color: var(--ink-secondary);
+    background: var(--paper-hover);
+  }
+
+  .desktop-shortcut-strip kbd {
+    font-family: var(--font-mono), monospace;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--paper-border);
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .desktop-shortcut-more {
+    margin-left: auto;
+    color: var(--ink-secondary);
+    font-weight: 600;
+  }
+
+  /* Web Paid Amount Step: Crisp Centered Card */
+  .paid-step {
+    max-width: 448px;
+    margin: 24px auto 40px;
+    border-radius: 22px;
+    border: 1px solid var(--paper-border);
+    box-shadow: var(--shadow-float);
+    min-height: auto;
+    overflow: hidden;
+  }
+
+  .paid-numpad-key {
+    height: 46px;
+    font-size: 19px;
+  }
+}
+
+/* Personalized Keyboard Shortcuts Modal */
+.shortcuts-dialog {
+  max-width: 480px;
+}
+
+.shortcuts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px 14px;
+  border-bottom: 1px dashed var(--paper-border);
+  background: var(--paper-slip);
+}
+
+.shortcuts-title {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.shortcuts-sub {
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  margin-top: 2px;
+}
+
+.shortcuts-body {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.shortcuts-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shortcuts-section-label {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--ink-tertiary);
+}
+
+.shortcuts-people-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.shortcuts-person-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--paper-border);
+  background: var(--card-surface);
+}
+
+.shortcuts-person-row.all {
+  grid-column: 1 / -1;
+  background: var(--paper-slip);
+}
+
+.shortcuts-person-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.shortcuts-person-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shortcuts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.shortcuts-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 2px;
+  font-size: 13px;
+  color: var(--ink-secondary);
+  border-bottom: 1px dashed var(--paper-divider);
+}
+
+.shortcuts-row:last-child {
+  border-bottom: none;
+}
+
+.shortcuts-kbd-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.shortcuts-or {
+  font-size: 11px;
+  color: var(--ink-tertiary);
+}
+
+.shortcuts-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--paper-border);
+  background: var(--paper-slip);
+  box-shadow: 0 1px 0 var(--paper-border);
+  color: var(--ink);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+/* Unified Deep Forest Green + Petal Pink Settlement Footer (Light & Dark, Mobile & Desktop) */
+.slip-bottom-dock {
+  background: var(--brand-forest);
+  color: #fff9ed;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.slip-bottom-dock .slip-hero {
+  background: transparent;
+  border-top: none;
+  border-bottom: none;
+  margin-bottom: 6px;
+}
+
+.slip-bottom-dock .paid-hero-input {
+  color: #fff9ed;
+}
+
+.slip-bottom-dock .paid-hero-currency {
+  color: var(--brand-petal);
+}
+
+.slip-bottom-dock .slip-receipt-total {
+  border-top: 1px dashed rgba(255, 255, 255, 0.2);
+  color: #cde0d5;
+  padding: 9px 2px 10px;
+}
+
+.slip-bottom-dock .slip-receipt-total-val {
+  color: #fff9ed;
+}
+
+.slip-bottom-dock .slip-save-btn,
+.slip-bottom-dock .slip-copy-icon-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #e8f3ec;
+}
+
+.slip-bottom-dock .slip-save-btn:hover,
+.slip-bottom-dock .slip-copy-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.36);
+  color: #ffffff;
+}
+
+.slip-bottom-dock .slip-cta.slip-wa-primary {
+  background: var(--brand-petal);
+  border: 1px solid var(--brand-petal-border);
+  color: var(--brand-petal-ink);
+  font-weight: 800;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+}
+
+.slip-bottom-dock .slip-cta.slip-wa-primary:hover {
+  filter: brightness(1.04);
+}
+
+.slip-warning.slip-warning-top {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--stamp-amber-bg);
+  border: 1px solid var(--stamp-amber-border);
+  color: var(--stamp-amber);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.slip-warning.slip-warning-top button {
+  color: var(--stamp-amber);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Split row tap finger hint & expand chevron */
+.person-settlement-head {
+  position: relative;
+}
+
+.ps-right-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.ps-chevron {
+  color: var(--ink-tertiary);
+  flex-shrink: 0;
+  transition: transform 180ms var(--ease-out), color 140ms ease;
+}
+
+.person-settlement-head:hover .ps-chevron {
+  color: var(--ink-secondary);
+}
+
+.ps-chevron.open {
+  transform: rotate(180deg);
+  color: var(--ink-secondary);
+}
+
+.ps-tap-hint {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  margin-right: 4px;
+}
+
+.ps-tap-ripple {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--brand-forest);
+  opacity: 0;
+  animation: psTapRipple 2.2s ease-out infinite;
+}
+
+[data-theme='dark'] .ps-tap-ripple {
+  border-color: var(--brand-petal);
+}
+
+.ps-tap-finger {
+  position: relative;
+  z-index: 2;
+  color: var(--ink);
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.22));
+  transform-origin: 9px 4px;
+  animation: psTapFinger 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes psTapFinger {
+  0% {
+    opacity: 0;
+    transform: translate(8px, 6px) scale(1);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  34% {
+    opacity: 1;
+    transform: translate(0, 2px) scale(0.84);
+  }
+  52% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: translate(6px, 5px) scale(1);
+  }
+}
+
+@keyframes psTapRipple {
+  0%,
+  26% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  36% {
+    opacity: 0.75;
+    transform: scale(0.8);
+  }
+  65%,
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ps-tap-hint {
+    display: none;
+  }
+}
+
+/* Clean 'You paid' + 'Edit' summary row inside Forest Green footer */
+.slip-paid-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 0 4px;
+  cursor: pointer;
+}
+
+.slip-paid-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.slip-paid-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #cde0d5;
+}
+
+.slip-paid-orig {
+  font-size: 11.5px;
+  color: #93b5a2;
+  text-decoration: line-through;
+  text-decoration-color: var(--brand-petal);
+}
+
+.slip-paid-amount-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.slip-paid-value {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+  color: #fff9ed;
+}
+
+.slip-paid-value .paid-hero-currency {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--brand-petal);
+}
+
+.slip-paid-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #f0f7f2;
+  font-size: 12.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.slip-paid-summary:hover .slip-paid-edit-btn {
+  background: rgba(255, 255, 255, 0.17);
+  border-color: rgba(255, 255, 255, 0.4);
+  color: #ffffff;
+}
+
+.slip-paid-summary:active .slip-paid-edit-btn {
+  transform: scale(0.96);
+}
+
+/* Native dialog wrapper for PaidAmountStep editor */
+dialog.app-dialog.paid-editor-dialog {
+  max-width: 440px;
+  padding: 0;
+  background: var(--paper);
+}
+
+dialog.app-dialog.paid-editor-dialog .paid-step {
+  margin: 0;
+  max-width: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  min-height: auto;
 }

@@ -251,7 +251,7 @@ export default function DeckView({
   const [showTipStep, setShowTipStep] = useState<boolean>(false);
   const [tipCardDraft, setTipCardDraft] = useState<string>('');
   const [tipDragX, setTipDragX] = useState<number>(0);
-  const [tipFlyDir, setTipFlyDir] = useState<'next' | null>(null);
+  const [tipFlyDir, setTipFlyDir] = useState<'next' | 'prev' | null>(null);
   const tipDragRef = useRef<{
     x: number;
     y: number;
@@ -358,7 +358,7 @@ export default function DeckView({
           setTipCardDraft('');
           setShowTipStep(true);
         } else if (!paidConfigured) {
-          const initial = billTotal > 0 ? billTotal : paidAmount;
+          const initial = paidAmount > 0 ? paidAmount : billTotal;
           setPaidStepDraft(initial > 0 ? String(Math.round(initial)) : '');
           setShowPaidStep(true);
         } else {
@@ -672,6 +672,82 @@ export default function DeckView({
     setIsEditingDish(false);
   };
 
+  // Global keyboard arrow navigation for desktop (works on dish cards & tip card)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (showPaidStep || showAllItems || isEditingDish) return;
+      if (showTipStep) {
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          setShowTipStep(false);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          const parsed = parseFloat(tipCardDraft);
+          const valid = Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed * 100) / 100 : 0;
+          if (!tipFlyDir) {
+            setTipDragX(0);
+            setTipFlyDir('next');
+            setTimeout(() => {
+              if (valid > 0) {
+                onAddItem('Tip', valid);
+                setCurrentIdx(items.length);
+              }
+              setShowTipStep(false);
+              setTipDragX(0);
+              setTipFlyDir(null);
+              const isDesktop =
+                typeof window !== 'undefined' && window.innerWidth >= 900;
+              if (isDesktop) {
+                if (valid > 0) {
+                  onNotify(`Added ${formatINR(valid, 0)} tip — split updated`);
+                }
+                onFinishDeck();
+                return;
+              }
+              if (!paidConfigured || valid > 0) {
+                const base = paidAmount > 0 ? paidAmount : billTotal;
+                const nextTotal = base + valid;
+                setPaidStepDraft(nextTotal > 0 ? String(Math.round(nextTotal)) : '');
+                setShowPaidStep(true);
+              } else {
+                onFinishDeck();
+              }
+            }, 220);
+          }
+        }
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        goNext();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goPrev();
+      } else if (e.key >= '1' && e.key <= '9' && currentItem) {
+        const personIdx = parseInt(e.key, 10) - 1;
+        const targetPerson = people[personIdx];
+        if (targetPerson) {
+          e.preventDefault();
+          handleTogglePerson(targetPerson.id);
+        }
+      } else if ((e.key === '0' || e.key === 'a' || e.key === 'A') && currentItem) {
+        e.preventDefault();
+        handleEveryone();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   if (showTipStep) {
     const parsedTip = parseFloat(tipCardDraft);
     const validTip =
@@ -684,12 +760,22 @@ export default function DeckView({
     const proceedAfterTip = (tipToAdd: number) => {
       if (tipToAdd > 0) {
         onAddItem('Tip', tipToAdd);
+        setCurrentIdx(items.length);
       }
       setShowTipStep(false);
       setTipDragX(0);
       setTipFlyDir(null);
+      const isDesktop =
+        typeof window !== 'undefined' && window.innerWidth >= 900;
+      if (isDesktop) {
+        if (tipToAdd > 0) {
+          onNotify(`Added ${formatINR(tipToAdd, 0)} tip — split updated`);
+        }
+        onFinishDeck();
+        return;
+      }
       if (!paidConfigured || tipToAdd > 0) {
-        const base = paidConfigured && paidAmount > 0 ? paidAmount : billTotal;
+        const base = paidAmount > 0 ? paidAmount : billTotal;
         const nextTotal = base + tipToAdd;
         setPaidStepDraft(nextTotal > 0 ? String(Math.round(nextTotal)) : '');
         setShowPaidStep(true);
@@ -715,7 +801,7 @@ export default function DeckView({
         y: e.clientY,
         pointerId: e.pointerId,
         locked: false,
-        startTime: performance.now(),
+        startTime: Date.now(),
         dx: 0,
       };
       tipSuppressClickRef.current = false;
@@ -735,6 +821,11 @@ export default function DeckView({
         if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
           start.locked = true;
           tipSuppressClickRef.current = true;
+          try {
+            (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+          } catch {
+            // ignore
+          }
         } else {
           return;
         }
@@ -744,11 +835,21 @@ export default function DeckView({
       setTipDragX(dx);
     };
 
+    const swipeTipBack = () => {
+      if (tipFlyDir) return;
+      setTipDragX(0);
+      setTipFlyDir('prev');
+      setTimeout(() => {
+        setShowTipStep(false);
+        setTipFlyDir(null);
+      }, 200);
+    };
+
     const onTipPointerUp = () => {
       const start = tipDragRef.current;
       if (!start) return;
       const dx = start.dx;
-      const elapsed = Math.max(1, performance.now() - start.startTime);
+      const elapsed = Math.max(16, Date.now() - start.startTime);
       const velocity = Math.abs(dx) / elapsed;
       const wasLocked = start.locked;
       tipDragRef.current = null;
@@ -759,24 +860,20 @@ export default function DeckView({
         }, 60);
       }
 
-      if (wasLocked && (dx > 68 || (dx > 34 && velocity > 0.35))) {
+      const isRightSwipe = dx > 58 || (dx > 30 && velocity > 0.32);
+      const isLeftSwipe = dx < -58 || (dx < -30 && velocity > 0.32);
+
+      if (wasLocked && isRightSwipe) {
         swipeTipForward();
-      } else if (wasLocked && (dx < -68 || (dx < -34 && velocity > 0.35))) {
-        setTipDragX(0);
-        setShowTipStep(false);
+      } else if (wasLocked && isLeftSwipe) {
+        swipeTipBack();
       } else {
         setTipDragX(0);
       }
     };
 
     return (
-      <form
-        className="deck-embedded"
-        onSubmit={(e) => {
-          e.preventDefault();
-          swipeTipForward();
-        }}
-      >
+      <div className="deck-embedded">
         <div className="deck-progress-bar-wrap">
           <div className="deck-progress-meta">
             <span>
@@ -801,7 +898,13 @@ export default function DeckView({
           <div
             className={`deck-card deck-ticket-card deck-tip-extra-card${
               tipDragX !== 0 ? ' dragging' : ''
-            }${tipFlyDir === 'next' ? ' fly-next-right' : ''}`}
+            }${
+              tipFlyDir === 'next'
+                ? ' fly-next-right'
+                : tipFlyDir === 'prev'
+                ? ' fly-prev'
+                : ''
+            }`}
             style={{
               transform:
                 tipFlyDir === 'next'
@@ -849,7 +952,7 @@ export default function DeckView({
               </div>
 
               <div className="deck-card-center">
-                <h2 className="deck-card-name">Leave a tip?</h2>
+                <h2 className="deck-card-name">Tip</h2>
                 <label className="deck-tip-amount-box" htmlFor="deckExtraTipInput">
                   <span className="deck-tip-rupee mono">₹</span>
                   <input
@@ -869,8 +972,8 @@ export default function DeckView({
                 </label>
                 <p className="deck-tip-sub-note">
                   {validTip > 0
-                    ? `Split equally among ${people.length} people · ${formatINR(perPersonTip, 0)} each`
-                    : 'Optional — skip if already included or leaving cash.'}
+                    ? `${formatINR(perPersonTip, 0)} each · swipe right to continue`
+                    : 'Optional · swipe right to skip'}
                 </p>
               </div>
             </div>
@@ -915,21 +1018,22 @@ export default function DeckView({
             type="button"
             className="deck-back-btn"
             disabled={Boolean(tipFlyDir)}
-            onClick={() => setShowTipStep(false)}
+            onClick={swipeTipBack}
           >
             Back
           </button>
           <button
-            type="submit"
+            type="button"
             className="deck-next-btn"
             disabled={Boolean(tipFlyDir)}
+            onClick={swipeTipForward}
           >
             {validTip > 0
               ? `Add ${formatINR(validTip, 0)} tip`
               : 'Skip tip'}
           </button>
         </div>
-      </form>
+      </div>
     );
   }
 
@@ -1142,39 +1246,60 @@ export default function DeckView({
                   ...activeIds.filter((id) => !rawOrder.includes(id)),
                 ];
                 const totalNext = orderedNext.length;
-                return orderedNext.map((pid, orderIdx) => {
-                  const idx = people.findIndex((x) => x.id === pid);
-                  const p = people[idx];
-                  if (!p) return null;
-                  const origin = getTileOrigin(idx, people.length);
-                  const radius =
-                    orderIdx === 0
-                      ? '145%'
-                      : totalNext === 2
-                      ? '56%'
-                      : totalNext === 3
-                      ? '46%'
-                      : totalNext === 4
-                      ? '40%'
-                      : '34%';
-                  return (
-                    <span
-                      key={p.id}
-                      className="deck-ink-drop active static"
-                      style={
-                        {
-                          '--ink-color': p.color,
-                          '--ink-wash': washForColor(p.color),
-                          '--ink-dark-wash': darkWashForColor(p.color),
-                          '--ink-ox': origin.x,
-                          '--ink-oy': origin.y,
-                          '--ink-radius': radius,
-                          zIndex: orderIdx + 1,
-                        } as React.CSSProperties
-                      }
-                    />
-                  );
-                });
+                const zMap = layerZByItem[nextItem.id] ?? {};
+                const firstColor =
+                  people.find((p) => p.id === orderedNext[0])?.color ??
+                  nextActivePeople[0]?.color;
+                const lastColor =
+                  people.find((p) => p.id === orderedNext[orderedNext.length - 1])?.color ??
+                  nextActivePeople[nextActivePeople.length - 1]?.color;
+                return (
+                  <>
+                    {orderedNext.map((pid, orderIdx) => {
+                      const idx = people.findIndex((x) => x.id === pid);
+                      const p = people[idx];
+                      if (!p) return null;
+                      const origin = getTileOrigin(idx, people.length);
+                      const radius =
+                        orderIdx === 0
+                          ? '145%'
+                          : totalNext === 2
+                          ? '56%'
+                          : totalNext === 3
+                          ? '46%'
+                          : totalNext === 4
+                          ? '40%'
+                          : '34%';
+                      return (
+                        <span
+                          key={p.id}
+                          className={`deck-ink-drop active static${
+                            orderIdx === 0 ? ' primary' : ''
+                          }`}
+                          style={
+                            {
+                              '--ink-color': p.color,
+                              '--ink-wash': washForColor(p.color),
+                              '--ink-dark-wash': darkWashForColor(p.color),
+                              '--ink-ox': origin.x,
+                              '--ink-oy': origin.y,
+                              '--ink-radius': radius,
+                              zIndex: orderIdx === 0 ? 1 : zMap[p.id] ?? orderIdx + 2,
+                            } as React.CSSProperties
+                          }
+                        />
+                      );
+                    })}
+                    {firstColor && lastColor && (
+                      <span
+                        className="deck-disco-sweep"
+                        style={{
+                          background: `conic-gradient(from 0deg at 50% 30%, transparent 0deg, ${darkWashForColor(firstColor)} 28deg, transparent 62deg, ${darkWashForColor(lastColor)} 195deg, transparent 235deg)`,
+                        }}
+                      />
+                    )}
+                  </>
+                );
               })()}
             </div>
             <div className="deck-ticket-dish">
@@ -1292,6 +1417,63 @@ export default function DeckView({
           </div>
           );
         })()}
+
+        {/* Peeking Tip card behind the last dish so swiping flows into Tip in one go */}
+        {!nextItem &&
+          !items.some((it) => it.isTip || isLikelyTipItem(it.name)) && (
+            <div
+              className="deck-card deck-peek-next deck-ticket-card deck-tip-extra-card"
+              style={{
+                transform: `scale(${0.95 + swipePeekProgress * 0.05}) translateY(${
+                  10 - swipePeekProgress * 10
+                }px)`,
+                opacity: 0.55 + swipePeekProgress * 0.45,
+                transition:
+                  flyDir === 'next'
+                    ? 'transform 280ms var(--ease-out), opacity 240ms ease'
+                    : dragX === 0
+                    ? 'transform 200ms var(--ease-out), opacity 200ms ease'
+                    : 'none',
+              }}
+              aria-hidden="true"
+            >
+              <div className="deck-ticket-dish deck-tip-extra-top">
+                <div className="deck-card-top">
+                  <div className="deck-card-tags">
+                    <span className="deck-vat-pill tip">
+                      <span>TIP · SPLIT EQUALLY</span>
+                    </span>
+                  </div>
+                </div>
+                <div className="deck-card-center">
+                  <h2 className="deck-card-name">Tip</h2>
+                  <div className="deck-tip-amount-box">
+                    <span className="deck-tip-rupee mono">₹</span>
+                    <span className="deck-tip-amount-input mono">0</span>
+                  </div>
+                </div>
+              </div>
+              <div className="deck-ticket-pad deck-tip-extra-pad">
+                <div className="deck-pad-head">
+                  <span className="deck-pad-label">Quick pick</span>
+                </div>
+                <div className="deck-tip-preset-grid">
+                  <span className="deck-tip-preset-btn active">
+                    <span className="deck-tip-preset-pct">No tip</span>
+                    <span className="deck-tip-preset-amt mono">₹0</span>
+                  </span>
+                  {[5, 10, 15].map((pct) => (
+                    <span key={pct} className="deck-tip-preset-btn">
+                      <span className="deck-tip-preset-pct">{pct}%</span>
+                      <span className="deck-tip-preset-amt mono">
+                        {formatINR(Math.max(10, Math.round((billTotal * pct) / 100)), 0)}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
 
         <div
           ref={activeCardRef}
@@ -1660,9 +1842,11 @@ export default function DeckView({
                     <button
                       type="button"
                       className={`deck-everyone-btn${allSelected ? ' active' : ''}`}
+                      title="Toggle Everyone (Key 0 or A)"
                       onClick={handleEveryone}
                     >
                       {allSelected && <CheckIcon size={12} />}
+                      <kbd className="kbd-num-badge mono" aria-hidden="true">0</kbd>
                       <span>Everyone</span>
                     </button>
                   </div>
@@ -1764,6 +1948,11 @@ export default function DeckView({
                     onClick={() => handleTogglePerson(p.id)}
                   >
                     <span className="deck-person-left">
+                      {idx < 9 && (
+                        <kbd className="kbd-num-badge mono" aria-hidden="true">
+                          {idx + 1}
+                        </kbd>
+                      )}
                       <span className="deck-person-name">{p.name}</span>
                     </span>
 
@@ -1871,38 +2060,69 @@ export default function DeckView({
             }}
           >
             <div className="deck-ink-canvas" aria-hidden="true">
-              {prevActivePeople.map((p, orderIdx) => {
-                const idx = people.findIndex((x) => x.id === p.id);
-                const origin = getTileOrigin(Math.max(0, idx), people.length);
-                const totalActive = prevActivePeople.length;
-                const radius =
-                  orderIdx === 0
-                    ? '145%'
-                    : totalActive === 2
-                    ? '56%'
-                    : totalActive === 3
-                    ? '46%'
-                    : totalActive === 4
-                    ? '40%'
-                    : '34%';
+              {(() => {
+                const rawOrder = pickOrderByItem[prevItem.id] ?? [];
+                const activeIds = prevActivePeople.map((p) => p.id);
+                const orderedPrev = [
+                  ...rawOrder.filter((id) => activeIds.includes(id)),
+                  ...activeIds.filter((id) => !rawOrder.includes(id)),
+                ];
+                const totalPrev = orderedPrev.length;
+                const zMap = layerZByItem[prevItem.id] ?? {};
+                const firstColor =
+                  people.find((p) => p.id === orderedPrev[0])?.color ??
+                  prevActivePeople[0]?.color;
+                const lastColor =
+                  people.find((p) => p.id === orderedPrev[orderedPrev.length - 1])?.color ??
+                  prevActivePeople[prevActivePeople.length - 1]?.color;
                 return (
-                  <span
-                    key={p.id}
-                    className="deck-ink-drop active static"
-                    style={
-                      {
-                        '--ink-color': p.color,
-                        '--ink-wash': washForColor(p.color),
-                        '--ink-dark-wash': darkWashForColor(p.color),
-                        '--ink-ox': origin.x,
-                        '--ink-oy': origin.y,
-                        '--ink-radius': radius,
-                        zIndex: orderIdx + 1,
-                      } as React.CSSProperties
-                    }
-                  />
+                  <>
+                    {orderedPrev.map((pid, orderIdx) => {
+                      const idx = people.findIndex((x) => x.id === pid);
+                      const p = people[idx];
+                      if (!p) return null;
+                      const origin = getTileOrigin(idx, people.length);
+                      const radius =
+                        orderIdx === 0
+                          ? '145%'
+                          : totalPrev === 2
+                          ? '56%'
+                          : totalPrev === 3
+                          ? '46%'
+                          : totalPrev === 4
+                          ? '40%'
+                          : '34%';
+                      return (
+                        <span
+                          key={p.id}
+                          className={`deck-ink-drop active static${
+                            orderIdx === 0 ? ' primary' : ''
+                          }`}
+                          style={
+                            {
+                              '--ink-color': p.color,
+                              '--ink-wash': washForColor(p.color),
+                              '--ink-dark-wash': darkWashForColor(p.color),
+                              '--ink-ox': origin.x,
+                              '--ink-oy': origin.y,
+                              '--ink-radius': radius,
+                              zIndex: orderIdx === 0 ? 1 : zMap[p.id] ?? orderIdx + 2,
+                            } as React.CSSProperties
+                          }
+                        />
+                      );
+                    })}
+                    {firstColor && lastColor && (
+                      <span
+                        className="deck-disco-sweep"
+                        style={{
+                          background: `conic-gradient(from 0deg at 50% 30%, transparent 0deg, ${darkWashForColor(firstColor)} 28deg, transparent 62deg, ${darkWashForColor(lastColor)} 195deg, transparent 235deg)`,
+                        }}
+                      />
+                    )}
+                  </>
                 );
-              })}
+              })()}
             </div>
             <div className="deck-ticket-dish">
               <div className="deck-card-top">

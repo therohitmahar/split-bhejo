@@ -148,7 +148,6 @@ export default function LandingDemo() {
         {/* 5 pre-selected fast-forward cards (rendered bottom-to-top so ff1 is right behind Card 1) */}
         {[...FAST_CARDS].reverse().map((card, revIdx) => {
           const idx = FAST_CARDS.length - 1 - revIdx; // 0..4
-          const isAlc = card.badgeType === 'alc';
           return (
             <div
               key={card.id}
@@ -165,7 +164,7 @@ export default function LandingDemo() {
                   return (
                     <span
                       key={name}
-                      className={`exp-ff-chip${isOn ? (isAlc ? ' on alc' : ' on') : ''}`}
+                      className={`exp-ff-chip${isOn ? ' on' : ''}`}
                     >
                       {name}
                     </span>

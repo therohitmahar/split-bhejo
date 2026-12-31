@@ -19,6 +19,7 @@ import {
 import { scanReceiptPhotos } from '@/lib/ocr-client';
 import BrandMark from '@/components/BrandMark';
 import DeckView from '@/components/DeckView';
+import PaidAmountStep from '@/components/PaidAmountStep';
 import LandingDemo from '@/components/LandingDemo';
 import AnimatedINR from '@/components/AnimatedINR';
 import { playPaperTearSound } from '@/lib/sound';
@@ -148,15 +149,19 @@ export default function BillSplitter() {
   const [editingNameDraft, setEditingNameDraft] = useState<string>('');
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [editingItemDraft, setEditingItemDraft] = useState<string>('');
+  const [focusedListItemId, setFocusedListItemId] = useState<string | null>(null);
   const [mobileView, setMobileView] = useState<'bill' | 'split'>('bill');
   const [billMode, setBillMode] = useState<'deck' | 'list'>('deck');
   const [forceLanding, setForceLanding] = useState<boolean>(false);
   const [expandedPeople, setExpandedPeople] = useState<Set<string>>(new Set());
+  const [hasExpandedPersonOnce, setHasExpandedPersonOnce] = useState<boolean>(false);
   const [savedSplits, setSavedSplits] = useState<SavedSplit[]>([]);
   const [currentSplitId, setCurrentSplitId] = useState<string>(() => createSplitId());
   const [paidConfigured, setPaidConfigured] = useState<boolean>(false);
   const [billVerification, setBillVerification] = useState<BillVerification | null>(null);
   const [showTaxBreakdown, setShowTaxBreakdown] = useState<boolean>(false);
+  const [taxDrawerDragY, setTaxDrawerDragY] = useState<number>(0);
+  const taxDrawerStartYRef = useRef<number | null>(null);
   const [historyOpen, setHistoryOpen] = useState<boolean>(false);
   const [hydrated, setHydrated] = useState<boolean>(false);
   const [manualMode, setManualMode] = useState<boolean>(false);
@@ -174,6 +179,9 @@ export default function BillSplitter() {
   const uploadedFilesRef = useRef<File[]>([]);
   const scanRunIdRef = useRef<number>(0);
   const [lightboxPhoto, setLightboxPhoto] = useState<UploadedPhoto | null>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState<boolean>(false);
+  const [editPaidOpen, setEditPaidOpen] = useState<boolean>(false);
+  const [editPaidDraft, setEditPaidDraft] = useState<string>('');
   const [scanError, setScanError] = useState<string | null>(null);
   const [printedSubtotalCheck, setPrintedSubtotalCheck] = useState<number | null>(null);
   const [scanModalState, setScanModalState] = useState<{
@@ -371,6 +379,8 @@ export default function BillSplitter() {
   const modalNameInputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const scanDialogRef = useRef<HTMLDialogElement | null>(null);
   const lightboxDialogRef = useRef<HTMLDialogElement | null>(null);
+  const shortcutsDialogRef = useRef<HTMLDialogElement | null>(null);
+  const paidEditorDialogRef = useRef<HTMLDialogElement | null>(null);
   const historyDialogRef = useRef<HTMLDialogElement | null>(null);
   const idCounterRef = useRef<number>(100);
   const uid = (prefix: string) => `${prefix}${++idCounterRef.current}`;
@@ -576,6 +586,53 @@ export default function BillSplitter() {
 
   // Sync native <dialog> open/close for Photo Lightbox
   useEffect(() => {
+    const dlg = paidEditorDialogRef.current;
+    if (!dlg) return;
+    if (editPaidOpen && !dlg.open) dlg.showModal();
+    if (!editPaidOpen && dlg.open) dlg.close();
+  }, [editPaidOpen]);
+
+  useEffect(() => {
+    const dlg = shortcutsDialogRef.current;
+    if (!dlg) return;
+    if (shortcutsOpen && !dlg.open) dlg.showModal();
+    if (!shortcutsOpen && dlg.open) dlg.close();
+  }, [shortcutsOpen]);
+
+  // Close tax breakdown drawer on Esc
+  useEffect(() => {
+    if (!showTaxBreakdown) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowTaxBreakdown(false);
+        setTaxDrawerDragY(0);
+      }
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [showTaxBreakdown]);
+
+  // Global '?' shortcut to toggle personalized keyboard shortcuts guide on desktop
+  useEffect(() => {
+    const onHelpKey = (e: KeyboardEvent) => {
+      if (e.key !== '?') return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      setShortcutsOpen((prev) => !prev);
+    };
+    window.addEventListener('keydown', onHelpKey);
+    return () => window.removeEventListener('keydown', onHelpKey);
+  }, []);
+
+  useEffect(() => {
     const dlg = lightboxDialogRef.current;
     if (!dlg) return;
     if (lightboxPhoto && !dlg.open) dlg.showModal();
@@ -607,6 +664,30 @@ export default function BillSplitter() {
       }
     }, 7000);
   };
+
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const files = Array.from(e.clipboardData?.files ?? []).filter((f) =>
+        f.type.startsWith('image/')
+      );
+      if (files.length > 0) {
+        e.preventDefault();
+        handleImageFiles(files);
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items.length]);
 
   useEffect(() => {
     onboardRef.current.done = localStorage.getItem(ONBOARD_KEY) === '1';
@@ -1173,6 +1254,82 @@ export default function BillSplitter() {
       : '';
 
   const isLanding = forceLanding || (items.length === 0 && !manualMode && !scanError);
+
+  // Keyboard shortcuts in Desktop List mode: 1-9 toggle people, 0/A toggle Everyone, Up/Down move rows
+  useEffect(() => {
+    if (isLanding || billMode !== 'list' || items.length === 0) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (document.querySelector('dialog[open]') || lightboxPhoto) return;
+
+      const list = visibleItems.length > 0 ? visibleItems : items;
+      if (list.length === 0) return;
+
+      const currentIdx = Math.max(
+        0,
+        list.findIndex((it) => it.id === focusedListItemId)
+      );
+      const activeItem = list[currentIdx] ?? list[0];
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        const next = list[Math.min(list.length - 1, currentIdx + 1)];
+        if (next) setFocusedListItemId(next.id);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prev = list[Math.max(0, currentIdx - 1)];
+        if (prev) setFocusedListItemId(prev.id);
+      } else if (e.key >= '1' && e.key <= '9' && activeItem) {
+        const p = people[parseInt(e.key, 10) - 1];
+        if (p) {
+          e.preventDefault();
+          setFocusedListItemId(activeItem.id);
+          markBillInteraction();
+          setItems((prev) =>
+            prev.map((it) => {
+              if (it.id !== activeItem.id) return it;
+              const nextShares = { ...it.shares };
+              if (nextShares[p.id] > 0) delete nextShares[p.id];
+              else nextShares[p.id] = 1;
+              return { ...it, shares: nextShares };
+            })
+          );
+        }
+      } else if ((e.key === '0' || e.key === 'a' || e.key === 'A') && activeItem) {
+        e.preventDefault();
+        setFocusedListItemId(activeItem.id);
+        markBillInteraction();
+        setItems((prev) =>
+          prev.map((it) => {
+            if (it.id !== activeItem.id) return it;
+            const allOn = people.every((p) => (it.shares[p.id] || 0) > 0);
+            const nextShares: Record<string, number> = {};
+            if (!allOn) people.forEach((p) => (nextShares[p.id] = 1));
+            return { ...it, shares: nextShares };
+          })
+        );
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    isLanding,
+    billMode,
+    items,
+    visibleItems,
+    focusedListItemId,
+    people,
+    lightboxPhoto,
+  ]);
   const isMobileAppLocked =
     !isLanding &&
     items.length > 0 &&
@@ -1256,6 +1413,15 @@ export default function BillSplitter() {
               <span className="nav-badge mono">{savedSplits.length}</span>
             </button>
           )}
+          <button
+            type="button"
+            className="nav-icon-btn desktop-kbd-trigger mono"
+            aria-label="Keyboard shortcuts (?)"
+            title="Keyboard shortcuts (?)"
+            onClick={() => setShortcutsOpen(true)}
+          >
+            ?
+          </button>
           <button
             ref={themeBtnRef}
             type="button"
@@ -1358,100 +1524,195 @@ export default function BillSplitter() {
             </div>
           )}
 
-          {/* Minimalist Forest & Petal Single-Card Ticket Landing */}
-          <div className="landing-receipt-shell landing-min-shell">
-            <ReceiptZigZag />
-            <section className="landing-min-card landing-min-ticket" aria-label="Start splitting a bill">
-              <div className="landing-min-head">
-                <h1 className="landing-min-title">
-                  Snap the bill.{' '}
-                  <span className="landing-petal-accent" style={{ whiteSpace: 'nowrap' }}>
-                    Send the split.
-                  </span>
+          <div className="landing-web-grid">
+            {/* Desktop / Web Left Column: Editorial Hero + Drag/Drop/Paste Upload */}
+            <div className="landing-web-left">
+              <div className="landing-web-copy">
+                <h1 className="landing-web-title">
+                  Snap the bill.
+                  <br />
+                  <span className="landing-web-accent">Send the split.</span>
                 </h1>
-                <p className="landing-min-sub">
+                <p className="landing-web-sub">
                   Assign dishes, isolate alcohol VAT, scale app discounts, and share on WhatsApp.
                 </p>
               </div>
 
-              <div className="landing-min-body">
-                <LandingDemo />
-
-                <div className="landing-cta-row">
-                  <button
-                    type="button"
-                    className="landing-petal-btn"
-                    onClick={() => fileInputRef.current?.click()}
+              <div
+                className="landing-web-dropzone"
+                onClick={() => fileInputRef.current?.click()}
+                role="button"
+                tabIndex={0}
+                aria-label="Upload or drop a bill photo"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
+              >
+                <span className="landing-petal-btn landing-web-upload-btn">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
                   >
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.1"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                      <polyline points="17 8 12 3 7 8" />
-                      <line x1="12" y1="3" x2="12" y2="15" />
-                    </svg>
-                    Upload bill photo
-                  </button>
-                  <button
-                    type="button"
-                    className="landing-camera-btn"
-                    aria-label="Open camera to snap bill"
-                    title="Snap photo"
-                    onClick={() => cameraInputRef.current?.click()}
-                  >
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
-                      <circle cx="12" cy="13" r="3.5" />
-                    </svg>
-                    <span>Snap</span>
-                  </button>
-                </div>
-
-                <div className="landing-secondary-actions">
-                  <button
-                    type="button"
-                    className="landing-demo-btn"
-                    onClick={loadFriendsDemo}
-                  >
-                    Try demo
-                  </button>
-                  <button
-                    type="button"
-                    className="landing-manual-pill"
-                    onClick={() => {
-                      if (items.length > 0) saveCurrentSplit(true);
-                      setCurrentSplitId(createSplitId());
-                      setPeople(DEFAULT_PEOPLE.map((p) => ({ ...p })));
-                      setItems([]);
-                      setPaidAmount(0);
-                      setManualMode(true);
-                      navigateToPage('deck');
-                    }}
-                  >
-                    Enter manually
-                  </button>
-                </div>
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                  </svg>
+                  Upload bill photo
+                </span>
+                <span className="landing-web-drop-hint mono">
+                  Drop a receipt here or press <kbd>⌘V</kbd> to paste
+                </span>
               </div>
-            </section>
-            <ReceiptZigZag flip />
+
+              <div className="landing-web-secondary">
+                <button
+                  type="button"
+                  className="landing-demo-btn"
+                  onClick={loadFriendsDemo}
+                >
+                  Try demo bill
+                </button>
+                <button
+                  type="button"
+                  className="landing-manual-pill"
+                  onClick={() => {
+                    if (items.length > 0) saveCurrentSplit(true);
+                    setCurrentSplitId(createSplitId());
+                    setPeople(DEFAULT_PEOPLE.map((p) => ({ ...p })));
+                    setItems([]);
+                    setPaidAmount(0);
+                    setManualMode(true);
+                    navigateToPage('deck');
+                  }}
+                >
+                  Enter manually
+                </button>
+              </div>
+
+              <p className="landing-web-kbd-hint mono">
+                Use ← → arrow keys to flip dishes · Works with screenshots &amp; photos
+              </p>
+            </div>
+
+            {/* Minimalist Forest & Petal 80mm Thermal Receipt Ticket (Right col on web, full card on mobile) */}
+            <div className="landing-receipt-shell landing-min-shell">
+              <ReceiptZigZag />
+              <section className="landing-min-card landing-min-ticket" aria-label="Start splitting a bill">
+                {/* Desktop-only authentic 80mm thermal receipt header */}
+                <div className="landing-web-receipt-head mono" aria-hidden="true">
+                  <span>SPLIT BHEJO · POS SLIP</span>
+                  <span>6 GUESTS</span>
+                </div>
+
+                {/* Mobile-only Forest hero header */}
+                <div className="landing-min-head">
+                  <h1 className="landing-min-title">
+                    Snap the bill.{' '}
+                    <span className="landing-petal-accent" style={{ whiteSpace: 'nowrap' }}>
+                      Send the split.
+                    </span>
+                  </h1>
+                  <p className="landing-min-sub">
+                    Assign dishes, isolate alcohol VAT, scale app discounts, and share on WhatsApp.
+                  </p>
+                </div>
+
+                <div className="landing-min-body">
+                  <LandingDemo />
+
+                  {/* Desktop-only receipt footer meta */}
+                  <div className="landing-web-receipt-foot mono" aria-hidden="true">
+                    <span>5% GST · 10% VAT ISOLATED</span>
+                    <span>TAP TO PAUSE</span>
+                  </div>
+
+                  {/* Mobile-only CTAs inside ticket */}
+                  <div className="landing-cta-row">
+                    <button
+                      type="button"
+                      className="landing-petal-btn"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.1"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1="12" y1="3" x2="12" y2="15" />
+                      </svg>
+                      Upload bill photo
+                    </button>
+                    <button
+                      type="button"
+                      className="landing-camera-btn"
+                      aria-label="Open camera to snap bill"
+                      title="Snap photo"
+                      onClick={() => cameraInputRef.current?.click()}
+                    >
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3Z" />
+                        <circle cx="12" cy="13" r="3.5" />
+                      </svg>
+                      <span>Snap</span>
+                    </button>
+                  </div>
+
+                  <div className="landing-secondary-actions">
+                    <button
+                      type="button"
+                      className="landing-demo-btn"
+                      onClick={loadFriendsDemo}
+                    >
+                      Try demo
+                    </button>
+                    <button
+                      type="button"
+                      className="landing-manual-pill"
+                      onClick={() => {
+                        if (items.length > 0) saveCurrentSplit(true);
+                        setCurrentSplitId(createSplitId());
+                        setPeople(DEFAULT_PEOPLE.map((p) => ({ ...p })));
+                        setItems([]);
+                        setPaidAmount(0);
+                        setManualMode(true);
+                        navigateToPage('deck');
+                      }}
+                    >
+                      Enter manually
+                    </button>
+                  </div>
+                </div>
+              </section>
+              <ReceiptZigZag flip />
+            </div>
           </div>
         </main>
       ) : (
@@ -1561,25 +1822,28 @@ export default function BillSplitter() {
                 {formatINR(calc.subtotalAll, 0)}
               </p>
             </div>
-            {uploadedPhotos.length === 0 && items.length === 0 && (
+            <div className="receipt-header-actions">
               <button
                 type="button"
-                className="btn-ghost"
-                style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}
+                className="btn-upload-compact"
                 onClick={() => fileInputRef.current?.click()}
               >
-                Upload photo
+                {uploadedPhotos.length > 0 ? '+ Add photo' : 'Upload photo'}
               </button>
-            )}
+            </div>
           </div>
 
-          {printedSubtotalCheck !== null &&
-            items.length > 0 &&
-            Math.abs(calc.subtotalAll - printedSubtotalCheck) > 2 && (
+          {(() => {
+            if (printedSubtotalCheck === null || items.length === 0) return null;
+            const nonTipSubtotal = items
+              .filter((it) => !it.isTip && !isLikelyTipItem(it.name))
+              .reduce((sum, it) => sum + (Number(it.price) || 0), 0);
+            if (Math.abs(nonTipSubtotal - printedSubtotalCheck) <= 2) return null;
+            return (
               <div className="scan-error-banner" role="status">
                 <span>
                   Receipt subtotal is {formatINR(printedSubtotalCheck, 0)}, items add up
-                  to {formatINR(calc.subtotalAll, 0)}. Check for missed lines or
+                  to {formatINR(nonTipSubtotal, 0)}. Check for missed lines or
                   quantities.
                 </span>
                 <button
@@ -1590,7 +1854,8 @@ export default function BillSplitter() {
                   Dismiss
                 </button>
               </div>
-            )}
+            );
+          })()}
 
           {billMode === 'deck' ? (
             <DeckView
@@ -1702,6 +1967,11 @@ export default function BillSplitter() {
                   people.forEach((p) => {
                     initialShares[p.id] = 1;
                   });
+                  if (price > 0) {
+                    setPaidAmount((prev) =>
+                      prev > 0 ? Math.round((prev + price) * 100) / 100 : prev
+                    );
+                  }
                 }
                 setItems((prev) => [
                   ...prev,
@@ -2094,9 +2364,13 @@ export default function BillSplitter() {
                         : hasActiveBrush
                         ? ' has-active-brush'
                         : ''
-                    }${dropTargetItemId === item.id ? ' drop-over' : ''}`}
+                    }${focusedListItemId === item.id ? ' kbd-focused' : ''}${
+                      dropTargetItemId === item.id ? ' drop-over' : ''
+                    }`}
                     draggable
+                    onMouseEnter={() => setFocusedListItemId(item.id)}
                     onClick={(e) => {
+                      setFocusedListItemId(item.id);
                       if ((e.target as HTMLElement).closest('input, button')) return;
                       toggleActiveBrushOnItem(item.id);
                     }}
@@ -2302,6 +2576,77 @@ export default function BillSplitter() {
                           })
                         )}
                       </div>
+                      {/* Desktop inline clickable person buttons (1-9 shortcuts + All) */}
+                      <div className="list-inline-people" role="group" aria-label={`Assign ${item.name}`}>
+                        <button
+                          type="button"
+                          className={`list-inline-btn all${
+                            people.length > 0 &&
+                            people.every((p) => (item.shares[p.id] || 0) > 0)
+                              ? ' active'
+                              : ''
+                          }`}
+                          title="Toggle Everyone (Key 0 or A)"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setFocusedListItemId(item.id);
+                            markBillInteraction();
+                            setItems((prev) =>
+                              prev.map((it) => {
+                                if (it.id !== item.id) return it;
+                                const allOn = people.every(
+                                  (p) => (it.shares[p.id] || 0) > 0
+                                );
+                                const nextShares: Record<string, number> = {};
+                                if (!allOn) people.forEach((p) => (nextShares[p.id] = 1));
+                                return { ...it, shares: nextShares };
+                              })
+                            );
+                          }}
+                        >
+                          All
+                        </button>
+                        {people.map((p, pIdx) => {
+                          const qty = item.shares[p.id] || 0;
+                          const isOn = qty > 0;
+                          return (
+                            <button
+                              key={p.id}
+                              type="button"
+                              className={`list-inline-btn${isOn ? ' active' : ''}`}
+                              style={
+                                {
+                                  '--p-c': p.color,
+                                  '--p-dc': darkColorForColor(p.color),
+                                } as React.CSSProperties
+                              }
+                              title={`Toggle ${p.name}${pIdx < 9 ? ` (Key ${pIdx + 1})` : ''}`}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setFocusedListItemId(item.id);
+                                markBillInteraction();
+                                setItems((prev) =>
+                                  prev.map((it) => {
+                                    if (it.id !== item.id) return it;
+                                    const nextShares = { ...it.shares };
+                                    if (nextShares[p.id] > 0) delete nextShares[p.id];
+                                    else nextShares[p.id] = 1;
+                                    return { ...it, shares: nextShares };
+                                  })
+                                );
+                              }}
+                            >
+                              {pIdx < 9 && (
+                                <kbd className="kbd-num-badge mono" aria-hidden="true">
+                                  {pIdx + 1}
+                                </kbd>
+                              )}
+                              <span>{p.name}</span>
+                              {qty > 1 && <span className="qty-tag">{qty}×</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
 
                     <div className="item-right">
@@ -2379,8 +2724,60 @@ export default function BillSplitter() {
             <button type="submit" className="btn-add-subtle">
               Add
             </button>
+            {items.length > 0 &&
+              !items.some((it) => it.isTip || isLikelyTipItem(it.name)) && (
+                <button
+                  type="button"
+                  className="btn-add-subtle"
+                  title="Add 10% tip split equally"
+                  onClick={() => {
+                    const suggested = Math.max(10, Math.round((billBasis * 10) / 100));
+                    const equalShares: Record<string, number> = {};
+                    people.forEach((p) => {
+                      equalShares[p.id] = 1;
+                    });
+                    setItems((prev) => [
+                      ...prev,
+                      {
+                        id: uid('i'),
+                        name: 'Tip',
+                        price: suggested,
+                        taxPct: 0,
+                        isAlcohol: false,
+                        isTip: true,
+                        shares: equalShares,
+                      },
+                    ]);
+                    markBillInteraction();
+                    showToast(`Added ${formatINR(suggested, 0)} tip (split equally)`);
+                  }}
+                >
+                  + Tip
+                </button>
+              )}
           </form>
             </>
+          )}
+
+          {items.length > 0 && (
+            <button
+              type="button"
+              className="desktop-shortcut-strip mono"
+              onClick={() => setShortcutsOpen(true)}
+            >
+              <span>
+                <kbd>1</kbd>–<kbd>{Math.min(9, people.length)}</kbd> person
+              </span>
+              <span>
+                <kbd>0</kbd> everyone
+              </span>
+              <span>
+                <kbd>←</kbd> <kbd>→</kbd> dish
+              </span>
+              <span className="desktop-shortcut-more">
+                <kbd>?</kbd> all shortcuts
+              </span>
+            </button>
           )}
         </section>
 
@@ -2390,16 +2787,34 @@ export default function BillSplitter() {
           aria-label="Final split summary"
         >
           <div className="slip-list-wrap">
-            <div className="slip-list-head">
-              <span>Who owes what</span>
-              <span>Tap to see items</span>
-            </div>
+            {unassignedCount > 0 && (
+              <div className="slip-warning slip-warning-top" role="status">
+                <span>
+                  {unassignedCount} {unassignedCount === 1 ? 'dish' : 'dishes'} (
+                  {formatINR(
+                    calc.unassignedItems.reduce((s, i) => s + (Number(i.price) || 0), 0)
+                  )}
+                  ) left to split
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigateToPage('deck');
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                >
+                  Split dishes
+                </button>
+              </div>
+            )}
 
             <div className={`settlement-list${isLargeGroup ? ' large-group' : ''}`}>
               {[...calc.results]
                 .sort((a, b) => b.final - a.final)
-                .map((r) => {
+                .map((r, rowIdx) => {
                 const isExpanded = expandedPeople.has(r.person.id);
+                const showTapHint =
+                  rowIdx === 0 && !hasExpandedPersonOnce && r.items.length > 0;
                 const hasDelta = Math.abs(r.diff) >= 0.5 && r.raw > 0;
                 const diffText =
                   r.raw <= 0
@@ -2419,12 +2834,19 @@ export default function BillSplitter() {
                   <div
                     key={r.person.id}
                     className={`person-settlement${isExpanded ? ' expanded' : ''}`}
+                    style={
+                      {
+                        '--ps-c': r.person.color,
+                        '--ps-dc': darkColorForColor(r.person.color),
+                      } as React.CSSProperties
+                    }
                   >
                     <button
                       type="button"
-                      className="person-settlement-head"
+                      className={`person-settlement-head${showTapHint ? ' has-tap-hint' : ''}`}
                       aria-expanded={isExpanded}
                       onClick={() => {
+                        setHasExpandedPersonOnce(true);
                         setExpandedPeople((prev) => {
                           const next = new Set(prev);
                           if (next.has(r.person.id)) next.delete(r.person.id);
@@ -2457,15 +2879,51 @@ export default function BillSplitter() {
                           </div>
                         </div>
                       </div>
-                      <div className="ps-right">
-                        <div className="ps-amount">
-                          <AnimatedINR value={r.final} decimals={decimals} />
-                        </div>
-                        {hasDelta && (
-                          <div className={`ps-delta${isSurcharge ? ' surcharge' : ''}`}>
-                            {diffText}
-                          </div>
+                      <div className="ps-right-wrap">
+                        {showTapHint && (
+                          <span className="ps-tap-hint" aria-hidden="true">
+                            <span className="ps-tap-ripple" />
+                            <svg
+                              className="ps-tap-finger"
+                              width="20"
+                              height="20"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                            >
+                              <path
+                                d="M9.5 11.5V5.75a1.25 1.25 0 0 1 2.5 0V10m0 0V8.75a1.25 1.25 0 0 1 2.5 0V10.5m0 0v-.75a1.25 1.25 0 0 1 2.5 0v1.25m0 0v-.25a1.25 1.25 0 0 1 2.5 0V14.5c0 3.59-2.46 6.5-5.75 6.5h-1.5c-2.2 0-3.85-1.15-4.95-2.9l-2.1-3.35a1.2 1.2 0 0 1 .4-1.66 1.2 1.2 0 0 1 1.62.35L9.5 15.5v-4Z"
+                                fill="currentColor"
+                                stroke="var(--paper)"
+                                strokeWidth="1.2"
+                                strokeLinejoin="round"
+                              />
+                            </svg>
+                          </span>
                         )}
+                        <div className="ps-right">
+                          <div className="ps-amount">
+                            <AnimatedINR value={r.final} decimals={decimals} />
+                          </div>
+                          {hasDelta && (
+                            <div className={`ps-delta${isSurcharge ? ' surcharge' : ''}`}>
+                              {diffText}
+                            </div>
+                          )}
+                        </div>
+                        <svg
+                          className={`ps-chevron${isExpanded ? ' open' : ''}`}
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <polyline points="6 9 12 15 18 9" />
+                        </svg>
                       </div>
                     </button>
 
@@ -2525,13 +2983,20 @@ export default function BillSplitter() {
                               <span className="mono">{formatINR(r.raw, 0)}</span>
                             </div>
                             {r.taxDetails.map((td) => (
-                              <div key={td.rate} className="ps-detail-sub">
+                              <div
+                                key={td.rate}
+                                className={`ps-detail-sub${td.rate > 5 ? ' ps-sub-vat' : ''}`}
+                              >
                                 <span>{td.label}</span>
                                 <span className="mono">+{formatINR(td.taxAmount, 2)}</span>
                               </div>
                             ))}
                             {Math.abs(r.diff) >= 0.5 && (
-                              <div className="ps-detail-sub">
+                              <div
+                                className={`ps-detail-sub${
+                                  r.diff < 0 ? ' ps-sub-discount' : ' ps-sub-surcharge'
+                                }`}
+                              >
                                 <span>
                                   {r.diff < 0 ? 'Discount share' : 'Extra / Service share'}
                                 </span>
@@ -2588,43 +3053,145 @@ export default function BillSplitter() {
                   return (
                     <div className={`bill-verify-box${showTaxBreakdown ? ' open' : ''}`}>
                       {showTaxBreakdown && (
-                        <div className="bill-verify-panel bill-verify-popover">
+                        <div
+                          className="bill-drawer-scrim"
+                          aria-hidden="true"
+                          onClick={() => {
+                            setShowTaxBreakdown(false);
+                            setTaxDrawerDragY(0);
+                          }}
+                        />
+                      )}
+                      <div
+                        className={`bill-drawer-mask${showTaxBreakdown ? ' open' : ''}`}
+                        aria-hidden={!showTaxBreakdown}
+                      >
+                        <div
+                          className={`bill-verify-panel bill-verify-popover${
+                            showTaxBreakdown ? ' open' : ''
+                          }${taxDrawerDragY > 0 ? ' dragging' : ''}`}
+                          style={
+                            taxDrawerDragY > 0
+                              ? { transform: `translateY(${taxDrawerDragY}px)` }
+                              : undefined
+                          }
+                          onPointerDown={(e) => {
+                            taxDrawerStartYRef.current = e.clientY;
+                          }}
+                          onPointerMove={(e) => {
+                            if (taxDrawerStartYRef.current === null) return;
+                            const dy = Math.max(0, e.clientY - taxDrawerStartYRef.current);
+                            if (dy > 4) setTaxDrawerDragY(dy);
+                          }}
+                          onPointerUp={() => {
+                            if (taxDrawerStartYRef.current === null) return;
+                            const dy = taxDrawerDragY;
+                            taxDrawerStartYRef.current = null;
+                            if (dy > 44) {
+                              setShowTaxBreakdown(false);
+                            }
+                            setTaxDrawerDragY(0);
+                          }}
+                          onPointerCancel={() => {
+                            taxDrawerStartYRef.current = null;
+                            setTaxDrawerDragY(0);
+                          }}
+                        >
                           <ReceiptZigZag />
                           <div className="bill-verify-popover-body">
-                          <div className="bill-verify-row">
-                            <span>Items subtotal ({items.length})</span>
-                            <span className="mono">{formatINR(calc.subtotalAll, 0)}</span>
-                          </div>
+                            <button
+                              type="button"
+                              className="bill-drawer-handle-btn"
+                              aria-label="Close bill and tax drawer"
+                              onClick={() => {
+                                setShowTaxBreakdown(false);
+                                setTaxDrawerDragY(0);
+                              }}
+                            >
+                              <span className="bill-drawer-handle" aria-hidden="true" />
+                            </button>
+                          {(() => {
+                            const tipItems = items.filter(
+                              (it) => it.isTip || isLikelyTipItem(it.name)
+                            );
+                            const tipSum = tipItems.reduce(
+                              (s, it) => s + (Number(it.price) || 0),
+                              0
+                            );
+                            const dishCount = items.length - tipItems.length;
+                            const dishSubtotal = Math.max(0, calc.subtotalAll - tipSum);
+                            return (
+                              <>
+                                <div className="bill-verify-row">
+                                  <span>
+                                    Items subtotal ({tipSum > 0 ? dishCount : items.length})
+                                  </span>
+                                  <span className="mono">
+                                    {formatINR(tipSum > 0 ? dishSubtotal : calc.subtotalAll, 0)}
+                                  </span>
+                                </div>
 
-                          {printedSub !== null && !subMatches && (
-                            <>
-                              <div className="bill-verify-row warn">
-                                <span>Receipt Sub Total</span>
-                                <span className="mono">{formatINR(printedSub, 0)}</span>
-                              </div>
-                              <div className="bill-verify-row warn">
-                                <span>
-                                  {calc.subtotalAll < printedSub
-                                    ? 'Missing from scan'
-                                    : 'Extra in items'}
-                                </span>
-                                <span className="mono">
-                                  {formatINR(Math.abs(printedSub - calc.subtotalAll), 0)}
-                                </span>
-                              </div>
-                            </>
-                          )}
+                                {printedSub !== null && !subMatches && (
+                                  <>
+                                    <div className="bill-verify-row warn">
+                                      <span>Receipt Sub Total</span>
+                                      <span className="mono">{formatINR(printedSub, 0)}</span>
+                                    </div>
+                                    <div className="bill-verify-row warn">
+                                      <span>
+                                        {dishSubtotal < printedSub
+                                          ? 'Missing from scan'
+                                          : 'Extra in items'}
+                                      </span>
+                                      <span className="mono">
+                                        {formatINR(Math.abs(printedSub - dishSubtotal), 0)}
+                                      </span>
+                                    </div>
+                                  </>
+                                )}
 
-                          {calc.taxBreakdown.map((bucket) => (
-                            <div key={bucket.rate} className="bill-verify-row">
-                              <span>
-                                {bucket.label} · on {formatINR(bucket.taxableAmount, 0)}
-                              </span>
-                              <span className="mono">
-                                +{formatINR(bucket.taxAmount, 2)}
-                              </span>
-                            </div>
-                          ))}
+                                {calc.taxBreakdown.map((bucket) => (
+                                  <div key={bucket.rate} className="bill-verify-row">
+                                    <span>
+                                      {bucket.label} · on {formatINR(bucket.taxableAmount, 0)}
+                                    </span>
+                                    <span className="mono">
+                                      +{formatINR(bucket.taxAmount, 2)}
+                                    </span>
+                                  </div>
+                                ))}
+
+                                {tipSum > 0 && (() => {
+                                  const firstTip = tipItems[0];
+                                  const tipWeights = firstTip
+                                    ? people
+                                        .map((p) => firstTip.shares[p.id] || 0)
+                                        .filter((w) => w > 0)
+                                    : [];
+                                  const isEqualAll =
+                                    tipItems.length === 1 &&
+                                    tipWeights.length === people.length &&
+                                    tipWeights.every(
+                                      (w) => Math.abs(w - tipWeights[0]) < 0.01
+                                    );
+                                  const tipLabel = isEqualAll
+                                    ? 'Tip (split equally)'
+                                    : tipWeights.length > 0 &&
+                                      tipWeights.length < people.length
+                                    ? `Tip (${tipWeights.length} ${
+                                        tipWeights.length === 1 ? 'person' : 'people'
+                                      })`
+                                    : 'Tip';
+                                  return (
+                                    <div className="bill-verify-row">
+                                      <span>{tipLabel}</span>
+                                      <span className="mono">+{formatINR(tipSum, 0)}</span>
+                                    </div>
+                                  );
+                                })()}
+                              </>
+                            );
+                          })()}
 
                           {printedTaxLines.length > 0 && (
                             <div className="bill-verify-subblock">
@@ -2691,7 +3258,7 @@ export default function BillSplitter() {
                           )}
                           </div>
                         </div>
-                      )}
+                      </div>
 
                       <button
                         type="button"
@@ -2734,101 +3301,68 @@ export default function BillSplitter() {
                   );
                 })()}
 
-                <div className="slip-eyebrow">
-                  <label htmlFor="paidInput">What you paid</label>
-                  <button
-                    type="button"
-                    className="slip-reset-btn"
-                    onClick={() => {
-                      setPaidAmount(Math.round(billBasis));
-                      markSplitInteraction();
-                    }}
-                  >
-                    {calc.hasItemTaxes
-                      ? `Match bill (${formatINR(Math.round(billBasis), 0)})`
-                      : `Match menu (${formatINR(calc.subtotalAll, 0)})`}
-                  </button>
-                </div>
-
-                <div className="paid-hero-field">
-                  <span className="paid-hero-currency">₹</span>
-                  <input
-                    id="paidInput"
-                    type="text"
-                    inputMode="decimal"
-                    className="paid-hero-input"
-                    placeholder="0"
-                    value={paidInputDraft}
-                    onFocus={(e) => {
-                      paidInputFocusedRef.current = true;
-                      if (paidInputDraft === '0') setPaidInputDraft('');
-                      else e.currentTarget.select();
-                    }}
-                    onBlur={() => {
-                      paidInputFocusedRef.current = false;
-                      setPaidInputDraft(paidAmount > 0 ? String(paidAmount) : '');
-                    }}
-                    onChange={(e) => {
-                      // Allow only digits and a single decimal point, stripping leading zeros like "05000"
-                      let raw = e.target.value.replace(/[^0-9.]/g, '');
-                      const parts = raw.split('.');
-                      if (parts.length > 2) raw = `${parts[0]}.${parts.slice(1).join('')}`;
-                      if (raw.length > 1 && raw.startsWith('0') && raw[1] !== '.') {
-                        raw = raw.replace(/^0+/, '') || '0';
-                      }
-                      setPaidInputDraft(raw);
-                      const num = parseFloat(raw);
-                      setPaidAmount(Number.isFinite(num) && num >= 0 ? num : 0);
-                      setPaidConfigured(true);
-                      markSplitInteraction();
-                    }}
-                  />
-                  {billBasis > 0 && (
-                    <span className={`paid-inline-badge ${factorClass}`}>
-                      {diffPct < -0.05 ? (
-                        <>
-                          Saved <AnimatedINR value={absDiff} decimals={decimals} /> ·{' '}
-                          {Math.abs(diffPct).toFixed(0)}% off
-                        </>
-                      ) : diffPct > 0.05 ? (
-                        <>
-                          +<AnimatedINR value={absDiff} decimals={decimals} /> · +
-                          {diffPct.toFixed(0)}%
-                        </>
-                      ) : (
-                        'Exact'
+                <div
+                  className="slip-paid-summary"
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Edit what you paid"
+                  onClick={() => {
+                    const initial = calc.paid > 0 ? calc.paid : Math.round(billBasis);
+                    setEditPaidDraft(initial > 0 ? String(Math.round(initial)) : '');
+                    setEditPaidOpen(true);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      const initial = calc.paid > 0 ? calc.paid : Math.round(billBasis);
+                      setEditPaidDraft(initial > 0 ? String(Math.round(initial)) : '');
+                      setEditPaidOpen(true);
+                    }
+                  }}
+                >
+                  <div className="slip-paid-left">
+                    <div className="slip-paid-eyebrow">
+                      <span>You paid</span>
+                      {billBasis > 0 && Math.abs(calc.paid - Math.round(billBasis)) >= 1 && (
+                        <span className="slip-paid-orig mono">
+                          {formatINR(Math.round(billBasis), 0)}
+                        </span>
                       )}
-                    </span>
-                  )}
-                </div>
-
-                {unassignedCount > 0 && (
-                  <div className="slip-warning">
-                    <span>
-                      {unassignedCount} {unassignedCount === 1 ? 'item' : 'items'} (
-                      {formatINR(
-                        calc.unassignedItems.reduce((s, i) => s + (Number(i.price) || 0), 0)
+                    </div>
+                    <div className="slip-paid-amount-row">
+                      <span className="slip-paid-value mono">
+                        <AnimatedINR value={calc.paid} decimals={0} />
+                      </span>
+                      {billBasis > 0 && (
+                        <span className={`paid-inline-badge ${factorClass}`}>
+                          {diffPct < -0.05 ? (
+                            <>−{Math.abs(diffPct).toFixed(0)}% off</>
+                          ) : diffPct > 0.05 ? (
+                            <>+{diffPct.toFixed(0)}%</>
+                          ) : (
+                            'Exact'
+                          )}
+                        </span>
                       )}
-                      ) unassigned
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setItems((prev) =>
-                          prev.map((it) => {
-                            if (Object.values(it.shares).some((w) => w > 0)) return it;
-                            const nextShares: Record<string, number> = {};
-                            people.forEach((p) => (nextShares[p.id] = 1));
-                            return { ...it, shares: nextShares };
-                          })
-                        );
-                        showToast('Unassigned items split equally');
-                      }}
-                    >
-                      Split equally
-                    </button>
+                    </div>
                   </div>
-                )}
+                  <span className="slip-paid-edit-btn" aria-hidden="true">
+                    <svg
+                      width="13"
+                      height="13"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M12 20h9" />
+                      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                    </svg>
+                    <span>Edit</span>
+                  </span>
+                </div>
               </div>
               {calc.subtotalAll > 0 && unassignedCount > 0 && (
                 <div className="slip-receipt-total">
@@ -3295,6 +3829,119 @@ export default function BillSplitter() {
             </div>
           </>
         )}
+      </dialog>
+
+      {/* Edit What You Paid Modal (reuses our full PaidAmountStep with keypad, rolling drop & confetti) */}
+      <dialog
+        ref={paidEditorDialogRef}
+        className="app-dialog paid-editor-dialog"
+        aria-label="Edit what you paid"
+        onClose={() => setEditPaidOpen(false)}
+        onClick={(e) => {
+          if (e.target === paidEditorDialogRef.current) setEditPaidOpen(false);
+        }}
+      >
+        {editPaidOpen && (
+          <PaidAmountStep
+            billTotal={Math.round(billBasis)}
+            itemCount={items.length}
+            initialDraft={editPaidDraft}
+            onDraftChange={setEditPaidDraft}
+            onBack={() => setEditPaidOpen(false)}
+            onConfirm={(amount) => {
+              setPaidAmount(amount);
+              setPaidConfigured(true);
+              markSplitInteraction();
+              setEditPaidOpen(false);
+            }}
+          />
+        )}
+      </dialog>
+
+      {/* Personalized Keyboard Shortcuts Guide Modal */}
+      <dialog
+        ref={shortcutsDialogRef}
+        className="app-dialog shortcuts-dialog"
+        aria-label="Keyboard shortcuts"
+        onClose={() => setShortcutsOpen(false)}
+        onClick={(e) => {
+          if (e.target === shortcutsDialogRef.current) setShortcutsOpen(false);
+        }}
+      >
+        <div className="shortcuts-head">
+          <div>
+            <h2 className="shortcuts-title">Keyboard shortcuts</h2>
+            <p className="shortcuts-sub">
+              Personalized for your {people.length}-person table
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn-ghost"
+            onClick={() => setShortcutsOpen(false)}
+          >
+            Esc
+          </button>
+        </div>
+
+        <div className="shortcuts-body">
+          <div className="shortcuts-section">
+            <div className="shortcuts-section-label mono">ASSIGN PEOPLE</div>
+            <div className="shortcuts-people-grid">
+              {people.slice(0, 9).map((p, idx) => (
+                <div key={p.id} className="shortcuts-person-row">
+                  <span className="shortcuts-person-left">
+                    <span
+                      className="ps-dot"
+                      style={
+                        {
+                          '--dot-c': p.color,
+                          '--dot-dc': darkColorForColor(p.color),
+                        } as React.CSSProperties
+                      }
+                      aria-hidden="true"
+                    />
+                    <span className="shortcuts-person-name">{p.name}</span>
+                  </span>
+                  <kbd className="shortcuts-kbd mono">{idx + 1}</kbd>
+                </div>
+              ))}
+              <div className="shortcuts-person-row all">
+                <span className="shortcuts-person-name">Everyone</span>
+                <span className="shortcuts-kbd-group">
+                  <kbd className="shortcuts-kbd mono">0</kbd>
+                  <span className="shortcuts-or">or</span>
+                  <kbd className="shortcuts-kbd mono">A</kbd>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="shortcuts-section">
+            <div className="shortcuts-section-label mono">NAVIGATE &amp; BILL</div>
+            <div className="shortcuts-list">
+              <div className="shortcuts-row">
+                <span>Previous / Next dish</span>
+                <span className="shortcuts-kbd-group">
+                  <kbd className="shortcuts-kbd mono">←</kbd>
+                  <kbd className="shortcuts-kbd mono">→</kbd>
+                </span>
+              </div>
+              <div className="shortcuts-row">
+                <span>Paste bill photo from clipboard</span>
+                <span className="shortcuts-kbd-group">
+                  <kbd className="shortcuts-kbd mono">⌘V</kbd>
+                </span>
+              </div>
+              <div className="shortcuts-row">
+                <span>Toggle this shortcuts guide</span>
+                <span className="shortcuts-kbd-group">
+                  <kbd className="shortcuts-kbd mono">?</kbd>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
       </dialog>
 
       {/* Reactive Onboarding Nudge */}
