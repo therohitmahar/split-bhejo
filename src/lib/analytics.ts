@@ -1,6 +1,7 @@
 'use client';
 
 import posthog from 'posthog-js';
+import { track as vercelTrack } from '@vercel/analytics';
 
 const KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 const DIRECT_HOST =
@@ -102,8 +103,33 @@ export function initAnalytics() {
 }
 
 export function track(event: string, properties?: Record<string, unknown>) {
-  if (!initialized) return;
-  posthog.capture(event, properties);
+  if (initialized) {
+    posthog.capture(event, properties);
+  }
+  if (
+    event !== 'ui_click' &&
+    typeof window !== 'undefined' &&
+    process.env.NODE_ENV === 'production' &&
+    !isLocalHost()
+  ) {
+    const clean: Record<string, string | number | boolean> = {};
+    if (properties) {
+      for (const [k, v] of Object.entries(properties)) {
+        if (
+          typeof v === 'string' ||
+          typeof v === 'number' ||
+          typeof v === 'boolean'
+        ) {
+          clean[k] = v;
+        }
+      }
+    }
+    try {
+      vercelTrack(event, Object.keys(clean).length > 0 ? clean : undefined);
+    } catch {
+      // ignore if Vercel Analytics script is blocked
+    }
+  }
 }
 
 export function trackPageView(page: 'home' | 'deck' | 'list' | 'split') {

@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from 'next';
+import Script from 'next/script';
+import { Analytics } from '@vercel/analytics/next';
 import { DM_Sans, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 
@@ -21,6 +23,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 const SITE_URL = 'https://splitbhejo.pro';
+const CLARITY_ID = process.env.NEXT_PUBLIC_CLARITY_ID;
 const TITLE = 'Split Bhejo — Split Indian Restaurant & Bar Bills Fairly';
 const DESCRIPTION =
   'Photo a restaurant bill, tap who had each dish, separate 5% GST from alcohol VAT, adjust District/Zomato discounts, and send the split on WhatsApp. Free, no login.';
@@ -109,7 +112,15 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Analytics />
+        {CLARITY_ID && (
+          <Script id="ms-clarity" strategy="afterInteractive">
+            {`(function(c,l,a,r,i,t,y){if(location.hostname==='localhost'||location.hostname==='127.0.0.1')return;c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script",${JSON.stringify(CLARITY_ID)});`}
+          </Script>
+        )}
+      </body>
     </html>
   );
 }
